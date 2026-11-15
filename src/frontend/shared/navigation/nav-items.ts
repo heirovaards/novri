@@ -1,4 +1,4 @@
-import { LayoutDashboard, UserCog, SlidersHorizontal, ListTree, History, CalendarRange } from 'lucide-react';
+import { LayoutDashboard, UserCog, SlidersHorizontal, ListTree, History, CalendarRange, UserSquare2, Users, Handshake, BookOpen, GraduationCap, Target } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Capability } from '@shared/permissions/capability.type';
 import { appRoutes } from '@shared/constants/app-routes';
@@ -19,6 +19,17 @@ export const navItems: NavGroup[] = [
   {
     label: 'UMUM',
     items: [{ label: 'Dashboard', href: appRoutes.dashboard, icon: LayoutDashboard, capabilities: ['dashboard.full', 'dashboard.my_tasks'] }],
+  },
+  {
+    label: 'MASTER DATA',
+    items: [
+      { label: 'Dosen', href: appRoutes.masterDosen, icon: UserSquare2, capabilities: ['master.manage'] },
+      { label: 'Mahasiswa', href: appRoutes.masterMahasiswa, icon: Users, capabilities: ['master.manage'] },
+      { label: 'Mitra', href: appRoutes.masterMitra, icon: Handshake, capabilities: ['master.manage'] },
+      { label: 'Mata Kuliah', href: appRoutes.masterMataKuliah, icon: BookOpen, capabilities: ['master.manage'] },
+      { label: 'Profil Lulusan', href: appRoutes.masterProfilLulusan, icon: GraduationCap, capabilities: ['master.manage'] },
+      { label: 'CPL & CPMK', href: appRoutes.masterCplCpmk, icon: Target, capabilities: ['master.manage'] },
+    ],
   },
   {
     label: 'LAPORAN',

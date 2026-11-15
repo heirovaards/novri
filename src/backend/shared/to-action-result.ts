@@ -4,7 +4,8 @@ import { DomainError } from './domain-error';
 
 export function toActionResult(error: unknown): ActionResult<never> {
   if (error instanceof DomainError) {
-    return { ok: false, code: error.code, message: error.message };
+    const fieldErrors = error.details?.fieldErrors as Record<string, string> | undefined;
+    return { ok: false, code: error.code, message: error.message, ...(fieldErrors ? { fieldErrors } : {}) };
   }
 
   if (error instanceof ZodError) {

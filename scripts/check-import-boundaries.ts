@@ -68,6 +68,11 @@ function violationFor(fromFileName: string, from: { zone: Zone }, target: Target
       if (target.path.includes('/actions/') && target.path.endsWith('.action')) return null;
       if (target.path.includes('/queries/') && target.path.endsWith('.query')) {
         if (isScreenFile(fromFileName)) return null;
+        // search-*-options queries back the shared PersonPicker/OptionPicker combobox components,
+        // which must live-search from any form, not just a screen. They are marked 'use server' so
+        // Next's own bundler keeps their server-only code (db access) out of the client bundle —
+        // the same safety a *.action file gets — despite being named/located as queries per TRD.
+        if (/\/search-[a-z-]+-options\.query$/.test(target.path)) return null;
         return `src/backend queries may only be imported from *.screen.tsx files, got import in ${fromFileName}`;
       }
       if (target.path.startsWith('auth/')) {

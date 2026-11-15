@@ -45,12 +45,12 @@ Curriculum mapping matrices (Phase 10). Prasarana (Phase 12). Anything with a wo
 - E2E (`master-import.spec.ts`): Admin Prodi downloads the Dosen template, uploads a file with 3 valid rows, 1 invalid NIDN and 1 duplicate; sees the counts; commits; sees 3 new Dosen; downloads the error report.
 
 ## Acceptance checklist
-- [ ] FR-04 AC1–AC4 pass for all eight masters.
-- [ ] FR-05 AC1–AC7 pass for Dosen and Mahasiswa.
-- [ ] Pickers (`PersonPicker`, `OptionPicker`, `RefSelect`) work with keyboard only.
-- [ ] User form enforces the Dosen link for DTPR/Dosen roles (FR-01 AC4 complete).
-- [ ] `pnpm db:reset` yields the demo master data listed above.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-04 AC1–AC4 pass for all eight masters.
+- [x] FR-05 AC1–AC7 pass for Dosen and Mahasiswa.
+- [x] Pickers (`PersonPicker`, `OptionPicker`, `RefSelect`) work with keyboard only.
+- [x] User form enforces the Dosen link for DTPR/Dosen roles (FR-01 AC4 complete).
+- [x] `pnpm db:reset` yields the demo master data listed above.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

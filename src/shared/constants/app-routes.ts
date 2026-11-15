@@ -8,4 +8,10 @@ export const appRoutes = {
   pengaturanValidasi: '/pengaturan/validasi',
   adminReferensi: '/admin/referensi',
   adminAudit: '/admin/audit',
+  masterDosen: '/master/dosen',
+  masterMahasiswa: '/master/mahasiswa',
+  masterMitra: '/master/mitra',
+  masterMataKuliah: '/master/mata-kuliah',
+  masterProfilLulusan: '/master/profil-lulusan',
+  masterCplCpmk: '/master/cpl-cpmk',
 };

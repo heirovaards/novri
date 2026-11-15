@@ -13,6 +13,7 @@ import { logAppEvent } from '../../audit/lib/log-app-event';
 import { userRoleTable } from '../../../db/tables/user-role.table';
 import { userDosenTable } from '../../../db/tables/user-dosen.table';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
+import { db } from '../../../db/client';
 
 export async function updateUserAction(input: unknown): Promise<ActionResult<void>> {
   return runAction(async () => {
@@ -26,6 +27,13 @@ export async function updateUserAction(input: unknown): Promise<ActionResult<voi
     }
 
     const prodiId = await getCurrentProdiId();
+
+    if (data.dosenId) {
+      const [existingLink] = await db.select({ userId: userDosenTable.userId }).from(userDosenTable).where(eq(userDosenTable.dosenId, data.dosenId));
+      if (existingLink && existingLink.userId !== userId) {
+        throw new DomainError('INVALID_INPUT', 'Dosen tersebut sudah tertaut ke pengguna lain.', { fieldErrors: { dosenId: 'Dosen tersebut sudah tertaut ke pengguna lain.' } });
+      }
+    }
 
     await authInstance.api.adminUpdateUser({
       body: { userId, data: { name: data.name, email: data.email } },

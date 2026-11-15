@@ -1,6 +1,7 @@
 'use client';
 
 import type { z } from 'zod';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { userSchema } from '@shared/schemas/admin/user.schema';
@@ -10,12 +11,15 @@ import { roleLabels } from '@shared/constants/role-labels';
 import type { Role } from '@shared/permissions/capability.type';
 import type { ActionResult } from '@shared/types/action-result.type';
 import type { AdminUserRow } from '@backend/features/admin/queries/list-users.query';
+import { searchDosenOptionsQuery } from '@backend/features/master/queries/search-dosen-options.query';
 import { useActionForm } from '../../../shared/hooks/use-action-form';
 import { FormField } from '../../../shared/components/form/form-field.component';
 import { Input } from '../../../shared/components/ui/input';
 import { Checkbox } from '../../../shared/components/ui/checkbox';
 import { Button } from '../../../shared/components/ui/button';
 import { Alert, AlertDescription } from '../../../shared/components/ui/alert';
+import { PersonPicker } from '../../../shared/components/form/person-picker.component';
+import type { PersonOption } from '../../../shared/components/form/person-picker.component';
 
 const ALL_ROLES: Role[] = ['admin_sistem', 'kaprodi', 'admin_prodi', 'dtpr', 'dosen'];
 
@@ -60,6 +64,10 @@ export function UserForm({
   });
 
   const selectedRoles = form.watch('roles');
+  const [dosenOption, setDosenOption] = useState<PersonOption[]>(
+    user?.dosenId && user.dosenNama && user.dosenNidn ? [{ id: user.dosenId, name: user.dosenNama, code: user.dosenNidn }] : [],
+  );
+  const dosenRequired = selectedRoles.includes('dtpr') || selectedRoles.includes('dosen');
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -94,8 +102,16 @@ export function UserForm({
         </div>
         {form.formState.errors.roles ? <p className="text-[13px] text-destructive">Pilih minimal satu peran.</p> : null}
       </div>
-      <FormField id="dosenId" label="Dosen tertaut" help="Tersedia setelah Master Data Dosen dibuat.">
-        <Input id="dosenId" disabled placeholder="—" />
+      <FormField id="dosenId" label="Dosen tertaut" required={dosenRequired} error={form.formState.errors.dosenId?.message}>
+        <PersonPicker
+          value={dosenOption}
+          onChange={(next) => {
+            setDosenOption(next);
+            form.setValue('dosenId', next[0]?.id ?? null, { shouldValidate: true });
+          }}
+          onSearch={(search) => searchDosenOptionsQuery(search).then((rows) => rows.map((row) => ({ id: row.id, name: row.nama, code: row.nidn })))}
+          placeholder="Cari nama atau NIDN…"
+        />
       </FormField>
       {isCreate ? (
         <FormField

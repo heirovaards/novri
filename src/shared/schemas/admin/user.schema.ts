@@ -14,4 +14,7 @@ export const userSchema = z
     if (!data.id && !data.password) {
       ctx.addIssue({ code: 'custom', message: 'Kata sandi awal wajib diisi.', path: ['password'] });
     }
+    if ((data.roles.includes('dtpr') || data.roles.includes('dosen')) && !data.dosenId) {
+      ctx.addIssue({ code: 'custom', message: 'Dosen tertaut wajib dipilih untuk peran DTPR atau Dosen.', path: ['dosenId'] });
+    }
   });

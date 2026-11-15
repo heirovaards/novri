@@ -12,12 +12,24 @@ describe('filterNavItems', () => {
     expect(labelsFor('admin_sistem')).toEqual(['Periode', 'Pengguna', 'Referensi', 'Audit']);
   });
 
-  it('shows Dashboard, Periode, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
-    expect(labelsFor('kaprodi')).toEqual(['Dashboard', 'Periode', 'Validasi', 'Referensi', 'Audit']);
+  it('shows Dashboard, Master Data, Periode, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
+    expect(labelsFor('kaprodi')).toEqual([
+      'Dashboard',
+      'Dosen',
+      'Mahasiswa',
+      'Mitra',
+      'Mata Kuliah',
+      'Profil Lulusan',
+      'CPL & CPMK',
+      'Periode',
+      'Validasi',
+      'Referensi',
+      'Audit',
+    ]);
   });
 
-  it('shows Dashboard and Periode to admin_prodi', () => {
-    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Periode']);
+  it('shows Dashboard, Master Data and Periode to admin_prodi', () => {
+    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Dosen', 'Mahasiswa', 'Mitra', 'Mata Kuliah', 'Profil Lulusan', 'CPL & CPMK', 'Periode']);
   });
 
   it('shows only Dashboard to dtpr', () => {

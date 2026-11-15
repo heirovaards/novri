@@ -56,6 +56,30 @@ describe('checkImportBoundaries', () => {
     expect(violations[0]).toContain('list-periods.query');
   });
 
+  it('allows a search-*-options query (use-server-backed picker search) from any frontend component', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-search-options-'));
+    mkdirSync(join(root, 'src', 'frontend', 'shared', 'components', 'form'), { recursive: true });
+    writeFileSync(
+      join(root, 'src', 'frontend', 'shared', 'components', 'form', 'person-picker.component.tsx'),
+      "import { searchDosenOptionsQuery } from '@backend/features/master/queries/search-dosen-options.query';\nexport function PersonPicker() { void searchDosenOptionsQuery; return null; }\n",
+    );
+
+    expect(checkImportBoundaries(root)).toEqual([]);
+  });
+
+  it('still rejects a non-search query imported from a non-screen frontend component', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-non-search-query-'));
+    mkdirSync(join(root, 'src', 'frontend', 'shared', 'components', 'form'), { recursive: true });
+    writeFileSync(
+      join(root, 'src', 'frontend', 'shared', 'components', 'form', 'person-picker.component.tsx'),
+      "import { listDosenQuery } from '@backend/features/master/queries/list-dosen.query';\nexport function PersonPicker() { void listDosenQuery; return null; }\n",
+    );
+
+    const violations = checkImportBoundaries(root);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain('queries may only be imported from *.screen.tsx files');
+  });
+
   it('ignores a type-only import of a query file from a non-screen frontend component', () => {
     root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-type-only-'));
     mkdirSync(join(root, 'src', 'frontend', 'features', 'foo', 'components'), { recursive: true });
