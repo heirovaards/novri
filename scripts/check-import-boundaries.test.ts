@@ -32,6 +32,30 @@ describe('checkImportBoundaries', () => {
     expect(violations[0]).toContain('@backend/db/client');
   });
 
+  it('allows app/(app)/layout.tsx to import the active-period query', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-period-'));
+    mkdirSync(join(root, 'app', '(app)'), { recursive: true });
+    writeFileSync(
+      join(root, 'app', '(app)', 'layout.tsx'),
+      "import { getActivePeriodQuery } from '@backend/features/period/queries/get-active-period.query';\nexport default async function L() { await getActivePeriodQuery(); return null; }\n",
+    );
+
+    expect(checkImportBoundaries(root)).toEqual([]);
+  });
+
+  it('still rejects a different query imported from app/(app)/layout.tsx', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-period-fail-'));
+    mkdirSync(join(root, 'app', '(app)'), { recursive: true });
+    writeFileSync(
+      join(root, 'app', '(app)', 'layout.tsx'),
+      "import { listPeriodsQuery } from '@backend/features/period/queries/list-periods.query';\nexport default async function L() { await listPeriodsQuery(); return null; }\n",
+    );
+
+    const violations = checkImportBoundaries(root);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain('list-periods.query');
+  });
+
   it('ignores a type-only import of a query file from a non-screen frontend component', () => {
     root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-type-only-'));
     mkdirSync(join(root, 'src', 'frontend', 'features', 'foo', 'components'), { recursive: true });

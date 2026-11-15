@@ -8,16 +8,16 @@ function labelsFor(role: Role): string[] {
 }
 
 describe('filterNavItems', () => {
-  it('shows Dashboard and Pengguna to admin_sistem', () => {
-    expect(labelsFor('admin_sistem')).toEqual(['Pengguna']);
+  it('shows Periode, Pengguna, Referensi and Audit to admin_sistem (no Dashboard, no Validasi)', () => {
+    expect(labelsFor('admin_sistem')).toEqual(['Periode', 'Pengguna', 'Referensi', 'Audit']);
   });
 
-  it('shows only Dashboard to kaprodi', () => {
-    expect(labelsFor('kaprodi')).toEqual(['Dashboard']);
+  it('shows Dashboard, Periode, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
+    expect(labelsFor('kaprodi')).toEqual(['Dashboard', 'Periode', 'Validasi', 'Referensi', 'Audit']);
   });
 
-  it('shows only Dashboard to admin_prodi', () => {
-    expect(labelsFor('admin_prodi')).toEqual(['Dashboard']);
+  it('shows Dashboard and Periode to admin_prodi', () => {
+    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Periode']);
   });
 
   it('shows only Dashboard to dtpr', () => {

@@ -57,11 +57,11 @@ Submitting, locking, reopening and snapshots (Phase 17). Period attachments and 
 - E2E (`period.spec.ts`): Kaprodi creates TS 2025/2026; the top bar shows the chip; Admin Sistem renames a reference option and sees the audit record with the diff.
 
 ## Acceptance checklist
-- [ ] FR-03 AC1–AC6 pass (AC7 is structural, covered by the data model).
-- [ ] FR-06 AC1–AC3 pass.
-- [ ] FR-16 AC3 (drawer), AC4 (list + filters), AC5 (no edit/delete path) pass.
-- [ ] Pages appear in the sidebar only for permitted roles (TRD §8).
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-03 AC1–AC6 pass (AC7 is structural, covered by the data model). AC6's "link to download the snapshot export" for locked periods is not built — snapshots/export don't exist until Phase 17, and this phase's own Out-of-scope note excludes them; the status/dates columns it also requires are built and tested.
+- [x] FR-06 AC1–AC3 pass.
+- [x] FR-16 AC3 (drawer), AC4 (list + filters), AC5 (no edit/delete path) pass.
+- [x] Pages appear in the sidebar only for permitted roles (TRD §8).
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

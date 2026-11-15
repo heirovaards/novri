@@ -1,11 +1,20 @@
 import { PanelLeft } from 'lucide-react';
 import type { SessionUser } from '@shared/types/session-user.type';
+import type { ResolvedPeriod } from '@shared/types/period.type';
 import { Button } from '../ui/button';
 import { PeriodSwitcher } from './period-switcher.component';
 import { NotificationBell } from './notification-bell.component';
 import { UserMenu } from './user-menu.component';
 
-export function AppTopbar({ user, onToggleSidebar }: { user: SessionUser; onToggleSidebar: () => void }) {
+export function AppTopbar({
+  user,
+  activePeriod,
+  onToggleSidebar,
+}: {
+  user: SessionUser;
+  activePeriod: ResolvedPeriod | null;
+  onToggleSidebar: () => void;
+}) {
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
       <div className="flex items-center gap-3">
@@ -15,7 +24,7 @@ export function AppTopbar({ user, onToggleSidebar }: { user: SessionUser; onTogg
         <span className="hidden text-sm text-muted-foreground md:inline">Prodi Sistem Informasi · FBTI</span>
       </div>
       <div className="flex items-center gap-3">
-        <PeriodSwitcher />
+        <PeriodSwitcher activePeriod={activePeriod} />
         <NotificationBell />
         <UserMenu user={user} />
       </div>

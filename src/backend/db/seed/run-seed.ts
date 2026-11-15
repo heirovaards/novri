@@ -4,6 +4,7 @@ import { seedOrganisation } from './seed-organisation';
 import { seedAcademicYears } from './seed-academic-years';
 import { seedReferenceLists } from './seed-reference-lists';
 import { seedUsers } from './seed-users';
+import { seedPeriod } from './seed-period';
 import { seedDemoData } from './seed-demo-data';
 
 export async function runSeed(db: NodePgDatabase): Promise<void> {
@@ -11,6 +12,7 @@ export async function runSeed(db: NodePgDatabase): Promise<void> {
   await seedAcademicYears(db);
   await seedReferenceLists(db);
   await seedUsers(db);
+  await seedPeriod(db);
   await seedDemoData(db);
 }
 

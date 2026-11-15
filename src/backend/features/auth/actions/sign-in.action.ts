@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { createHash } from 'node:crypto';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { APIError } from 'better-auth';
 import { signInSchema } from '@shared/schemas/auth/sign-in.schema';
@@ -20,6 +21,12 @@ const LOGIN_LOCKOUT_WINDOW_MINUTES = 15;
 const LOGIN_LOCKOUT_MAX_ATTEMPTS = 5;
 const TOO_MANY_ATTEMPTS_MESSAGE = 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.';
 
+// TRD §20.1: failed-login audit rows must not store the raw email, only a hash — this still lets
+// the lockout counter below group attempts by identity without keeping the plaintext address.
+function hashEmailForAudit(email: string): string {
+  return createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+}
+
 export async function signInAction(input: unknown): Promise<ActionResult<{ redirectTo: string }>> {
   return runAction(async () => {
     const data = signInSchema.parse(input);
@@ -29,11 +36,12 @@ export async function signInAction(input: unknown): Promise<ActionResult<{ redir
     // (app/api/auth/[...all]/route.ts), not for authInstance.api.* called directly from a Server
     // Action as this file does per TRD's "actions call authInstance.api.* directly" pattern. This
     // keeps PRD FR-01 AC3's per-email lockout enforced for the path the app actually uses.
+    const emailHash = hashEmailForAudit(data.email);
     const windowStart = new Date(Date.now() - LOGIN_LOCKOUT_WINDOW_MINUTES * 60_000);
     const [recentFailures] = await db
       .select({ count: sql<number>`count(*)` })
       .from(auditLogTable)
-      .where(and(eq(auditLogTable.action, 'login_failed'), eq(auditLogTable.entityId, data.email), gte(auditLogTable.at, windowStart)));
+      .where(and(eq(auditLogTable.action, 'login_failed'), eq(auditLogTable.entityId, emailHash), gte(auditLogTable.at, windowStart)));
     if (Number(recentFailures?.count ?? 0) >= LOGIN_LOCKOUT_MAX_ATTEMPTS) {
       throw new DomainError('UNAUTHENTICATED', TOO_MANY_ATTEMPTS_MESSAGE);
     }
@@ -42,7 +50,7 @@ export async function signInAction(input: unknown): Promise<ActionResult<{ redir
     try {
       result = await authInstance.api.signInEmail({ body: { email: data.email, password: data.password }, headers: requestHeaders });
     } catch (error) {
-      await logAppEvent(db, { action: 'login_failed' as const, actorUserId: null, entityType: 'login_attempt', entityId: data.email });
+      await logAppEvent(db, { action: 'login_failed' as const, actorUserId: null, entityType: 'login_attempt', entityId: emailHash });
       if (error instanceof APIError && error.status === 'TOO_MANY_REQUESTS') {
         throw new DomainError('UNAUTHENTICATED', TOO_MANY_ATTEMPTS_MESSAGE);
       }

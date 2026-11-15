@@ -53,6 +53,9 @@ function violationFor(fromFileName: string, from: { zone: Zone }, target: Target
     if (target.zone === 'backend') {
       if (target.path.includes('/handlers/')) return null;
       if (target.path.startsWith('auth/') && fromFileName.endsWith('layout.tsx')) return null;
+      // The active period chip is layout-wide infrastructure (every app/(app) page shows it in
+      // the top bar), the same category as the session user above.
+      if (target.path === 'features/period/queries/get-active-period.query' && fromFileName.endsWith('layout.tsx')) return null;
       return `app/ may only import *.handler files from src/backend, got @backend/${target.path}`;
     }
     if (target.zone === 'shared') {
