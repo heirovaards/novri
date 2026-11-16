@@ -9,7 +9,10 @@ import { getTestDb } from '../../../../../tests/helpers/get-test-db';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { samplePdfBytes, samplePngBytes, sampleTextBytes } from '../../../../../tests/helpers/sample-files';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
+import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
 import { prodiTable } from '../../../db/tables/prodi.table';
+import { academicYearTable } from '../../../db/tables/academic-year.table';
+import { lkpsPeriodTable } from '../../../db/tables/lkps-period.table';
 import { fileTable } from '../../../db/tables/file.table';
 
 const { getSessionUser } = vi.hoisted(() => ({ getSessionUser: vi.fn() }));
@@ -39,6 +42,7 @@ beforeAll(async () => {
   storageRoot = await mkdtemp(path.join(tmpdir(), 'lkps-upload-'));
   process.env.STORAGE_LOCAL_PATH = storageRoot;
   await seedOrganisation(db);
+  await seedAcademicYears(db);
   await createTestUserRow({ id: 'uploader-1', email: 'uploader-1@test.local', name: 'Uploader Satu' });
 });
 
@@ -47,6 +51,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.delete(lkpsPeriodTable);
   await db.delete(fileTable);
   await rm(storageRoot, { recursive: true, force: true });
   await mkdir(storageRoot, { recursive: true });
@@ -119,6 +124,28 @@ describe('uploadFileHandler', () => {
     getSessionUser.mockResolvedValue(null);
     const response = await uploadFileHandler(uploadRequest(samplePdfBytes(), 'bukti.pdf', 'application/pdf'));
     expect(response.status).toBe(401);
+  });
+
+  // The evidence library is deliberately period-independent: PRD FR-15.4 exempts non-LKPS data
+  // from the lock and FR-03.5 keeps it usable with no period at all. These two pin that, so a
+  // later phase cannot quietly add assertPeriodOpen here. See the Objective note in
+  // biblio/books/evidence_storage/upload_and_authorisation.md.
+  it('still accepts an upload while the period is locked', async () => {
+    const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
+    const years = await db.select({ id: academicYearTable.id }).from(academicYearTable).orderBy(academicYearTable.label).limit(5);
+    await db.insert(lkpsPeriodTable).values({ prodiId: prodi!.id, tsYearId: years[4]!.id, status: 'locked', lockedBy: 'uploader-1', lockedAt: new Date(), createdBy: 'uploader-1' });
+
+    const response = await uploadFileHandler(uploadRequest(samplePdfBytes(), 'bukti.pdf', 'application/pdf'));
+    expect(response.status).toBe(201);
+    expect(await db.select().from(fileTable)).toHaveLength(1);
+  });
+
+  it('still accepts an upload when no period exists at all', async () => {
+    expect(await db.select().from(lkpsPeriodTable)).toHaveLength(0);
+
+    const response = await uploadFileHandler(uploadRequest(samplePdfBytes(), 'bukti.pdf', 'application/pdf'));
+    expect(response.status).toBe(201);
+    expect(await db.select().from(fileTable)).toHaveLength(1);
   });
 
   it('scopes de-duplication to the prodi', async () => {
