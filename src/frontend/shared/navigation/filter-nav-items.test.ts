@@ -8,11 +8,11 @@ function labelsFor(role: Role): string[] {
 }
 
 describe('filterNavItems', () => {
-  it('shows Periode, Pengguna, Referensi and Audit to admin_sistem (no Dashboard, no Validasi)', () => {
+  it('shows Periode, Pengguna, Referensi and Audit to admin_sistem (no Dashboard, no Validasi, no Pustaka Bukti)', () => {
     expect(labelsFor('admin_sistem')).toEqual(['Periode', 'Pengguna', 'Referensi', 'Audit']);
   });
 
-  it('shows Dashboard, Master Data, Periode, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
+  it('shows Dashboard, Master Data, Pustaka Bukti, Periode, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
     expect(labelsFor('kaprodi')).toEqual([
       'Dashboard',
       'Dosen',
@@ -21,6 +21,7 @@ describe('filterNavItems', () => {
       'Mata Kuliah',
       'Profil Lulusan',
       'CPL & CPMK',
+      'Pustaka Bukti',
       'Periode',
       'Validasi',
       'Referensi',
@@ -28,15 +29,15 @@ describe('filterNavItems', () => {
     ]);
   });
 
-  it('shows Dashboard, Master Data and Periode to admin_prodi', () => {
-    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Dosen', 'Mahasiswa', 'Mitra', 'Mata Kuliah', 'Profil Lulusan', 'CPL & CPMK', 'Periode']);
+  it('shows Dashboard, Master Data, Pustaka Bukti and Periode to admin_prodi', () => {
+    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Dosen', 'Mahasiswa', 'Mitra', 'Mata Kuliah', 'Profil Lulusan', 'CPL & CPMK', 'Pustaka Bukti', 'Periode']);
   });
 
-  it('shows only Dashboard to dtpr', () => {
-    expect(labelsFor('dtpr')).toEqual(['Dashboard']);
+  it('shows Dashboard and Pustaka Bukti to dtpr', () => {
+    expect(labelsFor('dtpr')).toEqual(['Dashboard', 'Pustaka Bukti']);
   });
 
-  it('shows only Dashboard to dosen', () => {
-    expect(labelsFor('dosen')).toEqual(['Dashboard']);
+  it('shows Dashboard and Pustaka Bukti to dosen', () => {
+    expect(labelsFor('dosen')).toEqual(['Dashboard', 'Pustaka Bukti']);
   });
 });

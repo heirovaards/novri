@@ -1,4 +1,4 @@
-import { LayoutDashboard, UserCog, SlidersHorizontal, ListTree, History, CalendarRange, UserSquare2, Users, Handshake, BookOpen, GraduationCap, Target } from 'lucide-react';
+import { LayoutDashboard, UserCog, SlidersHorizontal, ListTree, History, CalendarRange, UserSquare2, Users, Handshake, BookOpen, GraduationCap, Target, Library } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Capability } from '@shared/permissions/capability.type';
 import { appRoutes } from '@shared/constants/app-routes';
@@ -33,7 +33,10 @@ export const navItems: NavGroup[] = [
   },
   {
     label: 'LAPORAN',
-    items: [{ label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] }],
+    items: [
+      { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all', 'evidence.view_own'] },
+      { label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] },
+    ],
   },
   {
     label: 'PENGATURAN',

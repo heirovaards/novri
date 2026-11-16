@@ -43,10 +43,10 @@ Linking files to entries from real forms (starts in Phase 07 through `saveEntry`
 - E2E (`evidence.spec.ts`): Admin Prodi uploads a PDF in the library, sees it "Tidak tertaut", deletes it.
 
 ## Acceptance checklist
-- [ ] FR-10 AC3, AC4, AC7 (period attachments API), AC8, AC9, AC10 pass.
-- [ ] `EvidenceUploader` covers all states in DESIGN §6.2 and is keyboard-operable.
-- [ ] Uploaded files land under `STORAGE_LOCAL_PATH`, which is git-ignored.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-10 AC3, AC4, AC7 (period attachments API), AC8, AC9, AC10 pass.
+- [x] `EvidenceUploader` covers all states in DESIGN §6.2 and is keyboard-operable.
+- [x] Uploaded files land under `STORAGE_LOCAL_PATH`, which is git-ignored.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

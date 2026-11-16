@@ -4,6 +4,7 @@ export const appRoutes = {
   forbidden: '/forbidden',
   dashboard: '/dashboard',
   adminPengguna: '/admin/pengguna',
+  bukti: '/bukti',
   periode: '/periode',
   pengaturanValidasi: '/pengaturan/validasi',
   adminReferensi: '/admin/referensi',

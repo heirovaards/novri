@@ -27,6 +27,9 @@ test-results/
 npm-debug.log*
 pnpm-debug.log*
 
+# ai collaboration workspace
+biblio/
+
 # editors / OS
 .vscode/*
 !.vscode/extensions.json
