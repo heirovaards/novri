@@ -2,6 +2,7 @@ import { PanelLeft } from 'lucide-react';
 import type { SessionUser } from '@shared/types/session-user.type';
 import type { ResolvedPeriod } from '@shared/types/period.type';
 import { Button } from '../ui/button';
+import { AppLogo } from './app-logo.component';
 import { PeriodSwitcher } from './period-switcher.component';
 import { NotificationBell } from './notification-bell.component';
 import { UserMenu } from './user-menu.component';
@@ -21,7 +22,9 @@ export function AppTopbar({
         <Button variant="ghost" size="icon" aria-label="Buka/tutup sidebar" onClick={onToggleSidebar}>
           <PanelLeft className="size-4" />
         </Button>
-        <span className="hidden text-sm text-muted-foreground md:inline">Prodi Sistem Informasi · FBTI</span>
+        <AppLogo className="hidden sm:block" priority />
+        <span className="bg-border hidden h-7 w-px sm:block" />
+        <span className="text-muted-foreground hidden text-sm md:inline">Prodi Sistem Informasi · FBTI</span>
       </div>
       <div className="flex items-center gap-3">
         <PeriodSwitcher activePeriod={activePeriod} />

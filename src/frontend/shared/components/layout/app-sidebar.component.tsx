@@ -31,13 +31,20 @@ export function AppSidebar({ groups, collapsed }: { groups: NavGroup[]; collapse
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
+                  title={item.soon ? `${item.label} — sedang dibangun` : undefined}
                   className={cn(
-                    'flex h-[38px] items-center gap-3 px-4 text-sm hover:bg-sidebar-accent',
-                    active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground',
+                    'hover:bg-sidebar-accent flex h-[38px] items-center gap-3 border-l-[3px] pr-3 pl-[13px] text-sm',
+                    active ? 'border-sidebar-primary bg-white/10 font-semibold text-white' : 'border-transparent text-sidebar-foreground',
+                    item.soon && !active && 'text-sidebar-foreground/60',
                   )}
                 >
                   <Icon aria-hidden className="size-[18px] shrink-0" />
-                  {collapsed ? null : <span>{item.label}</span>}
+                  {collapsed ? null : (
+                    <>
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.soon ? <span className="bg-sidebar-muted/20 text-sidebar-muted shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase">Segera</span> : null}
+                    </>
+                  )}
                 </Link>
               );
             })}

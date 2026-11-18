@@ -37,7 +37,7 @@ export function LoginForm() {
         </Alert>
       ) : null}
       <FormField id="email" label="Email" error={form.formState.errors.email?.message}>
-        <Input type="email" autoComplete="email" {...form.register('email')} />
+        <Input type="email" autoComplete="email" placeholder="Masukkan email" className="h-10" {...form.register('email')} />
       </FormField>
       <FormField
         id="password"
@@ -54,7 +54,7 @@ export function LoginForm() {
           </button>
         }
       >
-        <Input type={showPassword ? 'text' : 'password'} autoComplete="current-password" {...form.register('password')} className="pr-10" />
+        <Input type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Masukkan kata sandi" {...form.register('password')} className="h-10 pr-10" />
       </FormField>
       <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
         Masuk

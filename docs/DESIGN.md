@@ -28,30 +28,35 @@
 
 No official MyAtma assets are available (PRD OI-05). Values marked `[CONFIRM]` are working placeholders chosen to pass contrast. When official values arrive, change only the tokens in §3 and §4.
 
-| Asset | Placeholder | Status |
+| Asset | Value | Status |
 |---|---|---|
-| Primary orange | `#F07316` (brand-500) | [CONFIRM] |
-| Logo | A 32 px rounded square in brand-500 with the white letters "LK", next to the text "LKPS" / "Atma Jaya" | [CONFIRM] official logo and usage rules |
+| Primary navy | `#1E3A5F` (brand-600) | Settled — from the design canvas (§13) |
+| Gold accent | `#C9A227` | Settled — warning role and the active nav marker only |
+| Logo | A 32 px rounded square in brand-600 with the white letters "LK", next to the text "LKPS" / "Atma Jaya" | [CONFIRM] official logo and usage rules |
 | Typeface | Source Sans 3 (successor of AdminLTE's Source Sans Pro); Source Code Pro for codes | [CONFIRM] |
 
 ---
 
 ## 3. Design Tokens
 
-### 3.1 Brand scale `[CONFIRM]`
+### 3.1 Brand scale
+
+Navy, taken from the design canvas (§13).
 
 | Token | Hex | Use |
 |---|---|---|
-| brand-50 | `#FFF4EB` | Selected row, hover background, selected year card |
-| brand-100 | `#FFE4CC` | Highlight chips |
-| brand-200 | `#FFC999` | — |
-| brand-300 | `#FFA866` | — |
-| brand-400 | `#FB8A33` | Decorative only |
-| brand-500 | `#F07316` | **MyAtma orange.** Decorative only: logo mark, selected-row bar, selected-card border. Never for text or as a background under white text (2.9:1) |
-| brand-600 | `#D9620B` | Focus ring, icons on white (≥ 3:1) |
-| brand-700 | `#B4500A` | **Primary action:** buttons, links, active nav fill (white text 5.1:1) |
-| brand-800 | `#8F400C` | Primary hover / pressed, accent text |
-| brand-900 | `#74350E` | — |
+| brand-50 | `#EEF3FA` | Selected row, hover background, selected year card |
+| brand-100 | `#C9D6E8` | Highlight chips |
+| brand-200 | `#9DB3CF` | — |
+| brand-300 | `#7191B6` | — |
+| brand-400 | `#46709D` | Decorative only |
+| brand-500 | `#2B5183` | Decorative and sidebar hover. Never under white text at small sizes |
+| brand-600 | `#1E3A5F` | **Primary action:** buttons, links, active nav fill, focus ring, avatar fill (white text 9.4:1) |
+| brand-700 | `#19314F` | Primary hover / pressed |
+| brand-800 | `#13263E` | Accent text |
+| brand-900 | `#0F2038` | — |
+
+Gold `#C9A227` is **not** part of this scale. It is the `warning` role and the active nav marker, nothing else — see §13.
 
 ### 3.2 Neutrals
 
@@ -59,28 +64,30 @@ No official MyAtma assets are available (PRD OI-05). Values marked `[CONFIRM]` a
 |---|---|---|
 | background | `#F4F6F9` | Content area |
 | card | `#FFFFFF` | Cards, tables, forms, top bar |
-| foreground | `#212529` | Body text |
-| muted-foreground | `#5C636A` | Helper text, labels (≥ 5.6:1) |
-| border | `#DEE2E6` | Card and table borders |
-| input | `#CED4DA` | Input borders |
-| secondary / muted | `#E9ECEF` | Secondary buttons, neutral badges, derived fields |
-| table-head | `#F1F3F5` | Official-table header fill |
-| table-agg | `#F8F9FA` | Footer rows, work-list header |
-| sidebar | `#1F2329` | Sidebar background |
-| sidebar-foreground | `#C2C7D0` | Sidebar text |
-| sidebar-muted | `#8A929C` | Sidebar group labels |
-| sidebar-accent | `#2C3238` | Sidebar hover |
-| sidebar-border | `#343A40` | Sidebar dividers |
+| foreground | `#141413` | Body text |
+| muted-foreground | `#5A6475` | Helper text, labels (≥ 4.5:1 on both `background` and `card`) |
+| border | `#E4E8EE` | Card and table borders |
+| input | `#CDD4DE` | Input borders |
+| secondary / muted | `#EEF1F5` | Secondary buttons, neutral badges, derived fields |
+| accent | `#EEF3FA` | **Hover states only.** Must stay a neutral tint — see §13 |
+| table-head | `#F4F6F9` | Official-table header fill |
+| table-agg | `#EEF1F5` | Footer rows, work-list header |
+| sidebar | `#1E3A5F` | Sidebar background (navy, per the canvas) |
+| sidebar-foreground | `#FFFFFF` | Sidebar text |
+| sidebar-muted | `#A9B8CC` | Sidebar group labels |
+| sidebar-accent | `#2B5183` | Sidebar hover |
+| sidebar-border | `#2B5183` | Sidebar dividers |
+| sidebar-primary | `#C9A227` | Active nav marker (3 px left border), per the canvas |
 
 ### 3.3 Semantic
 
 | Role | Solid | Soft background | Soft text |
 |---|---|---|---|
-| success | `#198754` | `#D1E7DD` | `#0F5132` |
-| warning | `#B8860B` (icons only) | `#FFF3CD` | `#664D03` |
-| danger | `#DC3545` | `#F8D7DA` | `#842029` |
-| info | `#0B7285` | `#CFF4FC` | `#055160` |
-| neutral | `#6C757D` | `#E9ECEF` | `#495057` |
+| success | `#1E7A3D` | `#E6F4EA` | `#17522C` |
+| warning | `#C9A227` (icons only) | `#FDF1D8` | `#85590A` |
+| danger | `#B42318` | `#FBE9E7` | `#8A1C14` |
+| info | `#1E3A5F` | `#EEF3FA` | `#1E3A5F` |
+| neutral | `#5A6475` | `#EEF1F5` | `#3A3A3A` |
 
 ### 3.4 Status mapping
 
@@ -166,32 +173,34 @@ lucide-react. 16 px in tables and buttons, 18 px in navigation, 20 px in KPI box
 :root {
   --radius: 0.375rem;
 
-  /* brand [CONFIRM] */
-  --brand-50:#FFF4EB; --brand-100:#FFE4CC; --brand-200:#FFC999; --brand-300:#FFA866; --brand-400:#FB8A33;
-  --brand-500:#F07316; --brand-600:#D9620B; --brand-700:#B4500A; --brand-800:#8F400C; --brand-900:#74350E;
+  /* brand: navy, from the design canvas "Sistem Informasi LKPS" (§13) */
+  --brand-50:#EEF3FA; --brand-100:#C9D6E8; --brand-200:#9DB3CF; --brand-300:#7191B6; --brand-400:#46709D;
+  --brand-500:#2B5183; --brand-600:#1E3A5F; --brand-700:#19314F; --brand-800:#13263E; --brand-900:#0F2038;
 
-  --background:#F4F6F9;  --foreground:#212529;
-  --card:#FFFFFF;        --card-foreground:#212529;
-  --popover:#FFFFFF;     --popover-foreground:#212529;
-  --primary:#B4500A;     --primary-foreground:#FFFFFF;
-  --secondary:#E9ECEF;   --secondary-foreground:#212529;
-  --muted:#E9ECEF;       --muted-foreground:#5C636A;
-  --accent:#FFF4EB;      --accent-foreground:#8F400C;
-  --destructive:#DC3545; --destructive-foreground:#FFFFFF;
-  --border:#DEE2E6;      --input:#CED4DA;  --ring:#D9620B;
+  --background:#F4F6F9;  --foreground:#141413;
+  --card:#FFFFFF;        --card-foreground:#141413;
+  --popover:#FFFFFF;     --popover-foreground:#141413;
+  --primary:#1E3A5F;     --primary-foreground:#FFFFFF;
+  --secondary:#EEF1F5;   --secondary-foreground:#1E3A5F;
+  --muted:#EEF1F5;       --muted-foreground:#5A6475;
+  /* accent drives every hover state, so it stays a neutral navy tint — never the gold */
+  --accent:#EEF3FA;      --accent-foreground:#1E3A5F;
+  --destructive:#B42318; --destructive-foreground:#FFFFFF;
+  --border:#E4E8EE;      --input:#CDD4DE;  --ring:#1E3A5F;
 
-  --success:#198754; --success-soft:#D1E7DD; --success-soft-fg:#0F5132;
-  --warning:#B8860B; --warning-soft:#FFF3CD; --warning-soft-fg:#664D03;
-  --danger:#DC3545;  --danger-soft:#F8D7DA;  --danger-soft-fg:#842029;
-  --info:#0B7285;    --info-soft:#CFF4FC;    --info-soft-fg:#055160;
-  --neutral-soft:#E9ECEF; --neutral-soft-fg:#495057;
+  --success:#1E7A3D; --success-soft:#E6F4EA; --success-soft-fg:#17522C;
+  --warning:#C9A227; --warning-soft:#FDF1D8; --warning-soft-fg:#85590A;
+  --danger:#B42318;  --danger-soft:#FBE9E7;  --danger-soft-fg:#8A1C14;
+  --info:#1E3A5F;    --info-soft:#EEF3FA;    --info-soft-fg:#1E3A5F;
+  --neutral-soft:#EEF1F5; --neutral-soft-fg:#3A3A3A;
 
-  --table-head:#F1F3F5; --table-agg:#F8F9FA;
+  --table-head:#F4F6F9; --table-agg:#EEF1F5;
 
-  --sidebar:#1F2329; --sidebar-foreground:#C2C7D0; --sidebar-muted:#8A929C;
-  --sidebar-primary:#B4500A; --sidebar-primary-foreground:#FFFFFF;
-  --sidebar-accent:#2C3238;  --sidebar-accent-foreground:#FFFFFF;
-  --sidebar-border:#343A40;  --sidebar-ring:#D9620B;
+  --sidebar:#1E3A5F; --sidebar-foreground:#FFFFFF; --sidebar-muted:#A9B8CC;
+  /* gold is the one place the accent shows: the active nav marker */
+  --sidebar-primary:#C9A227; --sidebar-primary-foreground:#1E3A5F;
+  --sidebar-accent:#2B5183;  --sidebar-accent-foreground:#FFFFFF;
+  --sidebar-border:#2B5183;  --sidebar-ring:#C9A227;
 }
 
 @theme inline {
@@ -353,7 +362,9 @@ export function StatusBadge({ status }: { status: StatusKey }) {
 ## 7. Screen Patterns
 
 ### 7.1 Login and change password
-- **Login:** split layout. Left panel (≥ 1024 px): brand-700 background, logo, "Sistem Informasi LKPS" (display, white), "Program Studi Sistem Informasi · Fakultas Biosains, Teknologi, dan Inovasi · Universitas Katolik Indonesia Atma Jaya", and at the bottom "Mengacu pada Instrumen APS 2.1 · LAM INFOKOM" (white at 80 %). Right: a 380 px form: h1 "Masuk", Email, Kata Sandi (show/hide toggle), **Masuk** (40 px, full width), helper "Lupa kata sandi? Hubungi Admin Sistem." Errors in a danger-soft alert above the fields.
+- **Login:** split layout, following the canvas prototype (§13). Left panel (`flex 1 1 520px`): brand-600 background, the white-lettering logo (`logo-uaj-on-dark.png`) at the top; in the middle a 48 × 3 px gold rule, "Sistem Informasi LKPS" (display, white), "Laporan Kinerja Program Studi — Program Studi Sistem Informasi · Fakultas Biosains, Teknologi, dan Inovasi · Universitas Katolik Indonesia Atma Jaya." (white at 80 %), and the motto "Amanat · Unggul · Profesional · Peduli" in gold; at the bottom "Mengacu pada Instrumen APS S1-LKPS · LAM INFOKOM 2.1 (2025)" (white at 70 %). Right (`flex 1 1 480px`): a 380 px form: h1 "Selamat Datang!", subtitle "Masuk menggunakan akun yang terdaftar di sistem.", Email, Kata Sandi (show/hide toggle), **Masuk** (40 px, full width), helper "Lupa kata sandi? Hubungi Admin Sistem.", then the copyright line. Errors in a danger-soft alert above the fields.
+
+  The canvas labels the first field "Username" and uses 44 px controls; this system authenticates by email and §3.6 fixes login controls at 40 px, so both stay as written above.
 - **Ganti Kata Sandi:** centred 420 px card: Kata sandi saat ini, Kata sandi baru, Ulangi kata sandi baru, rules listed as helper text, **Simpan Kata Sandi**. On a forced change the card shows an info alert "Anda perlu mengganti kata sandi sebelum melanjutkan." and no navigation.
 
 ### 7.2 Dashboard
@@ -390,7 +401,7 @@ One form card (max width 960 px), `StatusBadge` in the header, `EntryFormFooter`
 
 ### 7.6 Official table (`OfficialTable`) and preview pages
 - Preview page: header "Pratinjau Tabel Resmi — 3. Relevansi Penelitian", buttons "Ekspor Kriteria 3 (.xlsx)"; info banner "Hanya baca. Tabel disusun otomatis dari data yang diinput."; then `CriterionPreviewAccordion`.
-- Table style: all cell borders `#DEE2E6`; header cells on table-head, 600, centred, multi-row with spans; a column-number row "(1) (2) …" in 11 px muted; body 13 px; numbers right-aligned; "√" centred; empty value "—"; footer rows on table-agg, bold, label right-aligned across `labelColSpan`; `group` rows bold without numbers; `subheader` rows on table-head.
+- Table style: all cell borders `#E4E8EE`; header cells on table-head, 600, centred, multi-row with spans; a column-number row "(1) (2) …" in 11 px muted; body 13 px; numbers right-aligned; "√" centred; empty value "—"; footer rows on table-agg, bold, label right-aligned across `labelColSpan`; `group` rows bold without numbers; `subheader` rows on table-head.
 - Unverified rows (preview only): italic, muted-foreground, a 2 px dashed brand-500 left border, and a small "Diajukan" badge in the first cell.
 - Evidence cells: file names as links, one per line; "—" when none.
 - Wide tables scroll horizontally inside the card; the first column stays sticky.
@@ -575,7 +586,22 @@ Validation messages follow the templates in PRD §10.
 
 ## 13. Relation to the Existing Canvas
 
-The design canvas "Sistem Informasi LKPS" (navy `#1E3A5F`, IBM Plex) remains the reference for layouts and table structures. Only tokens change: navy → brand-700 for actions and a neutral dark sidebar; gold accent → brand-500; IBM Plex → Source Sans 3 / Source Code Pro; 10 px radius → 6 px with the AdminLTE card shadow. The canvas screens "Rencana Aksi" and any "Target: Unggul" label are out of scope.
+The design canvas "Sistem Informasi LKPS" is the reference for layouts, table structures **and colour**. Its navy `#1E3A5F` is the brand; `§4`'s token block is the canvas palette.
+
+An earlier revision of this document re-skinned the canvas to an AdminLTE-style orange ramp, marked `[CONFIRM]`, standing in for an unconfirmed "official MyAtma orange". That was reversed on 2026-11-17: the orange was never confirmed, and in the running app it read as the dominant colour rather than an accent. The canvas palette is now authoritative.
+
+What still differs from the canvas, deliberately:
+
+| Aspect | Canvas | Here | Why |
+|---|---|---|---|
+| Typeface | IBM Plex Sans | Source Sans 3 / Source Code Pro | Unchanged from the earlier decision; see DS-OI-01 |
+| Radius | ~10 px | 6 px (`--radius: 0.375rem`) | Unchanged; tighter tables |
+| Card elevation | flat borders | AdminLTE `.card-elev` shadow | Unchanged |
+| Gold `#C9A227` | nav accent + highlights | `--warning` and the active nav marker only | Keeps one accent from spreading across hover and focus states |
+
+`--accent` and `--ring` are a neutral navy tint, never the gold: both drive every hover and focus state in shadcn components, so a saturated value there makes the whole UI read as one colour. That is the mistake the orange ramp made.
+
+The canvas screens "Rencana Aksi" and any "Target: Unggul" label are out of scope.
 
 ---
 
@@ -583,6 +609,6 @@ The design canvas "Sistem Informasi LKPS" (navy `#1E3A5F`, IBM Plex) remains the
 
 | ID | Item | Priority | Owner | Recommendation |
 |---|---|---|---|---|
-| DS-OI-01 | Official MyAtma orange, logo and font | Medium | Satriya / Novriani | Swap the `[CONFIRM]` tokens only |
+| DS-OI-01 | Official Atma Jaya logo and typeface | Medium | Satriya / Novriani | Brand colour is settled (canvas navy, §13). Logo and typeface still unconfirmed; the typeface is isolated to two `next/font` calls in `app/layout.tsx` |
 | DS-OI-02 | Rules for using the Unika Atma Jaya logo | Low | Kaprodi | Confirm before UAT |
-| DS-OI-03 | Restyle the canvas to these tokens | Low | Satriya | After DS-OI-01 |
+| DS-OI-03 | ~~Restyle the canvas to these tokens~~ | — | — | Closed 2026-11-17: resolved the other way round, the app now follows the canvas palette (§13) |

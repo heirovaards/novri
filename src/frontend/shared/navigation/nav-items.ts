@@ -1,4 +1,27 @@
-import { LayoutDashboard, UserCog, SlidersHorizontal, ListTree, History, CalendarRange, UserSquare2, Users, Handshake, BookOpen, GraduationCap, Target, Library } from 'lucide-react';
+import {
+  LayoutDashboard,
+  UserCog,
+  SlidersHorizontal,
+  ListTree,
+  History,
+  CalendarRange,
+  UserSquare2,
+  Users,
+  Handshake,
+  BookOpen,
+  GraduationCap,
+  Target,
+  Library,
+  IdCard,
+  ClipboardList,
+  ShieldCheck,
+  Microscope,
+  HeartHandshake,
+  BarChart3,
+  Compass,
+  CheckSquare,
+  FileDown,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Capability } from '@shared/permissions/capability.type';
 import { appRoutes } from '@shared/constants/app-routes';
@@ -8,6 +31,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   capabilities: Capability[];
+  /** Planned in TRD §5 but not built yet: the sidebar marks it and the catch-all route explains it. */
+  soon?: boolean;
 };
 
 export type NavGroup = {
@@ -19,6 +44,28 @@ export const navItems: NavGroup[] = [
   {
     label: 'UMUM',
     items: [{ label: 'Dashboard', href: appRoutes.dashboard, icon: LayoutDashboard, capabilities: ['dashboard.full', 'dashboard.my_tasks'] }],
+  },
+  {
+    label: 'IDENTITAS',
+    items: [
+      { label: 'Identitas Pengusul', href: '/identitas/pengusul', icon: IdCard, capabilities: ['entries.manage_all'], soon: true },
+      { label: 'Tim Penyusun', href: '/identitas/tim-penyusun', icon: ClipboardList, capabilities: ['entries.manage_all'], soon: true },
+    ],
+  },
+  {
+    label: 'DATA KINERJA',
+    items: [
+      { label: '1. Budaya Mutu', href: '/kriteria-1/struktur-organisasi', icon: ShieldCheck, capabilities: ['entries.manage_all'], soon: true },
+      { label: '2. Relevansi Pendidikan', href: '/kriteria-2/data-mahasiswa', icon: GraduationCap, capabilities: ['entries.manage_all'], soon: true },
+      { label: '3. Relevansi Penelitian', href: '/kriteria-3/sarana-penelitian', icon: Microscope, capabilities: ['entries.manage_all'], soon: true },
+      { label: '4. Relevansi PkM', href: '/kriteria-4/sarana-pkm', icon: HeartHandshake, capabilities: ['entries.manage_all'], soon: true },
+      { label: '5. Akuntabilitas', href: '/kriteria-5/tata-kelola', icon: BarChart3, capabilities: ['entries.manage_all'], soon: true },
+      { label: '6. Diferensiasi Misi', href: '/kriteria-6/visi-misi', icon: Compass, capabilities: ['entries.manage_all'], soon: true },
+    ],
+  },
+  {
+    label: 'VERIFIKASI',
+    items: [{ label: 'Verifikasi', href: '/verifikasi', icon: CheckSquare, capabilities: ['entries.verify'], soon: true }],
   },
   {
     label: 'MASTER DATA',
@@ -35,6 +82,7 @@ export const navItems: NavGroup[] = [
     label: 'LAPORAN',
     items: [
       { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all', 'evidence.view_own'] },
+      { label: 'Pratinjau & Ekspor', href: '/ekspor', icon: FileDown, capabilities: ['export.run'], soon: true },
       { label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] },
     ],
   },
