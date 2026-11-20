@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedPeriod } from '@shared/types/period.type';
 import { getTestDb } from '../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../db/seed/seed-academic-years';
@@ -62,7 +63,7 @@ beforeAll(async () => {
   await db.delete(periodTableFlagTable);
   await db.delete(pimpinanUnitTable);
   await db.delete(lulusanTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
   const [row] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId: tsYear!.id, status: 'open', createdBy: 'status-user' }).returning();
   period = await resolvePeriodYears(db, row!);
 });
@@ -79,7 +80,7 @@ afterAll(async () => {
   await db.delete(periodTableFlagTable);
   await db.delete(pimpinanUnitTable);
   await db.delete(lulusanTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 });
 
 describe('computeTableStatus', () => {

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { getTestDb } from '../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../tests/helpers/clear-entry-tables';
 import { runSeed } from './run-seed';
 import { fakultasTable } from '../tables/fakultas.table';
 import { prodiTable } from '../tables/prodi.table';
@@ -16,6 +17,10 @@ import { mahasiswaTable } from '../tables/mahasiswa.table';
 import { mitraTable } from '../tables/mitra.table';
 import { mataKuliahTable } from '../tables/mata-kuliah.table';
 import { dosenTable } from '../tables/dosen.table';
+import { timPenyusunTable } from '../tables/tim-penyusun.table';
+import { uppsProgramTable } from '../tables/upps-program.table';
+import { identitasPengusulTable } from '../tables/identitas-pengusul.table';
+import { lkpsPeriodTable } from '../tables/lkps-period.table';
 
 const db = getTestDb();
 
@@ -40,7 +45,12 @@ describe('runSeed', () => {
     await db.delete(mahasiswaTable);
     await db.delete(mitraTable);
     await db.delete(mataKuliahTable);
+    // Identitas before Dosen and the period: tim_penyusun references both.
+    await db.delete(timPenyusunTable);
+    await db.delete(uppsProgramTable);
+    await db.delete(identitasPengusulTable);
     await db.delete(dosenTable);
+    await clearEntryTables();
   });
 
   it('produces the same row counts when run twice', async () => {

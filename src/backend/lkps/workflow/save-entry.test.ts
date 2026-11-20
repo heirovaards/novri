@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { getTestDb } from '../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../db/seed/seed-academic-years';
@@ -92,7 +93,7 @@ beforeEach(async () => {
   await db.delete(danaTable);
   await db.delete(periodTableFlagTable);
   await db.delete(dosenTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-se' }).returning({ id: lkpsPeriodTable.id });
   periodId = period!.id;
@@ -100,6 +101,19 @@ beforeEach(async () => {
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019021', nama: 'Dr. Other' }).returning({ id: dosenTable.id });
   ownDosenId = own!.id;
   otherDosenId = other!.id;
+});
+
+// Every row this file writes references `lkps_period`, so leaving them behind makes the next
+// file's `delete from lkps_period` die on a live FK — in files this one never touched. FK-safe
+// order, children before parents.
+afterAll(async () => {
+  await db.delete(auditLogTable);
+  await db.delete(ewmpTable);
+  await db.delete(pimpinanUnitTable);
+  await db.delete(danaTable);
+  await db.delete(periodTableFlagTable);
+  await db.delete(dosenTable);
+  await clearEntryTables();
 });
 
 describe('saveEntry — the create, update and submit path', () => {
@@ -273,7 +287,7 @@ describe('saveEntry — the period gate and Nihil', () => {
   });
 
   it('refuses every write when there is no period at all', async () => {
-    await db.delete(lkpsPeriodTable);
+    await clearEntryTables();
     const adminProdi = actor('adminprodi-se', ['admin_prodi']);
 
     await expect(saveEntry({ user: adminProdi, entityType: 'pimpinan_unit', intent: 'draft', values: { unitKerja: 'Fakultas' } })).rejects.toMatchObject({

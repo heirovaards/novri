@@ -13,6 +13,10 @@ import { profilLulusanTable } from '../tables/profil-lulusan.table';
 import { cplTable } from '../tables/cpl.table';
 import { cpmkTable } from '../tables/cpmk.table';
 import { userDosenTable } from '../tables/user-dosen.table';
+import { lkpsPeriodTable } from '../tables/lkps-period.table';
+import { identitasPengusulTable } from '../tables/identitas-pengusul.table';
+import { uppsProgramTable } from '../tables/upps-program.table';
+import { timPenyusunTable } from '../tables/tim-penyusun.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -27,6 +31,33 @@ const MITRA_SEED = [
   { nama: '[Nama Mitra 1]', jenisLabel: 'Perguruan Tinggi' },
   { nama: '[Nama Mitra 2]', jenisLabel: 'Industri' },
   { nama: '[Nama Mitra 3]', jenisLabel: 'Pemerintah' },
+];
+
+/**
+ * PRD §8.1 names these four values; everything else it marks required is a `[placeholder]`, per
+ * CLAUDE.md §7.10 — demo data never invents a real institution's details.
+ */
+const IDENTITAS_SEED = {
+  perguruanTinggi: 'Universitas Katolik Indonesia Atma Jaya',
+  upps: 'Fakultas Biosains, Teknologi, dan Inovasi',
+  jenisProgram: 'Sarjana',
+  namaPs: 'Sistem Informasi',
+  alamat: '[Alamat Program Studi]',
+  telepon: '[Nomor Telepon]',
+  // Placeholders still have to parse: these two fields are format-validated, so brackets would
+  // make the seeded record unsubmittable. `.local` is reserved and cannot be a real address.
+  email: 'prodi.si@placeholder.local',
+  website: 'https://placeholder.local',
+  skPtNomor: '[Nomor SK Pendirian PT]',
+  skPtPejabat: '[Pejabat Penandatangan SK Pendirian PT]',
+  skPsNomor: '[Nomor SK Pembukaan PS]',
+  skPsPejabat: '[Pejabat Penandatangan SK Pembukaan PS]',
+  skAkreditasiNomor: '[Nomor SK BAN-PT / LAM]',
+};
+
+const TIM_PENYUSUN_SEED = [
+  { dosenIndex: 0, jabatan: 'Ketua Tim' },
+  { dosenIndex: 1, jabatan: 'Anggota' },
 ];
 
 const MATA_KULIAH_SEED = [
@@ -152,6 +183,74 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
       const [existingCpmk] = await db.select({ id: cpmkTable.id }).from(cpmkTable).where(and(eq(cpmkTable.cplId, cplId), eq(cpmkTable.kode, cpmkKode)));
       if (existingCpmk) continue;
       await db.insert(cpmkTable).values({ cplId, kode: cpmkKode, deskripsi: `[Deskripsi ${cpmkKode} dari ${seed.kode}]`, sort: cpmkIndex - 1 });
+    }
+  }
+
+  // Identitas, all three parts at status draft so the demo starts where a prodi would (FR-07).
+  // Everything here is skipped when a row already exists: `runSeed` is idempotent and its test
+  // asserts row-count stability across two runs.
+  const [period] = await db.select({ id: lkpsPeriodTable.id }).from(lkpsPeriodTable).where(eq(lkpsPeriodTable.prodiId, prodiId)).limit(1);
+  const peringkatOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'peringkat_akreditasi'));
+  const peringkatId = peringkatOptions.find((option) => option.label === 'Baik Sekali')?.id ?? null;
+
+  if (period) {
+    await db
+      .insert(identitasPengusulTable)
+      .values({
+        prodiId,
+        periodId: period.id,
+        ...IDENTITAS_SEED,
+        skPtTanggal: '2015-08-17',
+        skPsTanggal: '2016-07-01',
+        tahunPertama: 2016,
+        peringkatId,
+        status: 'draft',
+      })
+      .onConflictDoNothing();
+
+    // One row flagged "Program studi ini"; `upps_program_period_self_key` allows exactly one per
+    // period, so a second seed run must not try to add another.
+    const [existingSelf] = await db
+      .select({ id: uppsProgramTable.id })
+      .from(uppsProgramTable)
+      .where(and(eq(uppsProgramTable.periodId, period.id), eq(uppsProgramTable.isSelf, true)));
+
+    if (!existingSelf) {
+      await db.insert(uppsProgramTable).values({
+        prodiId,
+        periodId: period.id,
+        jenisProgram: 'Sarjana',
+        namaPs: 'Sistem Informasi',
+        peringkatId,
+        skNomor: '[Nomor SK Akreditasi]',
+        skTanggal: '2021-03-15',
+        tanggalKadaluarsa: '2026-03-15',
+        isSelf: true,
+        status: 'draft',
+      });
+    }
+
+    for (const seed of TIM_PENYUSUN_SEED) {
+      const dosenId = dosenIds[seed.dosenIndex];
+      if (!dosenId) continue;
+
+      const [existingMember] = await db
+        .select({ id: timPenyusunTable.id })
+        .from(timPenyusunTable)
+        .where(and(eq(timPenyusunTable.periodId, period.id), eq(timPenyusunTable.dosenId, dosenId)));
+      if (existingMember) continue;
+
+      const seedDosen = DOSEN_SEED[seed.dosenIndex]!;
+      await db.insert(timPenyusunTable).values({
+        prodiId,
+        periodId: period.id,
+        dosenId,
+        nama: seedDosen.nama,
+        nidn: seedDosen.nidn,
+        jabatan: seed.jabatan,
+        tanggalPengisian: '2026-01-15',
+        status: 'draft',
+      });
     }
   }
 

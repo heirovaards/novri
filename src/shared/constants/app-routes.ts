@@ -3,6 +3,8 @@ export const appRoutes = {
   changePassword: '/ganti-kata-sandi',
   forbidden: '/forbidden',
   dashboard: '/dashboard',
+  identitasPengusul: '/identitas/pengusul',
+  identitasTimPenyusun: '/identitas/tim-penyusun',
   adminPengguna: '/admin/pengguna',
   bukti: '/bukti',
   verifikasi: '/verifikasi',

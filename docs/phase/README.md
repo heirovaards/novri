@@ -27,7 +27,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 04 | [Master data & import](./phase-04-master-data-and-import.md) | S1 | 03 | done |
 | 05 | [Evidence repository](./phase-05-evidence-repository.md) | S1 | 03 | done |
 | 06 | [Workflow & validation core](./phase-06-workflow-and-validation-core.md) | S1 | 04, 05 | done |
-| 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | todo |
+| 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | done |
 | 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | todo |
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | todo |
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | todo |
@@ -314,3 +314,116 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
   - **PRD §8 disagrees with itself on two table titles.** Headings §8.5 and §8.10 write 1.A.1 and 1.B with a leading "Tabel" ("Tabel Pimpinan dan Tupoksi UPPS dan PS") that the §8.35 catalogue omits, and §8.32 / §8.34 write "Tabel 5.1." and "Tabel 6." with a trailing dot no other code has. The registry follows the catalogue for all 31; all of it is isolated in `lkps-table-registry.ts`.
   - Note on the Verify line: `pnpm db:reset` drops and reseeds the **dev** database, not the test one, which `global-setup.ts` resets on every run anyway. It was run with the user's go after `pnpm verify` had already passed on its own, and the full line passed: 60 tables re-triggered, seed complete, 67 test files / 550 tests.
   - Interaction-level component tests would need `jsdom` plus `@testing-library/react`; not added.
+
+### Phase 07 — Compiler core & Identitas — 2026-11-20
+- Built: the compiler framework and the first complete vertical slice. **Shared type:**
+  `table-model.type.ts` (TRD §15.1) plus `CompiledTableCore` — what a table's own compiler
+  returns, before `compileTable` attaches Nihil, status, stats and issues. **Compiler core:**
+  `compiler-registry.ts` (an explicit `Record<string, TableCompiler>` keyed
+  `<instrumentVersion>:<code>`), `compile-table.ts`, `compile-criterion.ts` (skips an
+  unregistered code rather than failing, so a criterion previews while its tables are still being
+  built), `compile-all-tables.ts`, `compile-identitas.ts`; helpers `build-ts-header`,
+  `build-nihil-row`, `build-evidence-cell`, `load-entry-evidence-map`, `sum-cells`,
+  `average-cells`, `percent-of`, `collect-table-issues`. **Identitas compilers:**
+  `identitas-pengusul.compiler.ts`, `identitas-daftar-ps.compiler.ts`,
+  `identitas-tim-penyusun.compiler.ts`. **Identitas feature:** every file of TRD §7.4, plus
+  `extraEvidenceCheck` on `identitas_pengusul`'s `EntityConfig`. **Rule:** `v24-upps-program-dates`,
+  registered. **Preview:** `get-criterion-preview.query.ts`, `official-table.component.tsx`,
+  `criterion-preview-accordion.component.tsx`. **Routing:** `/identitas/pengusul`,
+  `/identitas/tim-penyusun`, nav and routes registered, both `plannedPages` entries removed.
+  **Seed:** Identitas Pengusul with PRD §8.1's named values, one "Program studi ini" row, two Tim
+  Penyusun members, all at `draft`.
+- `pnpm db:reset && pnpm verify && pnpm test:e2e` all pass: 89 test files / 693 tests, lint 0
+  errors (6 pre-existing warnings), tsc clean, conventions all four, and 14/18 E2E specs pass —
+  the one failure (`auth.spec.ts`'s deactivation spec) and the three specs that did not run after
+  it are the pre-existing flake `codebase_patterns/test_suite_constraints.md` already documents,
+  untouched by this phase. `tests/e2e/identitas.spec.ts` (2 specs) passes on its own against a
+  freshly reset database, twice independently confirmed.
+- How the work was done: subagents, as the user asked. The contract spine (`TableModel`, the
+  compiler core, the eight helpers, V-24) was built solo first; items 4 (Identitas backend), 5
+  (the three compilers) and 6 (`OfficialTable`) went to three subagents in parallel once the spine
+  was green; item 7/8 (the frontend and the preview query) went to a fourth once 4–6 had landed,
+  because it reads contracts from both. Integration (item 10) and the gate (item 11) stayed solo.
+  One subagent run was killed by a session rate limit before writing any file and was respawned
+  from the same brief with no rework needed, because nothing had been written yet.
+- Registry and contract decisions that were not obvious:
+  - **A real gap in `saveEntry`, found twice independently (V-24 and, by the same mechanism,
+    V-22): a rule backed by a database constraint can never report its own message.** `saveEntry`
+    writes the row at step 3 and runs rules at step 6, so a write that a partial unique index
+    would refuse dies inside the transaction as `UNEXPECTED` before any rule runs. Worked around
+    per-entity (`assertSingleSelfProgram`, called before the write in both `upps_program`
+    actions) rather than fixed at the root: the real fix is either running cross-row rules before
+    the write or dropping the indexes and trusting the rules alone, and neither belongs in this
+    phase. Flagging for whichever phase next touches `saveEntry` or adds a V-22/V-24-shaped rule.
+  - **`ResolvedPeriod` gained `instrumentVersion`**, read from the period row, because TRD §15.2
+    rule 7 keys the compiler registry on it and nothing carried it before this phase.
+  - **`compileIdentitas` returns `CompiledTableCore`s, not `TableModel`s**, and bypasses
+    `compilerRegistry` entirely — that registry is keyed to the 31 official codes and Identitas
+    is not one of them. The three missing fields (`status`, `isNihil`, `issues`, `stats`) are
+    supplied once, in `get-identitas-preview.query.ts`, from `getIdentitasStatusQuery`'s own
+    per-part status; Identitas has no table-level stats or issues, so those are empty/zero.
+  - **`OfficialTable` cannot build its own issue links or export links**: a table code maps to
+    its work-screen route through `lkpsTableRegistry`, backend code the frontend may not import.
+    Both renderers take `issueHrefs` / `exportHrefs` as props, built on the server.
+  - **`EntityConfig` gained `summarySources`** (phase 06 shipped the type; this phase's subagents
+    did not need to touch it, noted here only because the Identitas entities' summaries read it).
+  - **The "Program studi ini" row cannot be submitted until Phase 09.** PRD §8.2 derives Jumlah
+    Mahasiswa saat TS from Tabel 2.A.1, whose helper (`resolveJumlahMahasiswaTs`) returns `null`
+    until that phase, and V-01 refuses a submit with the field empty. The field renders as a
+    `DerivedField` showing "—", never as an input, so no form offers a value it cannot accept.
+  - **Suite-wide test cleanup was non-deterministic before this phase**, exposed by adding
+    Identitas's own tests: `tests/helpers/clear-entry-tables.ts` now derives the full list of
+    period-scoped tables from `entityRegistry` (children, entities, the two period-scoped tables,
+    then the period itself), and 34 test files call it instead of each tracking its own
+    hand-written list. A phase that adds an entity needs no change here or in any test file.
+- Deviations, each deliberate:
+  - **`OfficialTable` is a plain `<table>`, not TanStack**: DESIGN §7.6's header spans, the
+    column-number row and a footer's `labelColSpan` have no expression in `DataTable`'s column
+    model, and TanStack v9 offers no help here regardless.
+  - Component tests throughout use `renderToStaticMarkup`, not `jsdom`/`@testing-library/react` —
+    not installed, and CLAUDE.md §10 reserves a new dependency for the user.
+  - `zodResolver(schema, undefined, { raw: true })` is required on every `z.input`-typed entry
+    form in this phase; the default resolver's transformed type is the schema's *output*, which
+    fails `tsc` against `useActionForm`'s `UseFormReturn<TInput>`. `intent` must be set with
+    `form.setValue` before `submitWithIntent`, or the client-side resolver never runs
+    `requireOnSubmit`. `form.watch()` trips `react-hooks/incompatible-library`; `useWatch` does
+    not. These are the first entry forms in the repo and set the pattern for phases 08–14.
+  - `ReturnNoteAlert` needs `returnedBy`/`returnedAt`, which no entry query returns — only
+    `return_note` is on the row, and the actor/time live in the audit log. Each Identitas screen
+    reads `getEntryHistoryQuery` for the newest `return` event rather than widening a query
+    contract; worth folding into the detail queries themselves in a later phase.
+- Files beyond the phase's deliverables:
+  - `src/shared/format/format-date-instrument.ts` — the three Identitas compilers each wrote the
+    same private DD-MM-YYYY formatter; consolidated into one shared helper plus its own test.
+  - `src/shared/constants/jenis-program-values.ts` — two schemas (Identitas Pengusul, Daftar PS)
+    need the same five "Jenis Program" literals as runtime values, and the single-export check
+    forbids exporting them from either schema file.
+  - `src/backend/features/identitas/lib/resolve-jumlah-mahasiswa-ts.ts` and
+    `assert-single-self-program.ts` — the isolated `[CONFIRM]` stub and the V-24 workaround above.
+  - `src/frontend/features/identitas/components/tim-penyusun-panel.component.tsx` and
+    `identitas-pratinjau-dialog.component.tsx` — client wrappers the TRD's file list does not
+    name but the server/client split requires (an established, pre-documented pattern).
+  - `src/backend/features/export/queries/get-identitas-preview.query.ts` — the Pratinjau dialog
+    needs the three Identitas models and a frontend file may not import `src/backend/lkps`.
+  - `tests/helpers/clear-entry-tables.ts` — see "Suite-wide test cleanup" above.
+- Changes to earlier phases' files:
+  - `src/backend/lkps/workflow/entity-registry.ts`: `extraEvidenceCheck` added to
+    `identitas_pengusul` only; nothing else in the file changed.
+  - Eight phase-06 test files (`check-table-entries`, `delete-entry`, `return-entry`,
+    `submit-entry`, `verify-entries`, `get-verification-detail`, `list-verification-queue`,
+    `run-table-rules`) and `save-entry.test.ts` had no `afterAll`, leaving `pimpinan_unit` rows
+    that broke a later file's `delete from lkps_period` — the trigger for the cleanup rewrite
+    above. All now call `clearEntryTables()`.
+  - `src/backend/db/seed/seed-demo-data.ts` and `run-seed.test.ts`'s cleanup: see Phase 07's own
+    build log for the Identitas seed and its FK-ordering fix.
+  - `src/backend/shared/to-action-result.ts` is a phase 06 file already fixed in that phase's log
+    (not touched again here); mentioned only because this phase is the first to depend on its
+    `violations` forwarding actually reaching `ValidationSummary`.
+- Open question for the user, carried from Phase 06 and still unresolved: PRD §8 disagrees with
+  itself on two table titles (headings 8.5/8.10 carry a leading "Tabel" the §8.35 catalogue
+  omits; 8.32/8.34 carry a trailing dot no other code has). The registry still follows the
+  catalogue; nothing in this phase changed that.
+- Open question, new in this phase: `identitas-pengusul.compiler.ts`'s Keterangan footnotes 1–3
+  are marked `[CONFIRM A-10]` — PRD §8.1 references them without printing their text, and no copy
+  of the LAM INFOKOM instrument is in the repository, so the current wording is a reconstruction
+  that needs checking against the real form before any export is submitted for accreditation.

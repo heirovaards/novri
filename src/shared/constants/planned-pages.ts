@@ -9,9 +9,6 @@
 export type PlannedPage = { title: string; group: string; phase: number; sprint: string };
 
 export const plannedPages: Record<string, PlannedPage> = {
-  '/identitas/pengusul': { title: 'Identitas Pengusul', group: 'Identitas', phase: 7, sprint: 'S1' },
-  '/identitas/tim-penyusun': { title: 'Identitas Tim Penyusun', group: 'Identitas', phase: 7, sprint: 'S1' },
-
   '/kriteria-1/struktur-organisasi': { title: 'Gambar 1.A Struktur Organisasi', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
   '/kriteria-1/pimpinan-unit': { title: 'Tabel 1.A.1 Pimpinan Unit', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
   '/kriteria-1/sumber-dana': { title: 'Tabel 1.A.2 Sumber Dana', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },

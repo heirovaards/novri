@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
@@ -28,13 +29,13 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(periodTableFlagTable);
   await db.delete(pimpinanUnitTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 });
 
 afterAll(async () => {
   await db.delete(periodTableFlagTable);
   await db.delete(pimpinanUnitTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 });
 
 describe('getTableStatusQuery', () => {

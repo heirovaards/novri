@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
@@ -54,7 +55,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.delete(periodAttachmentTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
   await db.delete(fileTable);
   getSessionUser.mockResolvedValue(actor('kaprodi-p', ['kaprodi']));
 });

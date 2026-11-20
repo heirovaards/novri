@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedPeriod } from '@shared/types/period.type';
 import { getTestDb } from '../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../db/seed/seed-academic-years';
@@ -49,12 +50,21 @@ beforeAll(async () => {
   await db.delete(pimpinanUnitTable);
   await db.delete(danaTable);
   await db.delete(periodTableFlagTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
   const [row] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId: tsYear!.id, status: 'open', createdBy: 'table-rules-user' }).returning();
   period = await resolvePeriodYears(db, row!);
 });
 
 beforeEach(async () => {
+  await db.delete(evidenceLinkTable);
+  await db.delete(fileTable);
+  await db.delete(pimpinanUnitTable);
+  await db.delete(danaTable);
+});
+
+// Clearing only in beforeEach leaves the last test's rows behind, and every later file that
+// deletes lkps_period then dies on a live FK — in files this one never touched.
+afterAll(async () => {
   await db.delete(evidenceLinkTable);
   await db.delete(fileTable);
   await db.delete(pimpinanUnitTable);

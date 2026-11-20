@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
@@ -63,7 +64,7 @@ beforeEach(async () => {
   await db.delete(ewmpTable);
   await db.delete(pimpinanUnitTable);
   await db.delete(dosenTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-c' }).returning({ id: lkpsPeriodTable.id });
   periodId = period!.id;
@@ -73,6 +74,15 @@ beforeEach(async () => {
   otherDosenId = other!.id;
 
   getSessionUser.mockResolvedValue(actor('kaprodi-c', ['kaprodi']));
+});
+
+// Clearing only in beforeEach leaves the last test's rows behind, and every later file that
+// deletes lkps_period then dies on a live FK — in files this one never touched.
+afterAll(async () => {
+  await db.delete(ewmpTable);
+  await db.delete(pimpinanUnitTable);
+  await db.delete(dosenTable);
+  await clearEntryTables();
 });
 
 describe('checkTableEntriesAction', () => {
@@ -155,7 +165,7 @@ describe('checkTableEntriesAction', () => {
     await db.update(lkpsPeriodTable).set({ status: 'locked', lockedAt: new Date() }).where(eq(lkpsPeriodTable.id, periodId));
     expect(await checkTableEntriesAction({ tableCode: '1.A.4' })).toMatchObject({ ok: false, code: 'PERIOD_LOCKED' });
 
-    await db.delete(lkpsPeriodTable);
+    await clearEntryTables();
     expect(await checkTableEntriesAction({ tableCode: '1.A.4' })).toMatchObject({ ok: false, code: 'NO_ACTIVE_PERIOD' });
   });
 });

@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { EntityType } from '@shared/types/entity-type.type';
 import type { RuleViolation } from '@shared/types/action-result.type';
+import { periodAttachmentKindLabels } from '@shared/constants/period-attachment-kind-labels';
 import type { db } from '../../db/client';
 import { getTableDefinition } from '../registry/get-table-definition';
 import { cplPlTable } from '../../db/tables/cpl-pl.table';
@@ -25,6 +27,7 @@ import { mhsDataTable } from '../../db/tables/mhs-data.table';
 import { mhsKondisiTable } from '../../db/tables/mhs-kondisi.table';
 import { mkPlTable } from '../../db/tables/mk-pl.table';
 import { pengembanganDtprTable } from '../../db/tables/pengembangan-dtpr.table';
+import { periodAttachmentTable } from '../../db/tables/period-attachment.table';
 import { pimpinanUnitTable } from '../../db/tables/pimpinan-unit.table';
 import { prasaranaTable } from '../../db/tables/prasarana.table';
 import { publikasiTable } from '../../db/tables/publikasi.table';
@@ -153,7 +156,28 @@ export const entityRegistry: EntityConfig[] = [
       'skAkreditasiNomor',
     ],
     // The three SK files are period attachments, not entry evidence (PRD §8.1), so V-02 cannot
-    // see them. Phase 07 fills this in when it builds the Identitas sheets.
+    // see them: `evidence_link` has no row to find, and `evidenceSlots` is empty. This hook is
+    // how they still reach V-02, one violation per missing attachment, labelled from the one
+    // place the attachment kinds are named.
+    extraEvidenceCheck: async (tx, row) => {
+      const periodId = (row as { periodId?: string | null }).periodId;
+      if (!periodId) return [];
+
+      const attachments = await tx
+        .select({ kind: periodAttachmentTable.kind })
+        .from(periodAttachmentTable)
+        .where(eq(periodAttachmentTable.periodId, periodId));
+      const present = new Set(attachments.map((attachment) => attachment.kind));
+
+      return (['sk_pendirian', 'sk_pembukaan', 'sk_akreditasi'] as const)
+        .filter((kind) => !present.has(kind))
+        .map((kind) => ({
+          ruleId: 'V-02',
+          severity: 'error' as const,
+          field: kind,
+          message: `${periodAttachmentKindLabels[kind]} wajib diunggah sebelum diajukan.`,
+        }));
+    },
     tableCodes: () => [],
     summary: () => 'Identitas Pengusul',
     routeFor: () => '/identitas/pengusul',

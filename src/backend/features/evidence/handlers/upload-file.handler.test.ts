@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { SessionUser } from '@shared/types/session-user.type';
 import type { UploadedFile } from '@shared/types/file-ref.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { samplePdfBytes, samplePngBytes, sampleTextBytes } from '../../../../../tests/helpers/sample-files';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
@@ -51,7 +52,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
   await db.delete(fileTable);
   await rm(storageRoot, { recursive: true, force: true });
   await mkdir(storageRoot, { recursive: true });

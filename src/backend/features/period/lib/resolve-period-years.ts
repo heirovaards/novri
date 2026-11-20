@@ -10,6 +10,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type PeriodRow = {
   id: string;
   status: 'open' | 'locked';
+  instrumentVersion: string;
   tsYearId: string;
   createdAt: Date;
   lockedAt: Date | null;
@@ -41,6 +42,7 @@ export async function resolvePeriodYears(tx: typeof db | Tx, period: PeriodRow):
   return {
     id: period.id,
     status: period.status,
+    instrumentVersion: period.instrumentVersion,
     createdAt: period.createdAt,
     lockedAt: period.lockedAt,
     ts3: resolved['TS-3']!,

@@ -48,8 +48,8 @@ export const navItems: NavGroup[] = [
   {
     label: 'IDENTITAS',
     items: [
-      { label: 'Identitas Pengusul', href: '/identitas/pengusul', icon: IdCard, capabilities: ['entries.manage_all'], soon: true },
-      { label: 'Tim Penyusun', href: '/identitas/tim-penyusun', icon: ClipboardList, capabilities: ['entries.manage_all'], soon: true },
+      { label: 'Identitas Pengusul', href: appRoutes.identitasPengusul, icon: IdCard, capabilities: ['entries.manage_all'] },
+      { label: 'Tim Penyusun', href: appRoutes.identitasTimPenyusun, icon: ClipboardList, capabilities: ['entries.manage_all'] },
     ],
   },
   {

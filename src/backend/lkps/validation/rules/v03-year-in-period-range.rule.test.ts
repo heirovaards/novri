@@ -10,6 +10,7 @@ import { ruleV03YearInPeriodRange } from './v03-year-in-period-range.rule';
 const period: ResolvedPeriod = {
   id: randomUUID(),
   status: 'open',
+  instrumentVersion: '2.1',
   createdAt: new Date(),
   lockedAt: null,
   ts3: { id: randomUUID(), label: 'TS-3', startYear: 2022 },

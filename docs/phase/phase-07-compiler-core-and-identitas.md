@@ -47,11 +47,11 @@ Criterion tables (from Phase 08). Excel rendering (Phase 16).
 - E2E (`identitas.spec.ts`): Admin Prodi fills Identitas, uploads three PDFs, submits; Kaprodi verifies from `/verifikasi`; the preview shows the verified values.
 
 ## Acceptance checklist
-- [ ] FR-07 AC1–AC4 pass.
-- [ ] FR-12 AC2, AC3, AC4, AC5, AC7 pass at framework level (AC1 and AC6 complete in Phases 08 and 17).
-- [ ] The verification queue shows Identitas entries with correct summaries and links.
-- [ ] `OfficialTable` matches DESIGN §7.6, including keyboard-scrollable overflow.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-07 AC1–AC4 pass.
+- [x] FR-12 AC2, AC3, AC4, AC5, AC7 pass at framework level (AC1 and AC6 complete in Phases 08 and 17).
+- [x] The verification queue shows Identitas entries with correct summaries and links.
+- [x] `OfficialTable` matches DESIGN §7.6, including keyboard-scrollable overflow.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

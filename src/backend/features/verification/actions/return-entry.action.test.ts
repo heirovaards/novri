@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
@@ -50,12 +51,20 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(auditLogTable);
   await db.delete(pimpinanUnitTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
 
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-r' }).returning({ id: lkpsPeriodTable.id });
   periodId = period!.id;
 
   getSessionUser.mockResolvedValue(actor('kaprodi-r', ['kaprodi']));
+});
+
+// Clearing only in beforeEach leaves the last test's rows behind, and every later file that
+// deletes lkps_period then dies on a live FK — in files this one never touched.
+afterAll(async () => {
+  await db.delete(auditLogTable);
+  await db.delete(pimpinanUnitTable);
+  await clearEntryTables();
 });
 
 describe('returnEntryAction', () => {
@@ -133,7 +142,7 @@ describe('returnEntryAction', () => {
     expect(await returnEntryAction({ entityType: 'pimpinan_unit', id, rowVersion: 1, note })).toMatchObject({ ok: false, code: 'PERIOD_LOCKED' });
 
     await db.delete(pimpinanUnitTable);
-    await db.delete(lkpsPeriodTable);
+    await clearEntryTables();
     expect(await returnEntryAction({ entityType: 'pimpinan_unit', id, rowVersion: 1, note })).toMatchObject({ ok: false, code: 'NO_ACTIVE_PERIOD' });
   });
 });

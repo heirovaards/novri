@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
+import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
 import { createTestUserRow } from '../../../../../tests/helpers/create-test-user-row';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
@@ -66,7 +67,7 @@ beforeEach(async () => {
   await db.delete(pimpinanUnitTable);
   await db.delete(fileTable);
   await db.delete(dosenTable);
-  await db.delete(lkpsPeriodTable);
+  await clearEntryTables();
   await db.delete(auditLogTable);
 
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-d' }).returning({ id: lkpsPeriodTable.id });
@@ -75,6 +76,18 @@ beforeEach(async () => {
   dosenId = dosen!.id;
 
   getSessionUser.mockResolvedValue(actor('kaprodi-d', ['kaprodi']));
+});
+
+// Clearing only in beforeEach leaves the last test's rows behind, and every later file that
+// deletes lkps_period then dies on a live FK — in files this one never touched.
+afterAll(async () => {
+  await db.delete(evidenceLinkTable);
+  await db.delete(ewmpTable);
+  await db.delete(pimpinanUnitTable);
+  await db.delete(fileTable);
+  await db.delete(dosenTable);
+  await clearEntryTables();
+  await db.delete(auditLogTable);
 });
 
 describe('getVerificationDetailQuery', () => {
@@ -152,7 +165,7 @@ describe('getVerificationDetailQuery', () => {
   it('returns null when there is no period', async () => {
     const id = await insertPimpinan();
     await db.delete(pimpinanUnitTable);
-    await db.delete(lkpsPeriodTable);
+    await clearEntryTables();
 
     expect(await getVerificationDetailQuery('pimpinan_unit', id)).toBeNull();
   });

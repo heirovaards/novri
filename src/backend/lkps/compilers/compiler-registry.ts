@@ -1,0 +1,27 @@
+import type { CompileCtx, CompiledTableCore } from '@shared/types/table-model.type';
+import type { db } from '../../db/client';
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * One table's own compiler. It returns the table-specific part of the model and never decides
+ * Nihil, status, stats or issues — `compileTable` adds those identically for every table — and it
+ * checks no permissions, which is the calling query's job (TRD §15.2 rules 1 and 8).
+ */
+export type TableCompiler = (tx: typeof db | Tx, ctx: CompileCtx) => Promise<CompiledTableCore>;
+
+/**
+ * Compilers keyed by `<instrumentVersion>:<code>` (TRD §15.2 rule 7). Keying on the version a
+ * period was created under is what lets a future instrument register its own compilers beside
+ * these without touching entry code.
+ *
+ * Written as an explicit map, like `entityRegistry` and `lkpsTableRegistry`: a phase adds its
+ * import and its line here, so the registry can be read without knowing which modules happen to
+ * have been imported for their side effects.
+ *
+ * Phases 08–14 add their 31 tables. A code with no compiler yet is skipped by `compileCriterion`,
+ * so a criterion previews while its tables are still being built.
+ */
+export const compilerRegistry: Record<string, TableCompiler> = {
+  // '2.1:1.A.1': compileTable1A1Pimpinan,   ← phase 08
+};
