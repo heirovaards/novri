@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { validationSettingsSchema } from '@shared/schemas/settings/validation-settings.schema';
 import { updateValidationSettingsAction } from '@backend/features/settings/actions/update-validation-settings.action';
-import type { EwmpSksRange } from '@backend/features/settings/queries/get-validation-settings.query';
+import type { EwmpSksRange } from '@shared/types/prodi-settings.type';
 import { useActionForm } from '../../../shared/hooks/use-action-form';
 import { FormField } from '../../../shared/components/form/form-field.component';
 import { Input } from '../../../shared/components/ui/input';

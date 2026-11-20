@@ -55,6 +55,5 @@ export const plannedPages: Record<string, PlannedPage> = {
   '/kriteria-6/visi-misi': { title: 'Tabel 6 Visi Misi', group: '6. Diferensiasi Misi', phase: 14, sprint: 'S5' },
   '/kriteria-6/pratinjau': { title: 'Pratinjau Kriteria 6', group: '6. Diferensiasi Misi', phase: 14, sprint: 'S5' },
 
-  '/verifikasi': { title: 'Verifikasi', group: 'Verifikasi', phase: 6, sprint: 'S1' },
   '/ekspor': { title: 'Pratinjau & Ekspor LKPS', group: 'Laporan', phase: 16, sprint: 'S6' },
 };

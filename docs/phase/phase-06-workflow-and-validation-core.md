@@ -56,13 +56,13 @@ Any concrete table screen (Phases 07–14). Compilers (Phase 07). Dashboard.
 - Component tests for `EntryFormFooter` variations and `ValidationSummary`.
 
 ## Acceptance checklist
-- [ ] PRD §7.1 state machine fully implemented and tested.
-- [ ] FR-09 AC1–AC6 pass at the action/query level (the queue screen works with rows inserted by tests or seed).
-- [ ] FR-11 AC1, AC2, AC4 pass at engine level.
-- [ ] FR-08 AC10 (Nihil) passes at action level.
-- [ ] `entity-registry.ts` and `lkps-table-registry.ts` are complete (25 / 31) and covered by the completeness test.
-- [ ] All shared components listed exist with the behaviour in DESIGN.
-- [ ] `pnpm verify` passes.
+- [x] PRD §7.1 state machine fully implemented and tested.
+- [x] FR-09 AC1–AC6 pass at the action/query level (the queue screen works with rows inserted by tests or seed).
+- [x] FR-11 AC1, AC2, AC4 pass at engine level.
+- [x] FR-08 AC10 (Nihil) passes at action level.
+- [x] `entity-registry.ts` and `lkps-table-registry.ts` are complete (25 / 31) and covered by the completeness test.
+- [x] All shared components listed exist with the behaviour in DESIGN.
+- [x] `pnpm verify` passes.
 
 ## Verify
 ```bash

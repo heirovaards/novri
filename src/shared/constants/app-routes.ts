@@ -5,6 +5,7 @@ export const appRoutes = {
   dashboard: '/dashboard',
   adminPengguna: '/admin/pengguna',
   bukti: '/bukti',
+  verifikasi: '/verifikasi',
   periode: '/periode',
   pengaturanValidasi: '/pengaturan/validasi',
   adminReferensi: '/admin/referensi',

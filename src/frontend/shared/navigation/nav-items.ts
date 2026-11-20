@@ -65,7 +65,7 @@ export const navItems: NavGroup[] = [
   },
   {
     label: 'VERIFIKASI',
-    items: [{ label: 'Verifikasi', href: '/verifikasi', icon: CheckSquare, capabilities: ['entries.verify'], soon: true }],
+    items: [{ label: 'Verifikasi', href: appRoutes.verifikasi, icon: CheckSquare, capabilities: ['entries.verify'] }],
   },
   {
     label: 'MASTER DATA',

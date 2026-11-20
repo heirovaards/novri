@@ -26,7 +26,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 03 | [Period, references, settings & audit viewer](./phase-03-period-references-settings-audit.md) | S1 | 02 | done |
 | 04 | [Master data & import](./phase-04-master-data-and-import.md) | S1 | 03 | done |
 | 05 | [Evidence repository](./phase-05-evidence-repository.md) | S1 | 03 | done |
-| 06 | [Workflow & validation core](./phase-06-workflow-and-validation-core.md) | S1 | 04, 05 | todo |
+| 06 | [Workflow & validation core](./phase-06-workflow-and-validation-core.md) | S1 | 04, 05 | done |
 | 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | todo |
 | 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | todo |
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | todo |
@@ -245,3 +245,72 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
   - **`/bukti` shows a library-specific locked-period notice, not the shared `LockedPeriodBanner`.** That banner renders DESIGN §9.3's standard "Periode terkunci. Data hanya dapat dilihat dan diekspor.", which is false on this screen since uploading still works. The library says "Berkas masih dapat diunggah, tetapi belum dapat ditautkan ke entri." instead. `NoPeriodState` is deliberately not used here either — a full-page empty state would contradict the decision above. Both components stay unwired, as they have been since Phase 03.
 - Open questions for the user:
   - `auth.spec.ts`'s "deactivating a user ends their session" spec failed once during this phase's E2E runs and passed on others — the same pre-existing flake Phase 04 logged, untouched here. The new `evidence.spec.ts` is deliberately self-cleaning (each test deletes the file it uploaded, and each run's PDF bytes carry a unique marker so de-duplication cannot collide across runs), so it does not add to the suite's known non-idempotency.
+
+### Phase 06 — Workflow & validation core — 2026-11-19
+- Built: the generic machinery every table uses. **Registry:** `lkps-table-registry.ts` (31 tables with code, slug, criterion, title, input type, entity, `rowFilter`, evidence mode, route), `get-table-definition.ts`, `parse-table-code.ts`. **Workflow:** `entity-registry.ts` (all 25 entities), `get-entity-config.ts`, `transition-entry-status.ts`, `resolve-submit-status.ts`, `save-entry.ts`, `load-entry.ts`, `soft-delete-entry.ts`, `build-ownership-filter.ts`, `list-period-entries.ts`, `get-period-year-ids.ts`, `build-summary-ctx.ts`, `compute-table-status.ts`, `compute-all-table-statuses.ts`, `revalidate-table-paths.ts`. **Auth:** `assert-entry-access.ts`; `assert-file-readable.ts` completed. **Validation:** `rule.type.ts`, `rule-registry.ts`, `run-entry-rules.ts`, `run-table-rules.ts`, rules V-01, V-02, V-03, V-22. **Verification:** the five actions and two queries of TRD §7.13. **Period:** `set-table-nihil.action.ts`, `get-table-status.query.ts`, `table-nihil.schema.ts`. **Schemas:** `entry-intent`, `year-values`, `require-on-submit`, `entry-ref`, `submit-entry`, `verify-entries`, `return-entry`. **Frontend:** the 13 shared components, `nihil-toggle`, `use-unsaved-changes-guard`, violations and warning-note handling in `useActionForm`, and `/verifikasi` with its queue screen, detail panel and bulk-verify bar. `pnpm verify` passes: 67 test files / 550 tests, lint 0 errors, conventions all four.
+- `requiredOnSubmit` per entity, which phases 07–14 reuse in their Zod submit refinements:
+
+| Entity | `requiredOnSubmit` |
+|---|---|
+| `identitas_pengusul` | `perguruanTinggi`, `upps`, `jenisProgram`, `namaPs`, `alamat`, `telepon`, `email`, `website`, `skPtNomor`, `skPtTanggal`, `skPtPejabat`, `skPsNomor`, `skPsTanggal`, `skPsPejabat`, `tahunPertama`, `peringkatId`, `skAkreditasiNomor` |
+| `upps_program` | `jenisProgram`, `namaPs`, `peringkatId`, `skNomor`, `skTanggal`, `tanggalKadaluarsa`, `jumlahMahasiswaTs` |
+| `tim_penyusun` | `nama`, `nidn`, `jabatan`, `tanggalPengisian` |
+| `pimpinan_unit` | `unitKerja`, `namaKetua`, `periodeJabatan`, `pendidikanTerakhir`, `jabatanFungsional`, `tupoksi` |
+| `dana` | `kind` |
+| `ewmp` | `dosenId`, `academicYearId`, `sksPsSendiri`, `sksPsLainPtSendiri`, `sksPtLain`, `sksPenelitian`, `sksPkm`, `sksManPtSendiri`, `sksManPtLain` |
+| `tendik_kualifikasi` | `jenisId`, `academicYearId`, `nS3`, `nS2`, `nS1`, `nD4`, `nD3`, `nD2`, `nD1`, `nSma`, `unitKerja` |
+| `spmi_unit` | `level`, `nama`, `jumlahAuditor`, `certified`, `nonCertified`, `frekuensiPerTahun` |
+| `mhs_data` | `academicYearId`, `dayaTampung`, `pendaftar`, `pendaftarAfirmasi`, `pendaftarKk`, `baruRegDiterima`, `baruRegAfirmasi`, `baruRegKk`, `baruRplDiterima`, `baruRplAfirmasi`, `baruRplKk`, `aktifRegDiterima`, `aktifRegAfirmasi`, `aktifRegKk`, `aktifRplDiterima`, `aktifRplAfirmasi`, `aktifRplKk` |
+| `mhs_asal` | `kategori` |
+| `mhs_kondisi` | `cohortYearId`, `aktifTs`, `lulusTs`, `doTs` |
+| `kurikulum_pemetaan` | — (the matrices are child rows; the parent has no fields) |
+| `lulusan` | `academicYearId`, `jumlahLulusan`, `jumlahTerlacak`, `rataTungguBulan`, `infokom`, `nonInfokom`, `multinasional`, `nasional`, `wirausaha` |
+| `kepuasan_survey` | `academicYearId`, `jumlahResponden` |
+| `fleksibilitas` | `bentukId` |
+| `rekognisi` | `sumberId`, `jenisPengakuan` |
+| `prasarana` | `nama`, `dayaTampung`, `luasM2`, `kepemilikan`, `lisensi`, `perangkat` |
+| `tridharma` | `kind`, `judul`, `jenisHibahId`, `sumberLingkup`, `durasiTahun` |
+| `pengembangan_dtpr` | `dosenId`, `jenisId`, `academicYearId` |
+| `kerjasama` | `kind`, `judul`, `mitraId`, `sumberLingkup`, `durasiTahun` |
+| `publikasi` | `dosenId`, `judul`, `jenis`, `academicYearId` |
+| `diseminasi` | `tridharmaId`, `lingkup`, `academicYearId` |
+| `hki` | `kind`, `judul`, `jenisId`, `dosenId`, `academicYearId` |
+| `tata_kelola` | `jenisId`, `namaSistem`, `akses`, `unitPengelola` |
+| `visi_misi` | `visiPt`, `visiUpps`, `visiKeilmuanPs`, `misiPt`, `misiUpps` |
+
+- Registry decisions that were not obvious:
+  - **`EntityConfig.fields` is the one label source**, `{ key, label }[]` in instrument order, and `requiredOnSubmit` holds keys into it. V-01 looks a label up there and the verification detail panel renders the same array in order. The first draft attached labels to `requiredOnSubmit`; that puts the same Indonesian string twice on one config, because a detail panel needs labels for fields V-01 never requires. A registry test asserts every `requiredOnSubmit` key exists in `fields`, so a typo fails the suite instead of rendering a blank label.
+  - **`rowFilter` is a prebuilt Drizzle `SQL` condition, not a JS predicate.** Four entities feed two tables each and `prasarana` feeds three, and the status counts and the verification queue have to narrow those rows inside the database. The JS direction is `EntityConfig.tableCodes(row)`, which answers which tables one row feeds.
+  - **`title` is the bare title from PRD §8.35, without the "Tabel <code>" prefix**, since the code is its own field and a renderer composes the instrument's heading from both.
+  - **The three Identitas entities return `tableCodes: () => []`.** They feed the Identitas sheets, not one of the 31, so they sit outside table status by construction — and reach the verification queue with no code and no criterion, which is why the queue row type carries `criterion: number | null`.
+  - **`summarySources` names the dosen, year and ref columns per entity** (defaults `ownerDosenId` and `academicYearId`), because those column names differ and a guess would fail silently as a dash in a queue row rather than as a test failure. `buildSummaryCtx` resolves a whole batch in one query per source.
+  - Where one entity feeds two tables whose instrument columns are named differently, `fields` carries a combined label ("Sumber/Penggunaan Dana"). These labels are internal; the official headings come from the compilers in phase 07.
+- Deviations from the TRD (each deliberate):
+  - **`Rule.check` returns `RuleViolation | RuleViolation[] | null`**, not the single violation of TRD §14.1. V-01 owes one message per missing field and V-02 one per empty slot (Tabel 1.B has three). `runEntryRules` flattens. A **warning** rule still returns at most one violation per entry, because `warningNotes` is keyed by rule id alone.
+  - **`saveEntry` calls `revalidateTablePaths`** as TRD §3.4 step 8 requires, but it is the only `revalidatePath` caller in the codebase — every action elsewhere returns its result and the client calls `router.refresh()`. The call tolerates a missing request scope so Vitest can drive `saveEntry` directly; only that failure is swallowed, and route resolution happens outside the guard so a registry bug still surfaces.
+  - **`z.uuid()`, not TRD §9.3's `z.string().uuid()`** — Zod 4 moved the format validators to the top level.
+  - **`transitionEntryStatus` is pure** and never touches `row_version`: it returns a `WorkflowPatch` of columns, and `saveEntry` owns the version bump so optimistic concurrency lives in one place.
+- Files beyond the phase's deliverables, each forced by something missing:
+  - `src/shared/constants/entity-types.ts` — `entryRefSchema` needs the 25 entities as runtime values; `EntityType` is now derived from the list so a Zod enum and the union cannot drift.
+  - `src/shared/types/prodi-settings.type.ts` — `RuleCtx.settings` is `ProdiSettings` in TRD §14.1 but no such type existed. `EwmpSksRange` moved here from `get-validation-settings.query.ts`, since `src/shared` may not import `src/backend`.
+  - `src/shared/schemas/verification/submit-entry.schema.ts` — TRD §13.4 gives `submitEntryAction` an input; §7.13 lists no schema file for it.
+  - `lkps/workflow/list-period-entries.ts` and `get-period-year-ids.ts` — "the rows of this table in this period" (TRD §11's four anchor cases) and the TS year mapping had four and two callers respectively and no owner.
+  - `lkps/workflow/build-summary-ctx.ts` — `SummaryCtx` had a shape in TRD §11 but no way to be built.
+  - `verification-queue-panel.component.tsx` — the `'use client'` wrapper; selection is shared between the table checkboxes and the bulk bar, so they need a common client parent (the established pattern).
+- Changes to earlier phases' files:
+  - **`toActionResult` now forwards `error.details.violations`.** It forwarded only `fieldErrors`, so `VALIDATION_FAILED` and `WARNING_NOTE_REQUIRED` would have reached the client with an error code and nothing for `ValidationSummary` to render. `ActionResult` already declared the field; nothing had populated it before this phase.
+  - **`tsconfig.json` excludes `biblio`.** Its `include` of `**/*.ts` was typechecking the gitignored AI workspace, and `pnpm verify` was already failing on debug scripts there before this phase started.
+  - **`tsx` moved from `devDependencies` to `dependencies`** so `db:migrate` and `db:seed` can run inside a deployed container. Unrelated to this phase; it fixes the Railway login failure.
+  - `delete-entry.action.test.ts`'s hardcoded user ids renamed to a `-del` suffix: `kaprodi-x` was already owned by `download-file.handler.test.ts` from phase 05, and because vitest runs every file sequentially against one database the second file to run died on `user_pkey`.
+- Decisions inside the feature work worth carrying forward:
+  - `blocksDeleteWhenLinked?: (tx, row) => Promise<number>` on `EntityConfig` is how PRD §7.2 rule 4 reaches `deleteEntryAction` without an entity-specific branch. Undefined for all 25 entities today; phases 09–11 fill it when they introduce the linking rows.
+  - The verification queue sorts oldest submission first; FR-09 names no order.
+  - `checkTableEntriesAction` logs no app event (`audit_action` has no value for a read-only check) and calls `assertPeriodOpen`, so "Periksa Semua" is unavailable while the period is locked.
+  - The queue's Tabel and Pemilik facets are computed in JS because they must survive the table and owner filters themselves; status, criterion, age and warnings still filter in SQL.
+  - `EntryFormFooter` has no `canSubmit` prop: FR-11 AC1 and DESIGN §6.3 both keep "Ajukan" enabled when there are warnings, so a prop disabling it would contradict the spec.
+  - The detail panel is addressed by `?entri=<entityType>:<id>`, not the bare id, because an entry id is unique within its own table and not across the 25. Phases 07–14 address one table and can use the bare id.
+  - Component tests use `renderToStaticMarkup`; `jsdom` and `@testing-library/react` are not installed and a new dependency is the user's call (CLAUDE.md §10). Both components are pure functions of their props, so static markup covers every variation the phase asks for.
+- Open questions for the user:
+  - **PRD §8 disagrees with itself on two table titles.** Headings §8.5 and §8.10 write 1.A.1 and 1.B with a leading "Tabel" ("Tabel Pimpinan dan Tupoksi UPPS dan PS") that the §8.35 catalogue omits, and §8.32 / §8.34 write "Tabel 5.1." and "Tabel 6." with a trailing dot no other code has. The registry follows the catalogue for all 31; all of it is isolated in `lkps-table-registry.ts`.
+  - Note on the Verify line: `pnpm db:reset` drops and reseeds the **dev** database, not the test one, which `global-setup.ts` resets on every run anyway. It was run with the user's go after `pnpm verify` had already passed on its own, and the full line passed: 60 tables re-triggered, seed complete, 67 test files / 550 tests.
+  - Interaction-level component tests would need `jsdom` plus `@testing-library/react`; not added.

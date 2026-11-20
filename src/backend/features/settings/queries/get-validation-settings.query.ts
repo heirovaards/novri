@@ -1,8 +1,7 @@
+import type { EwmpSksRange } from '@shared/types/prodi-settings.type';
 import { requireCapability } from '../../../auth/require-capability';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
 import { loadProdiSetting } from '../lib/load-prodi-setting';
-
-export type EwmpSksRange = { min: number; max: number };
 
 export async function getValidationSettingsQuery(): Promise<EwmpSksRange> {
   await requireCapability('settings.validation');
