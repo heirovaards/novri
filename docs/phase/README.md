@@ -28,7 +28,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 05 | [Evidence repository](./phase-05-evidence-repository.md) | S1 | 03 | done |
 | 06 | [Workflow & validation core](./phase-06-workflow-and-validation-core.md) | S1 | 04, 05 | done |
 | 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | done |
-| 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | todo |
+| 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | done |
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | todo |
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | todo |
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | todo |
@@ -427,3 +427,81 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
   are marked `[CONFIRM A-10]` — PRD §8.1 references them without printing their text, and no copy
   of the LAM INFOKOM instrument is in the repository, so the current wording is a reconstruction
   that needs checking against the real form before any export is submitted for accreditation.
+
+### Phase 08 — Kriteria 1 — Budaya Mutu — 2026-11-27
+- Built: the first full criterion — Gambar 1.A (`org_chart` period attachment) and Tabel
+  1.A.1–1.A.5 and 1.B, each a complete vertical (schema, actions, queries, form, panel, screen(s),
+  compiler) on the phase-06 engine and phase-07 renderer. **Shared spine:** V-05–V-08 registered
+  in `ruleRegistry`; `compute-ewmp-total.ts`, `resolve-jabatan-struktural-default-sks.ts`,
+  `get-suggested-sks-manajemen.query.ts`, `save-dana-tahun.ts`, `compile-dana-table.ts` (one
+  parameterised compiler for 1.A.2/1.A.3). **Six compilers** registered in `compiler-registry.ts`.
+  **Eight routes** (`/kriteria-1/struktur-organisasi`, `/pimpinan-unit`, `/sumber-dana`,
+  `/penggunaan-dana`, `/ewmp`, `/kualifikasi-tendik`, `/unit-spmi`, `/pratinjau`), nav wired in
+  (`soon` dropped), all eight `plannedPages` entries removed. `Kriteria1PratinjauScreen` plus the
+  Gambar 1.A status line. **Seed:** 2 Pimpinan Unit, 3 Sumber Dana, EWMP for four Dosen (three
+  verified, one returned), 1 Unit SPMI (draft). `tests/e2e/kriteria-1.spec.ts` scripts EWMP's full
+  DTPR-owned lifecycle (submit with a V-06 warning → Kaprodi returns → DTPR resubmits → Kaprodi
+  verifies → preview shows the row and both footers).
+- `pnpm db:reset && pnpm verify && pnpm test:e2e -- kriteria-1` (which runs the full local E2E
+  suite regardless of the filter argument — pre-existing, not a phase-08 change) all pass: 124
+  test files / 883 tests, lint 0 errors (6 pre-existing warnings), tsc clean, conventions all
+  four; two full E2E reruns both land on 15 passed, 1 failed (`auth.spec.ts`'s deactivation spec),
+  3 did not run — the same pre-existing flake `codebase_patterns/test_suite_constraints.md`
+  already documents, reproduced identically both times and untouched by this phase.
+  `tests/e2e/kriteria-1.spec.ts` itself passes cleanly both times.
+- How the work was done: subagents, continuing phase 07's pattern. The shared spine was built
+  solo first since every table vertical depends on at least one piece of it; the six tables then
+  split across five subagents with no shared file between them (two of the five — EWMP in full,
+  and the remaining frontends for Sumber Dana/Penggunaan Dana, Kualifikasi Tendik and Unit SPMI —
+  were finished by a second round of four subagents after a session boundary left them
+  incomplete); registry wiring, the preview screen, the seed, the E2E spec and the gate stayed
+  solo. The task crossed two session boundaries (prompt cache going cold mid-build, then again
+  after the E2E spec was written but before the gate ran); both resumptions found the working
+  tree ahead of the PRD's own checkboxes and reconciled against the actual code before continuing,
+  per this project's task-resumption procedure.
+- Decisions and fixes not obvious from the files:
+  - **`compileDanaTable(kind)` is one function for 1.A.2 and 1.A.3** — same shared shape over
+    `dana`, differing only in column label and which ref list (`sumber_dana`/`penggunaan_dana`)
+    `RefSelect` reads. `saveDanaTahun` is the one place the three `dana_tahun` rows are upserted.
+  - **`computeEwmpTotal` is the one place the seven SKS columns are summed**, read by the form's
+    `DerivedField`, V-05, V-06 and the compiler alike; returns `null` only when every column is
+    absent (V-01's job, not V-05's). The frontend carries its own small, commented mirror of the
+    same arithmetic since it cannot import `src/backend/lkps` — worth a `src/shared/` home before
+    phases 09/11/13 repeat the wall.
+  - **V-07 is silent when a Dosen holds no Jabatan Struktural**, even though the resolved default
+    SKS is then 0 — warning about a difference from a jabatan that does not exist would read as a
+    warning about nothing.
+  - **A real reachability gap, found and fixed while wiring nav:** the "1. Budaya Mutu" sidebar
+    item pointed at `/kriteria-1/struktur-organisasi`, gated `entries.manage_all` only — a DTPR
+    (needing only `entries.manage_own`, for EWMP) would bounce to `/forbidden` and never reach
+    `CriterionTabs`. Repointed to `/kriteria-1/ewmp`, the one page every entitled role can open;
+    `CriterionTabs` covers the rest for Kaprodi/Admin Prodi. A general per-role landing mechanism
+    is deferred to phase 12, which already lists it as an acceptance item.
+  - **A real pre-existing bug found and fixed in `saveEntry`/V-22:** `ruleV22UniqueWithinTable`
+    only ran after the row was already written — one write too late for a rule backed by a
+    database constraint. `checkUniqueWithinTable` was factored out and now runs pre-write from
+    `saveEntry`; the extraction also tripped `check-single-export` (two runtime exports in one
+    rule file), fixed by splitting into `validation/unique-keys.ts`,
+    `validation/check-unique-within-table.ts` and the rule file trimmed to one export.
+  - **Two seed idempotency bugs, caught by `run-seed.test.ts`:** `ewmpTable`'s partial unique
+    index (`where deleted_at is null`) rejects `onConflictDoNothing({target})` without restating
+    the predicate — switched to the file's established select-then-skip pattern; and
+    `run-seed.test.ts`'s `afterAll` deleted `dosenTable` before `clearEntryTables()`, which broke
+    once EWMP's `dosen_id` FK existed — reordered, and the three now-redundant explicit deletes
+    were removed.
+  - **Two environment problems surfaced by the gate, neither in this phase's code**, now recorded
+    in `environment/local_development.md` so later phases don't rediscover them: `pnpm test:e2e`'s
+    `webServer` serves the last `pnpm build`, not source, so a route added since the last build
+    silently falls back to the under-construction page; and `reuseExistingServer` will happily
+    attach to an unrelated process already on port 3000 and run the whole suite against it.
+  - **A real strict-mode bug in the E2E spec itself:** `getByText('Jumlah')` /
+    `getByText('Rata-rata')` are substring- and case-insensitive, so they also matched the
+    instrument notes under the table ("Diisi dengan **jumlah** dari...", "...**rata-rata**
+    dari..."). Fixed by scoping to `getByRole('rowheader', { name: ..., exact: true })`.
+  - **An expected casualty of this phase's own success:** phase 07's `under-construction.spec.ts`
+    pinned `/kriteria-1/ewmp` as its "still unbuilt" fixture; now that this phase built it, the
+    fixture moved to `/kriteria-2/data-mahasiswa` (phase 09, still genuinely unbuilt).
+- Deviations: none beyond the design decisions above, all within the phase file's own wording.
+- Open questions for the user: none new. The two Phase 07 open questions (PRD §8 title
+  inconsistencies; Identitas footnotes needing the real instrument) remain unresolved and
+  unaffected by this phase.

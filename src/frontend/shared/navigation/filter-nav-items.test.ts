@@ -37,8 +37,8 @@ describe('filterNavItems', () => {
     expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Periode']);
   });
 
-  it('shows Dashboard and Pustaka Bukti to dtpr', () => {
-    expect(labelsFor('dtpr')).toEqual(['Dashboard', 'Pustaka Bukti']);
+  it('shows Dashboard, 1. Budaya Mutu (their own EWMP) and Pustaka Bukti to dtpr', () => {
+    expect(labelsFor('dtpr')).toEqual(['Dashboard', '1. Budaya Mutu', 'Pustaka Bukti']);
   });
 
   it('shows Dashboard and Pustaka Bukti to dosen', () => {

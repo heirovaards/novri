@@ -17,6 +17,11 @@ import { lkpsPeriodTable } from '../tables/lkps-period.table';
 import { identitasPengusulTable } from '../tables/identitas-pengusul.table';
 import { uppsProgramTable } from '../tables/upps-program.table';
 import { timPenyusunTable } from '../tables/tim-penyusun.table';
+import { pimpinanUnitTable } from '../tables/pimpinan-unit.table';
+import { danaTable } from '../tables/dana.table';
+import { danaTahunTable } from '../tables/dana-tahun.table';
+import { ewmpTable } from '../tables/ewmp.table';
+import { spmiUnitTable } from '../tables/spmi-unit.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -88,6 +93,28 @@ const USER_DOSEN_LINKS = [
   { email: 'kaprodi@lkps.local', dosenIndex: 0 },
   { email: 'dtpr1@lkps.local', dosenIndex: 1 },
   { email: 'dosen1@lkps.local', dosenIndex: 2 },
+];
+
+/** Phase 08's seed rows (PRD §8.5–§8.10): the workflow actors behind their varied statuses. */
+const WORKFLOW_ACTOR_EMAILS = ['kaprodi@lkps.local', 'admin.prodi@lkps.local'] as const;
+
+const PIMPINAN_UNIT_SEED = [
+  {
+    unitKerja: 'Program Studi',
+    namaKetua: '[Nama Ketua Program Studi]',
+    periodeJabatan: '2023–2027',
+    pendidikanTerakhir: 'S3',
+    jabatanFungsional: 'Lektor Kepala',
+    tupoksi: '[Uraian tugas pokok dan fungsi Ketua Program Studi]',
+  },
+  {
+    unitKerja: 'Unit Penjaminan Mutu',
+    namaKetua: '[Nama Ketua Unit Penjaminan Mutu]',
+    periodeJabatan: '2023–2027',
+    pendidikanTerakhir: 'S3',
+    jabatanFungsional: 'Lektor',
+    tupoksi: '[Uraian tugas pokok dan fungsi Ketua Unit Penjaminan Mutu]',
+  },
 ];
 
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
@@ -249,6 +276,171 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
         nidn: seedDosen.nidn,
         jabatan: seed.jabatan,
         tanggalPengisian: '2026-01-15',
+        status: 'draft',
+      });
+    }
+  }
+
+  // Kriteria 1 (phase 08 — PRD §8.5–§8.10): a handful of rows in mixed statuses, per the phase
+  // file's own seed list. `withActor` is not used here — like every other seed row in this file,
+  // these are written directly, so the audit trigger records no actor (`v_actor` stays null),
+  // same as `identitas`/`upps_program` above.
+  if (period) {
+    const actors = await db.select({ id: user.id, email: user.email }).from(user).where(inArray(user.email, WORKFLOW_ACTOR_EMAILS));
+    const actorIdByEmail = new Map(actors.map((row) => [row.email, row.id]));
+    const kaprodiId = actorIdByEmail.get('kaprodi@lkps.local') ?? null;
+    const adminProdiId = actorIdByEmail.get('admin.prodi@lkps.local') ?? null;
+
+    // 1.A.1 Pimpinan Unit — 2 rows, both verified (Admin Prodi entered, Kaprodi verified).
+    for (const seed of PIMPINAN_UNIT_SEED) {
+      const [existing] = await db.select({ id: pimpinanUnitTable.id }).from(pimpinanUnitTable).where(and(eq(pimpinanUnitTable.periodId, period.id), eq(pimpinanUnitTable.unitKerja, seed.unitKerja)));
+      if (existing) continue;
+
+      await db.insert(pimpinanUnitTable).values({
+        prodiId,
+        periodId: period.id,
+        ...seed,
+        status: 'verified',
+        submittedAt: new Date('2026-01-20T09:00:00Z'),
+        submittedBy: adminProdiId,
+        verifiedAt: new Date('2026-01-22T10:00:00Z'),
+        verifiedBy: kaprodiId,
+      });
+    }
+
+    // 1.A.2 Sumber Dana — 3 rows: 1 verified (ref pick), 1 submitted (ref pick), 1 draft ("Lainnya").
+    const sumberDanaOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'sumber_dana'));
+    const sumberDanaByLabel = new Map(sumberDanaOptions.map((option) => [option.label, option.id]));
+    const [ts2Id, ts1Id, tsId] = dtprYearIds;
+
+    const [existingYayasan] = await db.select({ id: danaTable.id }).from(danaTable).where(and(eq(danaTable.prodiId, prodiId), eq(danaTable.kind, 'sumber'), eq(danaTable.kategoriId, sumberDanaByLabel.get('Yayasan') ?? '')));
+    if (!existingYayasan && sumberDanaByLabel.get('Yayasan')) {
+      const [row] = await db
+        .insert(danaTable)
+        .values({
+          prodiId,
+          kind: 'sumber',
+          kategoriId: sumberDanaByLabel.get('Yayasan'),
+          status: 'verified',
+          submittedAt: new Date('2026-01-18T09:00:00Z'),
+          submittedBy: adminProdiId,
+          verifiedAt: new Date('2026-01-21T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        })
+        .returning({ id: danaTable.id });
+      if (ts2Id && ts1Id && tsId) {
+        await db.insert(danaTahunTable).values([
+          { danaId: row!.id, academicYearId: ts2Id, amountRp: 400_000_000 },
+          { danaId: row!.id, academicYearId: ts1Id, amountRp: 450_000_000 },
+          { danaId: row!.id, academicYearId: tsId, amountRp: 500_000_000 },
+        ]);
+      }
+    }
+
+    const [existingHibah] = await db.select({ id: danaTable.id }).from(danaTable).where(and(eq(danaTable.prodiId, prodiId), eq(danaTable.kind, 'sumber'), eq(danaTable.kategoriId, sumberDanaByLabel.get('Hibah Pemerintah') ?? '')));
+    if (!existingHibah && sumberDanaByLabel.get('Hibah Pemerintah')) {
+      const [row] = await db
+        .insert(danaTable)
+        .values({
+          prodiId,
+          kind: 'sumber',
+          kategoriId: sumberDanaByLabel.get('Hibah Pemerintah'),
+          status: 'submitted',
+          submittedAt: new Date('2026-01-25T09:00:00Z'),
+          submittedBy: adminProdiId,
+        })
+        .returning({ id: danaTable.id });
+      if (ts2Id && ts1Id && tsId) {
+        await db.insert(danaTahunTable).values([
+          { danaId: row!.id, academicYearId: ts2Id, amountRp: 100_000_000 },
+          { danaId: row!.id, academicYearId: ts1Id, amountRp: 120_000_000 },
+          { danaId: row!.id, academicYearId: tsId, amountRp: 150_000_000 },
+        ]);
+      }
+    }
+
+    const [existingCustomDana] = await db.select({ id: danaTable.id }).from(danaTable).where(and(eq(danaTable.prodiId, prodiId), eq(danaTable.kind, 'sumber'), eq(danaTable.labelCustom, 'Sumbangan Alumni')));
+    if (!existingCustomDana) {
+      // Draft, and left with no `dana_tahun` rows at all: a draft is not required to have any
+      // amounts yet (PRD §8.6's "✓ (0 allowed)" applies only once the entry is submitted).
+      await db.insert(danaTable).values({ prodiId, kind: 'sumber', labelCustom: 'Sumbangan Alumni', status: 'draft' });
+    }
+
+    // 1.A.4 EWMP — 3 verified rows and 1 returned (PRD §8.8's seed list), deliberately not on
+    // Dosen 2 (`dosenIds[1]`): that is the one Dosen with a real DTPR login (`dtpr1@lkps.local`,
+    // per `USER_DOSEN_LINKS`), and `kriteria-1.spec.ts`'s E2E scenario needs that account to start
+    // this TS year with no EWMP row at all, so it can exercise an actual create → warning →
+    // submit → return → resubmit → verify cycle rather than an edit of an already-verified one.
+    // Picked Dosen 1, 3 and 5 for "verified" instead of the phase file's literal "1–3" wording —
+    // the specific Dosen numbering is incidental demo flavour, not a product requirement; which
+    // three end up verified does not change what PRD §8.8 or FR-08 asks the seed to demonstrate.
+    if (tsId) {
+      const ewmpSeed = [
+        { dosenId: dosenIds[0], submittedBy: adminProdiId, sksManPtSendiri: '4' }, // Dosen 1: no Jabatan Struktural this seed, 0 default — entered manually above it.
+        { dosenId: dosenIds[2], submittedBy: adminProdiId, sksManPtSendiri: '0' }, // Dosen 3
+        { dosenId: dosenIds[4], submittedBy: adminProdiId, sksManPtSendiri: '0' }, // Dosen 5
+      ];
+
+      for (const seed of ewmpSeed) {
+        if (!seed.dosenId) continue;
+        const [existingEwmp] = await db.select({ id: ewmpTable.id }).from(ewmpTable).where(and(eq(ewmpTable.dosenId, seed.dosenId), eq(ewmpTable.academicYearId, tsId)));
+        if (existingEwmp) continue;
+
+        await db.insert(ewmpTable).values({
+          prodiId,
+          dosenId: seed.dosenId,
+          academicYearId: tsId,
+          sksPsSendiri: '6',
+          sksPsLainPtSendiri: '2',
+          sksPtLain: '0',
+          sksPenelitian: '2',
+          sksPkm: '1',
+          sksManPtSendiri: seed.sksManPtSendiri,
+          sksManPtLain: '0',
+          status: 'verified',
+          submittedAt: new Date('2026-02-01T09:00:00Z'),
+          submittedBy: seed.submittedBy,
+          verifiedAt: new Date('2026-02-03T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
+
+      const dosen4Id = dosenIds[3];
+      if (dosen4Id) {
+        const [existingEwmp4] = await db.select({ id: ewmpTable.id }).from(ewmpTable).where(and(eq(ewmpTable.dosenId, dosen4Id), eq(ewmpTable.academicYearId, tsId)));
+        if (!existingEwmp4) {
+          await db.insert(ewmpTable).values({
+            prodiId,
+            dosenId: dosen4Id,
+            academicYearId: tsId,
+            sksPsSendiri: '4',
+            sksPsLainPtSendiri: '0',
+            sksPtLain: '0',
+            sksPenelitian: '1',
+            sksPkm: '0',
+            sksManPtSendiri: '0',
+            sksManPtLain: '0',
+            status: 'returned',
+            submittedAt: new Date('2026-02-05T09:00:00Z'),
+            submittedBy: adminProdiId,
+            returnNote: 'Total SKS terlalu rendah untuk beban DTPR; mohon dilengkapi dan diajukan kembali.',
+          });
+        }
+      }
+    }
+
+    // 1.B Unit SPMI — 1 row, draft.
+    const [existingSpmi] = await db.select({ id: spmiUnitTable.id }).from(spmiUnitTable).where(and(eq(spmiUnitTable.periodId, period.id), eq(spmiUnitTable.level, 'PS')));
+    if (!existingSpmi) {
+      await db.insert(spmiUnitTable).values({
+        prodiId,
+        periodId: period.id,
+        level: 'PS',
+        nama: 'Gugus Kendali Mutu Program Studi',
+        jumlahAuditor: 2,
+        certified: 1,
+        nonCertified: 1,
+        frekuensiPerTahun: 2,
         status: 'draft',
       });
     }

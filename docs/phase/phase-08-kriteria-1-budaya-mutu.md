@@ -50,11 +50,11 @@ Follow the standard recipe for each table. Table-specific points:
 - E2E (`kriteria-1.spec.ts`): DTPR submits EWMP with Total 18 → warning → writes a note → submitted; Kaprodi returns it with a note; DTPR sees the note, fixes, resubmits; Kaprodi verifies; the 1.A.4 preview shows the row and the footers.
 
 ## Acceptance checklist
-- [ ] FR-08 AC1–AC12 hold for the six tables.
-- [ ] Each official table matches PRD §8.5–§8.10 exactly (headers, column numbers, footers, notes).
-- [ ] FR-12 AC1 passes for Criterion 1.
-- [ ] Table status badges follow PRD §4.6 for types E (≥ 1 verified entry or Nihil) on all six tables.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-08 AC1–AC12 hold for the six tables.
+- [x] Each official table matches PRD §8.5–§8.10 exactly (headers, column numbers, footers, notes).
+- [x] FR-12 AC1 passes for Criterion 1.
+- [x] Table status badges follow PRD §4.6 for types E (≥ 1 verified entry or Nihil) on all six tables.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

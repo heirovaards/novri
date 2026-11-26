@@ -1,5 +1,11 @@
 import type { CompileCtx, CompiledTableCore } from '@shared/types/table-model.type';
 import type { db } from '../../db/client';
+import { compileTable1a1PimpinanUnit } from './table-1a1-pimpinan-unit.compiler';
+import { compileTable1a2SumberDana } from './table-1a2-sumber-dana.compiler';
+import { compileTable1a3PenggunaanDana } from './table-1a3-penggunaan-dana.compiler';
+import { compileTable1a4Ewmp } from './table-1a4-ewmp.compiler';
+import { compileTable1a5KualifikasiTendik } from './table-1a5-kualifikasi-tendik.compiler';
+import { compileTable1bUnitSpmi } from './table-1b-unit-spmi.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -23,5 +29,10 @@ export type TableCompiler = (tx: typeof db | Tx, ctx: CompileCtx) => Promise<Com
  * so a criterion previews while its tables are still being built.
  */
 export const compilerRegistry: Record<string, TableCompiler> = {
-  // '2.1:1.A.1': compileTable1A1Pimpinan,   ← phase 08
+  '2.1:1.A.1': compileTable1a1PimpinanUnit,
+  '2.1:1.A.2': compileTable1a2SumberDana,
+  '2.1:1.A.3': compileTable1a3PenggunaanDana,
+  '2.1:1.A.4': compileTable1a4Ewmp,
+  '2.1:1.A.5': compileTable1a5KualifikasiTendik,
+  '2.1:1.B': compileTable1bUnitSpmi,
 };

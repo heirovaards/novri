@@ -17,10 +17,6 @@ import { mahasiswaTable } from '../tables/mahasiswa.table';
 import { mitraTable } from '../tables/mitra.table';
 import { mataKuliahTable } from '../tables/mata-kuliah.table';
 import { dosenTable } from '../tables/dosen.table';
-import { timPenyusunTable } from '../tables/tim-penyusun.table';
-import { uppsProgramTable } from '../tables/upps-program.table';
-import { identitasPengusulTable } from '../tables/identitas-pengusul.table';
-import { lkpsPeriodTable } from '../tables/lkps-period.table';
 
 const db = getTestDb();
 
@@ -36,6 +32,13 @@ describe('runSeed', () => {
   // seedDemoData leaves real master-data rows (with FK references, e.g. Mitra -> jenis_mitra) in the
   // shared test database; other integration tests assume a clean slate for their own tables.
   afterAll(async () => {
+    // Every entity row (identitas_pengusul, upps_program, tim_penyusun, and phase 08's
+    // pimpinan_unit/dana/ewmp/spmi_unit) first: several reference Dosen (tim_penyusun, ewmp) or
+    // the period (most of them), so this has to run before `dosenTable` is cleared below, not
+    // after — `clearEntryTables` already handles every entity, its children and the period itself
+    // in FK-safe order, so the explicit identitas-table deletes that used to run first are no
+    // longer needed.
+    await clearEntryTables();
     await db.delete(mkDosenTable);
     await db.delete(cpmkTable);
     await db.delete(cplTable);
@@ -45,12 +48,7 @@ describe('runSeed', () => {
     await db.delete(mahasiswaTable);
     await db.delete(mitraTable);
     await db.delete(mataKuliahTable);
-    // Identitas before Dosen and the period: tim_penyusun references both.
-    await db.delete(timPenyusunTable);
-    await db.delete(uppsProgramTable);
-    await db.delete(identitasPengusulTable);
     await db.delete(dosenTable);
-    await clearEntryTables();
   });
 
   it('produces the same row counts when run twice', async () => {

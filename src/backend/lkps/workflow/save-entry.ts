@@ -14,6 +14,7 @@ import { withActor } from '../../shared/with-actor';
 import type { db } from '../../db/client';
 import { getTableDefinition } from '../registry/get-table-definition';
 import { runEntryRules } from '../validation/run-entry-rules';
+import { checkUniqueWithinTable } from '../validation/check-unique-within-table';
 import { getEntityConfig } from './get-entity-config';
 import { getPeriodYearIds } from './get-period-year-ids';
 import { revalidateTablePaths } from './revalidate-table-paths';
@@ -79,6 +80,15 @@ export async function saveEntry(input: SaveEntryInput): Promise<SaveEntryResult>
     const patch = transitionEntryStatus({ current: currentStatus, transition: input.intent === 'submit' ? 'submit' : 'save_draft', user: input.user });
 
     assertYearsInPeriod(config, input.values, period);
+
+    // V-22's own partial unique index enforces this on every write regardless of intent, so the
+    // check has to run here too, before the write — `runEntryRules` (steps 6/7) only ever sees a
+    // row that is already in the table, which is one write too late for a rule backed by a
+    // database constraint. Without this, a second colliding row dies as a raw Postgres error
+    // instead of PRD §10's Indonesian message (see `v22-unique-within-table.rule.ts`'s doc
+    // comment on `checkUniqueWithinTable`).
+    const uniqueConflict = await checkUniqueWithinTable(tx, prodiId, input.entityType, { ...existing, ...input.values, id: existing?.id });
+    if (uniqueConflict) throw new DomainError('VALIDATION_FAILED', 'Perbaiki galat sebelum mengajukan.', { violations: [uniqueConflict] });
 
     // 3. Insert or update. An update without the version it was read at cannot be safe, and a
     // stale one loses to whoever wrote first (PRD §7.2 rule 5).

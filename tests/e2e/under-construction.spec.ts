@@ -12,11 +12,13 @@ async function signIn(page: Page, email: string, password: string) {
 
 test('a planned but unbuilt page explains that it is still being built', async ({ page }) => {
   await signIn(page, KAPRODI.email, KAPRODI.password);
-  await page.goto('/kriteria-1/ewmp');
+  // `/kriteria-1/ewmp` was this fixture until phase 08 built it; `/kriteria-2/data-mahasiswa`
+  // (phase 09) is the next still-genuinely-unbuilt page.
+  await page.goto('/kriteria-2/data-mahasiswa');
 
   await expect(page.getByText('Sedang dibangun')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tabel 1.A.4 EWMP' })).toBeVisible();
-  await expect(page.getByText(/Fase 8/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tabel 2.A.1 Data Mahasiswa' })).toBeVisible();
+  await expect(page.getByText(/Fase 9/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kembali ke Dashboard' })).toBeVisible();
 });
 

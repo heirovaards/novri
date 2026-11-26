@@ -9,15 +9,6 @@
 export type PlannedPage = { title: string; group: string; phase: number; sprint: string };
 
 export const plannedPages: Record<string, PlannedPage> = {
-  '/kriteria-1/struktur-organisasi': { title: 'Gambar 1.A Struktur Organisasi', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/pimpinan-unit': { title: 'Tabel 1.A.1 Pimpinan Unit', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/sumber-dana': { title: 'Tabel 1.A.2 Sumber Dana', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/penggunaan-dana': { title: 'Tabel 1.A.3 Penggunaan Dana', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/ewmp': { title: 'Tabel 1.A.4 EWMP', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/kualifikasi-tendik': { title: 'Tabel 1.A.5 Kualifikasi Tendik', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/unit-spmi': { title: 'Tabel 1.B Unit SPMI', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-  '/kriteria-1/pratinjau': { title: 'Pratinjau Kriteria 1', group: '1. Budaya Mutu', phase: 8, sprint: 'S2' },
-
   '/kriteria-2/data-mahasiswa': { title: 'Tabel 2.A.1 Data Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
   '/kriteria-2/asal-mahasiswa': { title: 'Tabel 2.A.2 Asal Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
   '/kriteria-2/kondisi-mahasiswa': { title: 'Tabel 2.A.3 Kondisi Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
