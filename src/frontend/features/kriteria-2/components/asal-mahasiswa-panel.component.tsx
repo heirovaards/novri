@@ -31,11 +31,17 @@ import { AsalMahasiswaForm } from './asal-mahasiswa-form.component';
  * `appRoutes`/`navItems` only after every vertical reports back (see
  * `biblio/scratchpad/phase-09-kriteria-2-mahasiswa/prd.md`), so no two thinkers may edit that
  * shared file. The paths match TRD §7's routing table verbatim.
+ *
+ * Phase 10 added 2.B.1–2.B.3; this screen is `entries.manage_all`-only already, so every one of
+ * them (2.B.2 included) is always shown — no Dosen-filter needed here.
  */
 const KRITERIA_2_TABLES: CriterionTab[] = [
   { code: '2.A.1', href: '/kriteria-2/data-mahasiswa' },
   { code: '2.A.2', href: '/kriteria-2/asal-mahasiswa' },
   { code: '2.A.3', href: '/kriteria-2/kondisi-mahasiswa' },
+  { code: '2.B.1', href: '/kriteria-2/isi-pembelajaran' },
+  { code: '2.B.2', href: '/kriteria-2/pemetaan-cpl-pl' },
+  { code: '2.B.3', href: '/kriteria-2/peta-pemenuhan-cpl' },
   { code: 'Pratinjau', href: '/kriteria-2/pratinjau' },
 ];
 

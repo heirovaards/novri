@@ -9,6 +9,9 @@ import { compileTable1bUnitSpmi } from './table-1b-unit-spmi.compiler';
 import { compileTable2a1DataMahasiswa } from './table-2a1-data-mahasiswa.compiler';
 import { compileTable2a2AsalMahasiswa } from './table-2a2-asal-mahasiswa.compiler';
 import { compileTable2a3KondisiMahasiswa } from './table-2a3-kondisi-mahasiswa.compiler';
+import { compileTable2b1IsiPembelajaran } from './table-2b1-isi-pembelajaran.compiler';
+import { compileTable2b2PemetaanCplPl } from './table-2b2-pemetaan-cpl-pl.compiler';
+import { compileTable2b3PetaPemenuhanCpl } from './table-2b3-peta-pemenuhan-cpl.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -41,4 +44,7 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:2.A.1': compileTable2a1DataMahasiswa,
   '2.1:2.A.2': compileTable2a2AsalMahasiswa,
   '2.1:2.A.3': compileTable2a3KondisiMahasiswa,
+  '2.1:2.B.1': compileTable2b1IsiPembelajaran,
+  '2.1:2.B.2': compileTable2b2PemetaanCplPl,
+  '2.1:2.B.3': compileTable2b3PetaPemenuhanCpl,
 };

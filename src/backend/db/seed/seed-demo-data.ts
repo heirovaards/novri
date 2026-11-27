@@ -25,6 +25,10 @@ import { spmiUnitTable } from '../tables/spmi-unit.table';
 import { mhsDataTable } from '../tables/mhs-data.table';
 import { mhsAsalTable } from '../tables/mhs-asal.table';
 import { mhsAsalTahunTable } from '../tables/mhs-asal-tahun.table';
+import { mkPlTable } from '../tables/mk-pl.table';
+import { cplPlTable } from '../tables/cpl-pl.table';
+import { cpmkMkTable } from '../tables/cpmk-mk.table';
+import { kurikulumPemetaanTable } from '../tables/kurikulum-pemetaan.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -91,6 +95,38 @@ const CPL_SEED = [
   { kode: 'CPL 03', deskripsi: '[Deskripsi CPL 3]' },
   { kode: 'CPL 04', deskripsi: '[Deskripsi CPL 4]' },
 ];
+
+/**
+ * Phase 10's curriculum mappings (PRD §8.14–§8.16), keyed by the 0-based index into
+ * `MATA_KULIAH_SEED`/`PROFIL_LULUSAN_SEED`/`CPL_SEED` rather than by kode: the demo instrument
+ * values are placeholders, so the index is the only stable handle. `MATA_KULIAH_SEED[7]` (MK008)
+ * is deliberately left out of both `MK_PL_SEED` and `CPMK_MK_SEED` — the one Mata Kuliah the
+ * phase file asks to leave wholly unmapped, so V-23 has something to warn about.
+ */
+const MK_PL_SEED: Record<number, number[]> = {
+  0: [0],
+  1: [0, 1],
+  2: [2],
+  3: [1],
+  4: [1, 2],
+  5: [0],
+  6: [2],
+};
+
+const CPL_PL_SEED: Record<number, number[]> = {
+  0: [0],
+  1: [0, 1],
+  2: [1, 2],
+  3: [2],
+};
+
+/** Keyed by CPL index, one Mata Kuliah-index array per of its two CPMK (sort 0 and 1). */
+const CPMK_MK_SEED: Record<number, number[][]> = {
+  0: [[0], [1]],
+  1: [[1, 2], [2]],
+  2: [[3], [4, 5]],
+  3: [[5], [6]],
+};
 
 const USER_DOSEN_LINKS = [
   { email: 'kaprodi@lkps.local', dosenIndex: 0 },
@@ -257,11 +293,13 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   }
 
   // Mata Kuliah (8), each with 1-2 pengampu from the seeded Dosen
+  const mataKuliahIds: string[] = [];
   for (const [index, seed] of MATA_KULIAH_SEED.entries()) {
     const [existing] = await db.select({ id: mataKuliahTable.id }).from(mataKuliahTable).where(and(eq(mataKuliahTable.prodiId, prodiId), eq(mataKuliahTable.kode, seed.kode)));
     const mataKuliahId =
       existing?.id ??
       (await db.insert(mataKuliahTable).values({ prodiId, kode: seed.kode, nama: seed.nama, sks: seed.sks, semester: seed.semester }).returning({ id: mataKuliahTable.id }))[0]!.id;
+    mataKuliahIds.push(mataKuliahId);
 
     const pengampuIds = [dosenIds[index % dosenIds.length]!, dosenIds[(index + 1) % dosenIds.length]!];
     for (const dosenId of pengampuIds) {
@@ -270,23 +308,27 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   }
 
   // Profil Lulusan (3)
+  const profilLulusanIds: string[] = [];
   for (const [index, seed] of PROFIL_LULUSAN_SEED.entries()) {
     const [existing] = await db.select({ id: profilLulusanTable.id }).from(profilLulusanTable).where(and(eq(profilLulusanTable.prodiId, prodiId), eq(profilLulusanTable.kode, seed.kode)));
-    if (existing) continue;
-    await db.insert(profilLulusanTable).values({ prodiId, kode: seed.kode, deskripsi: seed.deskripsi, sort: index });
+    const profilLulusanId = existing?.id ?? (await db.insert(profilLulusanTable).values({ prodiId, kode: seed.kode, deskripsi: seed.deskripsi, sort: index }).returning({ id: profilLulusanTable.id }))[0]!.id;
+    profilLulusanIds.push(profilLulusanId);
   }
 
   // CPL (4) with 2 CPMK each
+  const cplCpmkIds: { cplId: string; cpmkIds: string[] }[] = [];
   for (const [index, seed] of CPL_SEED.entries()) {
     const [existing] = await db.select({ id: cplTable.id }).from(cplTable).where(and(eq(cplTable.prodiId, prodiId), eq(cplTable.kode, seed.kode)));
     const cplId = existing?.id ?? (await db.insert(cplTable).values({ prodiId, kode: seed.kode, deskripsi: seed.deskripsi, sort: index }).returning({ id: cplTable.id }))[0]!.id;
 
+    const cpmkIds: string[] = [];
     for (let cpmkIndex = 1; cpmkIndex <= 2; cpmkIndex += 1) {
       const cpmkKode = `CPMK ${cpmkIndex}`;
       const [existingCpmk] = await db.select({ id: cpmkTable.id }).from(cpmkTable).where(and(eq(cpmkTable.cplId, cplId), eq(cpmkTable.kode, cpmkKode)));
-      if (existingCpmk) continue;
-      await db.insert(cpmkTable).values({ cplId, kode: cpmkKode, deskripsi: `[Deskripsi ${cpmkKode} dari ${seed.kode}]`, sort: cpmkIndex - 1 });
+      const cpmkId = existingCpmk?.id ?? (await db.insert(cpmkTable).values({ cplId, kode: cpmkKode, deskripsi: `[Deskripsi ${cpmkKode} dari ${seed.kode}]`, sort: cpmkIndex - 1 }).returning({ id: cpmkTable.id }))[0]!.id;
+      cpmkIds.push(cpmkId);
     }
+    cplCpmkIds.push({ cplId, cpmkIds });
   }
 
   // Identitas, all three parts at status draft so the demo starts where a prodi would (FR-07).
@@ -572,6 +614,50 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
           }
         }
       }
+    }
+
+    // 2.B.1–2.B.3 Pemetaan Kurikulum (phase 10, PRD §8.14–§8.16): mappings seeded, the shared
+    // record left in `draft` (the table's own default) — like 2.A.1's TS-3, a genuine gap so
+    // `kriteria-2-kurikulum.spec.ts` can exercise a real map → submit → verify cycle rather than
+    // editing an already-submitted one. MK008 (`mataKuliahIds[7]`) is deliberately excluded from
+    // both `mk_pl` and `cpmk_mk` — the one Mata Kuliah the phase file asks to leave wholly
+    // unmapped, so V-23 warns on it.
+    for (const [mkIndex, plIndexes] of Object.entries(MK_PL_SEED)) {
+      const mataKuliahId = mataKuliahIds[Number(mkIndex)];
+      if (!mataKuliahId) continue;
+      for (const plIndex of plIndexes) {
+        const profilLulusanId = profilLulusanIds[plIndex];
+        if (!profilLulusanId) continue;
+        await db.insert(mkPlTable).values({ mataKuliahId, profilLulusanId }).onConflictDoNothing({ target: [mkPlTable.mataKuliahId, mkPlTable.profilLulusanId] });
+      }
+    }
+
+    for (const [cplIndex, plIndexes] of Object.entries(CPL_PL_SEED)) {
+      const cplId = cplCpmkIds[Number(cplIndex)]?.cplId;
+      if (!cplId) continue;
+      for (const plIndex of plIndexes) {
+        const profilLulusanId = profilLulusanIds[plIndex];
+        if (!profilLulusanId) continue;
+        await db.insert(cplPlTable).values({ cplId, profilLulusanId }).onConflictDoNothing({ target: [cplPlTable.cplId, cplPlTable.profilLulusanId] });
+      }
+    }
+
+    for (const [cplIndex, perCpmkMkIndexes] of Object.entries(CPMK_MK_SEED)) {
+      const cpmkIds = cplCpmkIds[Number(cplIndex)]?.cpmkIds ?? [];
+      for (const [cpmkIndex, mkIndexes] of perCpmkMkIndexes.entries()) {
+        const cpmkId = cpmkIds[cpmkIndex];
+        if (!cpmkId) continue;
+        for (const mkIndex of mkIndexes) {
+          const mataKuliahId = mataKuliahIds[mkIndex];
+          if (!mataKuliahId) continue;
+          await db.insert(cpmkMkTable).values({ cpmkId, mataKuliahId }).onConflictDoNothing({ target: [cpmkMkTable.cpmkId, cpmkMkTable.mataKuliahId] });
+        }
+      }
+    }
+
+    const [existingKurikulumPemetaan] = await db.select({ id: kurikulumPemetaanTable.id }).from(kurikulumPemetaanTable).where(eq(kurikulumPemetaanTable.periodId, period.id));
+    if (!existingKurikulumPemetaan) {
+      await db.insert(kurikulumPemetaanTable).values({ prodiId, periodId: period.id });
     }
   }
 

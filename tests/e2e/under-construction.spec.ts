@@ -12,13 +12,13 @@ async function signIn(page: Page, email: string, password: string) {
 
 test('a planned but unbuilt page explains that it is still being built', async ({ page }) => {
   await signIn(page, KAPRODI.email, KAPRODI.password);
-  // `/kriteria-2/data-mahasiswa` was this fixture until phase 09 built it; `/kriteria-2/isi-pembelajaran`
-  // (phase 10) is the next still-genuinely-unbuilt page.
-  await page.goto('/kriteria-2/isi-pembelajaran');
+  // `/kriteria-2/isi-pembelajaran` was this fixture until phase 10 built it; `/kriteria-2/data-lulusan`
+  // (phase 11) is the next still-genuinely-unbuilt page.
+  await page.goto('/kriteria-2/data-lulusan');
 
   await expect(page.getByText('Sedang dibangun')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tabel 2.B.1 Isi Pembelajaran' })).toBeVisible();
-  await expect(page.getByText(/Fase 10/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tabel 2.B.4 & 2.B.5 Data Lulusan' })).toBeVisible();
+  await expect(page.getByText(/Fase 11/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kembali ke Dashboard' })).toBeVisible();
 });
 

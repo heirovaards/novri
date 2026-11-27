@@ -5,8 +5,7 @@ import type { RuleViolation } from '@shared/types/action-result.type';
 import { periodAttachmentKindLabels } from '@shared/constants/period-attachment-kind-labels';
 import type { db } from '../../db/client';
 import { getTableDefinition } from '../registry/get-table-definition';
-import { cplPlTable } from '../../db/tables/cpl-pl.table';
-import { cpmkMkTable } from '../../db/tables/cpmk-mk.table';
+import { computeKurikulumCoverage } from '../../features/kriteria-2/lib/compute-kurikulum-coverage';
 import { danaTable } from '../../db/tables/dana.table';
 import { danaTahunTable } from '../../db/tables/dana-tahun.table';
 import { diseminasiTable } from '../../db/tables/diseminasi.table';
@@ -25,7 +24,6 @@ import { mhsAsalTable } from '../../db/tables/mhs-asal.table';
 import { mhsAsalTahunTable } from '../../db/tables/mhs-asal-tahun.table';
 import { mhsDataTable } from '../../db/tables/mhs-data.table';
 import { mhsKondisiTable } from '../../db/tables/mhs-kondisi.table';
-import { mkPlTable } from '../../db/tables/mk-pl.table';
 import { pengembanganDtprTable } from '../../db/tables/pengembangan-dtpr.table';
 import { periodAttachmentTable } from '../../db/tables/period-attachment.table';
 import { pimpinanUnitTable } from '../../db/tables/pimpinan-unit.table';
@@ -51,6 +49,8 @@ export type SummaryCtx = {
   dosenNama: string | null;
   yearLabel: string | null;
   refLabel: string | null;
+  /** Set only when `summarySources.coverage` is true (today only `kurikulum_pemetaan`). */
+  coverageLabel?: string | null;
 };
 
 /**
@@ -82,6 +82,14 @@ export type EntityConfig = {
    * branch.
    */
   blocksDeleteWhenLinked?: (tx: Tx, row: unknown) => Promise<number>;
+  /**
+   * For an entity whose `fields` is empty because its real data lives entirely in child rows
+   * (today only `kurikulum_pemetaan`): fills the verification detail panel's generic field-list
+   * UI (DESIGN §7.8) with values computed from those children instead of columns on the row
+   * itself. Undefined on every other entity, the same "undefined until the one phase that needs
+   * it" shape as `blocksDeleteWhenLinked`.
+   */
+  computedFields?: (tx: typeof db | Tx, row: unknown) => Promise<{ key: string; label: string; value: string | null }[]>;
   tableCodes: (row: unknown) => string[];
   childTables?: { table: PgTable; fk: string }[];
   /**
@@ -94,6 +102,8 @@ export type EntityConfig = {
     dosen?: string;
     year?: string;
     ref?: { column: string; source: 'ref_option' | 'mitra' };
+    /** `buildSummaryCtx` fills `SummaryCtx.coverageLabel` from `computeKurikulumCoverage` instead of a column. */
+    coverage?: boolean;
   };
   summary: (row: unknown, ctx: SummaryCtx) => string;
   routeFor: (row: unknown) => string;
@@ -430,12 +440,34 @@ export const entityRegistry: EntityConfig[] = [
     fields: [],
     requiredOnSubmit: [],
     tableCodes: () => ['2.B.1', '2.B.2', '2.B.3'],
-    childTables: [
-      { table: mkPlTable, fk: 'kurikulum_pemetaan_id' },
-      { table: cplPlTable, fk: 'kurikulum_pemetaan_id' },
-      { table: cpmkMkTable, fk: 'kurikulum_pemetaan_id' },
-    ],
-    summary: () => 'Pemetaan Kurikulum',
+    // `mk_pl`/`cpl_pl`/`cpmk_mk` are NOT children of this row: they carry no `kurikulum_pemetaan_id`
+    // column at all (confirmed against their table files in phase 10) — they are plain,
+    // prodi-wide join tables between master rows (Mata Kuliah/PL/CPL/CPMK), outliving any one
+    // period's mapping record. `loadEntry` would throw `UNEXPECTED` on the first real use of this
+    // entry (submit/verify/delete) if `childTables` claimed a column that does not exist, which is
+    // exactly what phase 10 found when it became the first phase to actually exercise this path —
+    // `childTables` stays empty, and `computeKurikulumCoverage` reads the three join tables
+    // directly by their real keys instead.
+    // `fields: []` leaves the verification detail panel's generic field list empty; this is the
+    // one place that fills it, from the same coverage computation V-23 runs.
+    computedFields: async (tx, row) => {
+      const prodiId = (row as { prodiId?: string | null }).prodiId;
+      if (!prodiId) return [];
+
+      const coverage = await computeKurikulumCoverage(tx, prodiId);
+      const unmappedLabel = (items: { kode: string }[]): string | null => (items.length === 0 ? null : items.map((item) => item.kode).join(', '));
+
+      return [
+        { key: 'mkCoverage', label: 'Mata Kuliah dipetakan', value: `${coverage.mk.mapped} / ${coverage.mk.total}` },
+        { key: 'cplCoverage', label: 'CPL dipetakan', value: `${coverage.cpl.mapped} / ${coverage.cpl.total}` },
+        { key: 'cpmkCoverage', label: 'CPMK dipetakan', value: `${coverage.cpmk.mapped} / ${coverage.cpmk.total}` },
+        { key: 'mkUnmapped', label: 'Mata Kuliah belum dipetakan', value: unmappedLabel(coverage.mk.unmapped) },
+        { key: 'cplUnmapped', label: 'CPL belum dipetakan', value: unmappedLabel(coverage.cpl.unmapped) },
+        { key: 'cpmkUnmapped', label: 'CPMK belum dipetakan', value: unmappedLabel(coverage.cpmk.unmapped) },
+      ];
+    },
+    summarySources: { coverage: true },
+    summary: (_row, ctx) => (ctx.coverageLabel ? `Pemetaan Kurikulum · ${ctx.coverageLabel}` : 'Pemetaan Kurikulum'),
     routeFor: () => routeOfFirstTable(['2.B.1']),
   },
   {

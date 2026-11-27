@@ -11,6 +11,7 @@ import { ruleV11RegulerVsDayaTampung } from './rules/v11-reguler-vs-daya-tampung
 import { ruleV12AsalVsMahasiswaBaru } from './rules/v12-asal-vs-mahasiswa-baru.rule';
 import { ruleV13KondisiVsCohort } from './rules/v13-kondisi-vs-cohort.rule';
 import { ruleV22UniqueWithinTable } from './rules/v22-unique-within-table.rule';
+import { ruleV23KurikulumCoverage } from './rules/v23-kurikulum-coverage.rule';
 import { ruleV24UppsProgramDates } from './rules/v24-upps-program-dates.rule';
 import type { Rule } from './rule.type';
 
@@ -36,5 +37,6 @@ export const ruleRegistry: Rule[] = [
   ruleV12AsalVsMahasiswaBaru,
   ruleV13KondisiVsCohort,
   ruleV22UniqueWithinTable,
+  ruleV23KurikulumCoverage,
   ruleV24UppsProgramDates,
 ];

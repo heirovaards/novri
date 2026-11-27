@@ -5,6 +5,7 @@ import { academicYearTable } from '../../db/tables/academic-year.table';
 import { dosenTable } from '../../db/tables/dosen.table';
 import { mitraTable } from '../../db/tables/mitra.table';
 import { refOptionTable } from '../../db/tables/ref-option.table';
+import { computeKurikulumCoverage } from '../../features/kriteria-2/lib/compute-kurikulum-coverage';
 import type { EntityConfig, SummaryCtx } from './entity-registry';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -56,6 +57,18 @@ export async function buildSummaryCtx(tx: typeof db | Tx, config: EntityConfig, 
     [period.ts.id, period.ts.label],
   ]);
 
+  // `kurikulum_pemetaan` only — a one-row-per-period entity with no column `summarySources`
+  // could point at, so this reads the same coverage join V-23 and `computedFields` already run,
+  // instead of adding a column lookup for a single-row entity.
+  let coverageLabel: string | null = null;
+  if (config.summarySources?.coverage) {
+    const prodiId = rows.find((row) => typeof row.prodiId === 'string')?.prodiId as string | undefined;
+    if (prodiId) {
+      const coverage = await computeKurikulumCoverage(tx, prodiId);
+      coverageLabel = `${coverage.mk.mapped} MK · ${coverage.cpl.mapped} CPL · ${coverage.cpmk.mapped} CPMK`;
+    }
+  }
+
   for (const row of rows) {
     const id = row.id;
     if (typeof id !== 'string') continue;
@@ -69,6 +82,7 @@ export async function buildSummaryCtx(tx: typeof db | Tx, config: EntityConfig, 
       dosenNama: typeof dosenId === 'string' ? (dosenNames.get(dosenId) ?? null) : null,
       yearLabel: typeof yearId === 'string' ? (tsLabels.get(yearId) ?? yearLabels.get(yearId) ?? null) : null,
       refLabel: typeof refId === 'string' ? (refLabels.get(refId) ?? null) : null,
+      coverageLabel,
     });
   }
 

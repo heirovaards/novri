@@ -60,11 +60,12 @@ export async function getVerificationDetailQuery(entityType: EntityType, id: str
   const row = rows.find((candidate) => String(candidate.id) === id);
   if (!row) return null;
 
-  const [summaryCtx, evidence, ownerName, history] = await Promise.all([
+  const [summaryCtx, evidence, ownerName, history, fields] = await Promise.all([
     buildSummaryCtx(db, config, [row], period),
     loadEvidence(config.evidenceSlots, entityType, id),
     loadOwnerName(row),
     getEntryHistoryQuery(entityType, id),
+    config.computedFields ? config.computedFields(db, row) : Promise.resolve(config.fields.map((field) => ({ key: field.key, label: field.label, value: toDisplayValue(row[field.key]) }))),
   ]);
 
   return {
@@ -76,7 +77,7 @@ export async function getVerificationDetailQuery(entityType: EntityType, id: str
     summary: config.summary(row, summaryCtx.get(id) ?? { dosenNama: null, yearLabel: null, refLabel: null }),
     ownerName,
     submittedAt: row.submittedAt instanceof Date ? row.submittedAt : null,
-    fields: config.fields.map((field) => ({ key: field.key, label: field.label, value: toDisplayValue(row[field.key]) })),
+    fields,
     evidence,
     warningNotes: toWarningNotes(row.warningNotes),
     returnNote: typeof row.returnNote === 'string' ? row.returnNote : null,

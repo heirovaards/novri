@@ -22,11 +22,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * routes to `nav-items.ts`/`appRoutes` and drops their `planned-pages.ts` rows only once every
  * vertical lands, so no two parallel builders may edit that shared file — hardcoded here the same
  * way `unit-spmi-panel.component.tsx` hardcodes `KRITERIA_1_TABLES` for phase 08's tables.
+ *
+ * Phase 10 added 2.B.1–2.B.3; this screen is `entries.manage_all`-only already, so every one of
+ * them (2.B.2 included) is always shown — no Dosen-filter needed here.
  */
 const KRITERIA_2_TABLES: CriterionTab[] = [
   { code: '2.A.1', href: '/kriteria-2/data-mahasiswa' },
   { code: '2.A.2', href: '/kriteria-2/asal-mahasiswa' },
   { code: '2.A.3', href: '/kriteria-2/kondisi-mahasiswa' },
+  { code: '2.B.1', href: '/kriteria-2/isi-pembelajaran' },
+  { code: '2.B.2', href: '/kriteria-2/pemetaan-cpl-pl' },
+  { code: '2.B.3', href: '/kriteria-2/peta-pemenuhan-cpl' },
   { code: 'Pratinjau', href: '/kriteria-2/pratinjau' },
 ];
 

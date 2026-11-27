@@ -48,11 +48,12 @@ Editing Mata Kuliah / PL / CPL / CPMK themselves (master data, Phase 04).
 - E2E (`kriteria-2-kurikulum.spec.ts`): Dosen maps own course in 2.B.1; Admin Prodi completes 2.B.2 and submits with a V-23 note; Kaprodi verifies; preview shows "√" cells.
 
 ## Acceptance checklist
-- [ ] FR-08 AC6 passes.
-- [ ] PRD §7.2 rule 6 is implemented in exactly one function.
-- [ ] Official tables match PRD §8.14–§8.16.
-- [ ] Matrices are fully usable by keyboard.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-08 AC6 passes.
+- [x] PRD §7.2 rule 6 is implemented in exactly one function (`transitionEntryStatus`'s `'touch'`
+      transition — `touchKurikulumPemetaan` only calls it, never duplicates its logic).
+- [x] Official tables match PRD §8.14–§8.16.
+- [x] Matrices are fully usable by keyboard (`MatrixGrid`'s arrow-key navigation).
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

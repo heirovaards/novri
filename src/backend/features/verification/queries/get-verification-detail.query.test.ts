@@ -16,6 +16,10 @@ import { pimpinanUnitTable } from '../../../db/tables/pimpinan-unit.table';
 import { fileTable } from '../../../db/tables/file.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { auditLogTable } from '../../../db/tables/audit-log.table';
+import { kurikulumPemetaanTable } from '../../../db/tables/kurikulum-pemetaan.table';
+import { mataKuliahTable } from '../../../db/tables/mata-kuliah.table';
+import { mkPlTable } from '../../../db/tables/mk-pl.table';
+import { profilLulusanTable } from '../../../db/tables/profil-lulusan.table';
 
 const { getSessionUser } = vi.hoisted(() => ({ getSessionUser: vi.fn() }));
 vi.mock('../../../auth/get-session-user', () => ({ getSessionUser }));
@@ -160,6 +164,36 @@ describe('getVerificationDetailQuery', () => {
 
     await db.update(pimpinanUnitTable).set({ deletedAt: new Date() }).where(eq(pimpinanUnitTable.id, id));
     expect(await getVerificationDetailQuery('pimpinan_unit', id)).toBeNull();
+  });
+
+  it('fills the field list from computedFields for an entity whose fields array is empty', async () => {
+    await db.delete(mkPlTable);
+    await db.delete(mataKuliahTable);
+    await db.delete(profilLulusanTable);
+    const [mkMapped] = await db.insert(mataKuliahTable).values({ prodiId, kode: 'MK01', nama: 'Terpetakan', sks: 3, semester: 1 }).returning({ id: mataKuliahTable.id });
+    const [mkUnmapped] = await db.insert(mataKuliahTable).values({ prodiId, kode: 'MK02', nama: 'Belum', sks: 3, semester: 1 }).returning({ id: mataKuliahTable.id });
+    const [pl] = await db.insert(profilLulusanTable).values({ prodiId, kode: 'PL1', deskripsi: 'PL', sort: 1 }).returning({ id: profilLulusanTable.id });
+    await db.insert(mkPlTable).values({ mataKuliahId: mkMapped!.id, profilLulusanId: pl!.id });
+    const [kp] = await db
+      .insert(kurikulumPemetaanTable)
+      .values({ periodId, prodiId, status: 'submitted', submittedAt: new Date(), submittedBy: 'kaprodi-d' })
+      .returning({ id: kurikulumPemetaanTable.id });
+
+    const detail = await getVerificationDetailQuery('kurikulum_pemetaan', kp!.id);
+
+    expect(detail?.fields).toEqual([
+      { key: 'mkCoverage', label: 'Mata Kuliah dipetakan', value: '1 / 2' },
+      { key: 'cplCoverage', label: 'CPL dipetakan', value: '0 / 0' },
+      { key: 'cpmkCoverage', label: 'CPMK dipetakan', value: '0 / 0' },
+      { key: 'mkUnmapped', label: 'Mata Kuliah belum dipetakan', value: 'MK02' },
+      { key: 'cplUnmapped', label: 'CPL belum dipetakan', value: null },
+      { key: 'cpmkUnmapped', label: 'CPMK belum dipetakan', value: null },
+    ]);
+    expect(mkUnmapped).toBeTruthy();
+
+    await db.delete(mkPlTable);
+    await db.delete(mataKuliahTable);
+    await db.delete(profilLulusanTable);
   });
 
   it('returns null when there is no period', async () => {

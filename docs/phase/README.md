@@ -30,7 +30,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | done |
 | 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | done |
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | done |
-| 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | todo |
+| 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | done |
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | todo |
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | todo |
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | todo |
@@ -577,3 +577,82 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
 - Open questions for the user: none new. The Phase 07 open questions (PRD §8 title
   inconsistencies; Identitas footnotes needing the real instrument) remain unresolved and
   unaffected by this phase.
+
+### Phase 10 — Kriteria 2 — Kurikulum (2.B.1–2.B.3) — 2026-11-27
+- Built: Tabel 2.B.1 Isi Pembelajaran, 2.B.2 Pemetaan CPL dan PL and 2.B.3 Peta Pemenuhan CPL, the
+  project's first "type M" (matrix) tables, all three sharing one `kurikulum_pemetaan` workflow
+  record (PRD §7.2 rule 6). **Shared spine:** a fourth `transitionEntryStatus` transition,
+  `'touch'`, implementing rule 6 exactly, used only by `touchKurikulumPemetaan` (the sole writer of
+  this entity's status); `assertMataKuliahPengampu`; `compute-kurikulum-coverage.ts`
+  (`computeKurikulumCoverage`, not in the phase file's own list — the one place V-23,
+  `computedFields` and the bar query all read the MK/CPL/CPMK coverage joins); V-23 registered in
+  `ruleRegistry` as **one combined warning** (confirmed with the user) rather than three separate
+  ids; `entity-registry.ts`'s `kurikulum_pemetaan.computedFields` (fills the verification detail
+  panel, since `fields: []`) and a new `summarySources.coverage` source
+  (`SummaryCtx.coverageLabel`, found missing only once the full suite ran — see below) so the
+  queue row reads "Pemetaan Kurikulum · n MK · n CPL · n CPMK"; `getKurikulumPemetaanQuery`;
+  `KurikulumPemetaanBar` (status, counts, V-23's `ValidationSummary` note-box, "Ajukan Pemetaan");
+  the shared `MatrixGrid` (sticky header/column, arrow-key navigation, optimistic toggle,
+  disabled-cell tooltip); `submitKurikulumPemetaanAction` (a thin wrapper over the generic
+  `submitEntryAction`). **Three verticals**, each a self-contained schema → action(s) → query →
+  component → screen → compiler → route: 2.B.1 (`MatrixGrid`, MK×PL, `curriculum.edit_own`); 2.B.2
+  (`MatrixGrid`, CPL×PL, `entries.manage_all`-only, no Dosen access); 2.B.3 (accordion + per-CPMK
+  Mata Kuliah multi-pick, not a grid; `curriculum.edit_own`, a Dosen's edits preserve every other
+  lecturer's course mapping untouched). **Three compilers** registered in `compiler-registry.ts`;
+  **three routes** (`/kriteria-2/isi-pembelajaran`, `/pemetaan-cpl-pl`, `/peta-pemenuhan-cpl`), the
+  three `plannedPages` entries dropped, `KRITERIA_2_TABLES`/equivalent extended on all seven
+  kriteria-2 screens (no Dosen-filter needed on the four pre-existing ones — each is already
+  gated to a capability no Dosen holds). **Seed:** MK/PL, CPL/PL and CPMK/MK mappings for the demo
+  rows, leaving one Mata Kuliah (MK008) wholly unmapped on purpose so V-23 warns.
+  `tests/e2e/kriteria-2-kurikulum.spec.ts` scripts a Dosen mapping their own course in 2.B.1 →
+  Admin Prodi completing and submitting 2.B.2 with a V-23 note → Kaprodi verifying → the Kriteria 2
+  preview showing a seeded mapping as "√".
+- `pnpm db:reset && pnpm verify && pnpm test:e2e -- kriteria-2-kurikulum` all pass: 164 test
+  files / 1110 tests, lint 0 errors (6 pre-existing warnings), tsc clean, conventions all four;
+  the E2E spec passes standalone and inside a full `pnpm test:e2e` run. That full run surfaces one
+  failure, `auth.spec.ts`'s deactivation spec — the same pre-existing flake Phases 08 and 09 both
+  already hit and left alone, confirmed again unrelated to this phase (a "Dosen tertaut wajib
+  dipilih" validation from Phase 04 that spec's fixture never satisfies).
+- How the work was done: resumed in a fresh tab after the prior session's prompt cache went cold
+  (re-verified the PRD against current code before continuing, same procedure Phase 09 used for
+  the same situation). Item 1 (the shared spine) was already built and green from before the
+  resumption. A **workgroup**, continuing Phase 09's pattern at the user's approval: item 2's three
+  verticals became three thinkers (`isi-pembelajaran`/`pemetaan-cpl-pl`/`peta-pemenuhan-cpl`), each
+  owning a fully independent file set, posting a plan and waiting for the leader's go. The three
+  thinkers surfaced and the leader ruled on a real 3-way divergence over status gating (see below);
+  self-coordinated a shared `sessionStorage` key for the once-per-session demotion confirm without
+  the leader mediating it. Items 3–6 (registry wiring, the seed, the E2E spec, the gate) stayed
+  solo.
+- Decisions and fixes not obvious from the files:
+  - **Compiler status gating: row/column structure always renders from master data; only the
+    mapping content (checkmarks, semester-cell codes) is blanked by the shared record's status.**
+    One thinker had built the opposite (`rows: []` entirely pre-submission); settled by the phase
+    file's literal "Preview shows **mappings** only when..." wording over the more general
+    CLAUDE.md row-level rule, which was written for per-entry compilers and reads less precisely
+    for this one shared-status case.
+  - **A real gap in item 1, found only once the full E2E gate ran:** `KurikulumPemetaanBar` never
+    collected or sent a warning note, so "Ajukan Pemetaan" unconditionally failed
+    `WARNING_NOTE_REQUIRED` the moment V-23 was active — which is whenever the seed's own MK008
+    gap exists. Fixed by rendering the shared `ValidationSummary` component, same as every other
+    entity's submit flow.
+  - **A real cross-file test-pollution bug, found only once the full suite ran exclusively:**
+    `run-seed.test.ts`'s `afterAll` never cleared the new `mk_pl`/`cpl_pl`/`cpmk_mk` join tables
+    this phase's seed now populates, so it threw mid-cleanup and left `dosen`/`user_dosen`/
+    `dosen_year` rows behind for every later test file — the same class of bug Phase 04's log
+    already names once (that fix covered the tables `seedDemoData` touched *then*, not these three
+    new ones). Also found and fixed two of this phase's *own* new test files
+    (`assert-mata-kuliah-pengampu.test.ts`, `v23-kurikulum-coverage.rule.test.ts`) missing an
+    `afterAll` entirely, each leaking its last test's fixtures forward for the same reason.
+  - **2.B.3's own-course invariant needed one correction**: a `curriculum.edit_own`-only caller's
+    removal set must silently preserve any course outside their own rather than asserting
+    ownership on it, which had rejected the whole request instead of just keeping that course
+    mapped — caught by the thinker's own test before reporting done.
+  - **A known, deferred cosmetic bug in `official-table.component.tsx`**: `stickyClass` keys off a
+    row's array index 0, not its true column position, so 2.B.3's CPL `rowSpan` merge (the first
+    body-level multi-row merge in the compiler set) marks a continuation row's second cell sticky.
+    Horizontal-scroll-only, no exporter consumes `rowSpan` yet; left for a later, separate fix.
+- Deviations: the phase file's own DESIGN references (§6.3/§7.4) are stale — the real content is
+  §6.1 (`MatrixGrid` catalogue row) and §7.7 ("Curriculum mapping (type M)"), confirmed by reading
+  both. Built against the real sections.
+- Open questions for the user: none new. `auth.spec.ts`'s deactivation flake (noted above, and in
+  Phases 08/09's own logs) is still open and still out of this phase's scope to fix.

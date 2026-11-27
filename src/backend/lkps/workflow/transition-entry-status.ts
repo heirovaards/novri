@@ -3,7 +3,7 @@ import type { SessionUser } from '@shared/types/session-user.type';
 import { DomainError } from '../../shared/domain-error';
 import { resolveSubmitStatus } from './resolve-submit-status';
 
-export type EntryTransition = 'save_draft' | 'submit' | 'verify' | 'return';
+export type EntryTransition = 'save_draft' | 'submit' | 'verify' | 'return' | 'touch';
 
 /**
  * The columns a transition writes. Nothing outside this file produces one, which is what makes
@@ -27,6 +27,12 @@ type TransitionInput = {
   user: Pick<SessionUser, 'id' | 'roles'>;
   /** Required by `return`, ignored otherwise. PRD §7.1 wants at least 10 characters. */
   note?: string;
+  /**
+   * Only `touch` reads this. A mapping that stays `verified` (Kaprodi) is not re-verified, so its
+   * existing `self_verified` value has to come from the caller — `current` alone cannot say
+   * whether that verification was itself a Kaprodi self-submit or an explicit "Verifikasi".
+   */
+  currentSelfVerified?: boolean;
   now?: Date;
 };
 
@@ -85,6 +91,20 @@ export function transitionEntryStatus(input: TransitionInput): WorkflowPatch {
     if (input.current !== 'submitted') throw new DomainError('CONFLICT', 'Hanya entri berstatus Diajukan yang dapat diverifikasi.');
 
     return { status: 'verified', selfVerified: false, verifiedAt: now, verifiedBy: input.user.id, returnNote: null };
+  }
+
+  if (input.transition === 'touch') {
+    // §7.2 rule 6: any mapping-cell change touches the one shared "Pemetaan Kurikulum" record.
+    if (input.current === null || input.current === 'draft' || input.current === 'returned') {
+      return { status: 'draft', selfVerified: false };
+    }
+    if (input.current === 'verified' && isKaprodi) {
+      // Stays verified; nothing about the existing verification is disturbed or re-stamped.
+      return { status: 'verified', selfVerified: input.currentSelfVerified ?? false };
+    }
+    // `submitted`, or `verified` touched by a non-Kaprodi: drops back to `submitted` and out of
+    // export until it is verified again (same D-11 reasoning as a re-submit).
+    return { status: 'submitted', selfVerified: false, verifiedAt: null, verifiedBy: null };
   }
 
   if (!isKaprodi) throw new DomainError('FORBIDDEN', 'Hanya Kaprodi yang dapat mengembalikan entri.');

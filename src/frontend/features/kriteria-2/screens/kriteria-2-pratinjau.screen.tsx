@@ -8,14 +8,18 @@ import type { CriterionTab } from '../../../shared/components/layout/criterion-t
 import { CriterionPreviewAccordion } from '../../../shared/components/lkps/criterion-preview-accordion.component';
 
 /**
- * Only 2.A.1–2.A.3 exist yet (Phases 10–11 add 2.B–2.D); listing the other eight here would link
- * to pages `planned-pages.ts` still carries, not real ones — the same reasoning
- * `table-2a1-data-mahasiswa.screen.tsx`'s own `KRITERIA_2_TABLES` gives for the identical list.
+ * 2.A.1–2.A.3 and (phase 10) 2.B.1–2.B.3 exist now; 2.B.4–2.D still don't (phase 11), so listing
+ * those here would link to pages `planned-pages.ts` still carries, not real ones — the same
+ * reasoning `table-2a1-data-mahasiswa.screen.tsx`'s own `KRITERIA_2_TABLES` gives for its list.
+ * This screen is `preview.view`-only (Kaprodi, Admin Prodi), so 2.B.2 needs no Dosen-filter here.
  */
 const KRITERIA_2_TABLES: CriterionTab[] = [
   { code: '2.A.1', href: '/kriteria-2/data-mahasiswa' },
   { code: '2.A.2', href: '/kriteria-2/asal-mahasiswa' },
   { code: '2.A.3', href: '/kriteria-2/kondisi-mahasiswa' },
+  { code: '2.B.1', href: '/kriteria-2/isi-pembelajaran' },
+  { code: '2.B.2', href: '/kriteria-2/pemetaan-cpl-pl' },
+  { code: '2.B.3', href: '/kriteria-2/peta-pemenuhan-cpl' },
   { code: 'Pratinjau', href: '/kriteria-2/pratinjau' },
 ];
 

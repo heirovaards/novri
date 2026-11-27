@@ -19,11 +19,17 @@ import { KondisiMahasiswaForm } from './kondisi-mahasiswa-form.component';
  * this phase's table verticals are built in parallel against a leader who adds these exact routes
  * to `appRoutes`/`navItems` only after every vertical reports back, so no two subagents may edit
  * that shared file (`unit-spmi-panel.component.tsx` set this precedent in Kriteria 1).
+ *
+ * Phase 10 added 2.B.1–2.B.3; this screen is `entries.manage_all`-only already, so every one of
+ * them (2.B.2 included) is always shown — no Dosen-filter needed here.
  */
 const KRITERIA_2_TABLES: CriterionTab[] = [
   { code: '2.A.1', href: '/kriteria-2/data-mahasiswa' },
   { code: '2.A.2', href: '/kriteria-2/asal-mahasiswa' },
   { code: '2.A.3', href: '/kriteria-2/kondisi-mahasiswa' },
+  { code: '2.B.1', href: '/kriteria-2/isi-pembelajaran' },
+  { code: '2.B.2', href: '/kriteria-2/pemetaan-cpl-pl' },
+  { code: '2.B.3', href: '/kriteria-2/peta-pemenuhan-cpl' },
   { code: 'Pratinjau', href: '/kriteria-2/pratinjau' },
 ];
 

@@ -126,3 +126,44 @@ describe('transitionEntryStatus — the columns each transition writes', () => {
     expect(() => transitionEntryStatus({ current: 'submitted', transition: 'return', user: adminProdi, note: 'cukup panjang untuk lolos', now })).toThrow();
   });
 });
+
+describe('transitionEntryStatus — touch (PRD §7.2 rule 6)', () => {
+  it('starts a fresh mapping as draft', () => {
+    expect(transitionEntryStatus({ current: null, transition: 'touch', user: owner, now }).status).toBe('draft');
+  });
+
+  it('keeps a draft mapping draft', () => {
+    const patch = transitionEntryStatus({ current: 'draft', transition: 'touch', user: owner, now });
+    expect(patch.status).toBe('draft');
+    expect(patch.selfVerified).toBe(false);
+  });
+
+  it('brings a returned mapping back to draft', () => {
+    const patch = transitionEntryStatus({ current: 'returned', transition: 'touch', user: owner, now });
+    expect(patch.status).toBe('draft');
+    expect(patch.selfVerified).toBe(false);
+  });
+
+  it('keeps a submitted mapping submitted', () => {
+    const patch = transitionEntryStatus({ current: 'submitted', transition: 'touch', user: adminProdi, now });
+    expect(patch.status).toBe('submitted');
+    expect(patch.selfVerified).toBe(false);
+  });
+
+  it('sends a verified mapping back to submitted when touched by a non-Kaprodi, clearing its verification', () => {
+    const patch = transitionEntryStatus({ current: 'verified', transition: 'touch', user: adminProdi, now });
+    expect(patch.status).toBe('submitted');
+    expect(patch.verifiedAt).toBeNull();
+    expect(patch.verifiedBy).toBeNull();
+  });
+
+  it('keeps a verified mapping verified when touched by Kaprodi, preserving its existing self-verified flag', () => {
+    const verifiedByOther = transitionEntryStatus({ current: 'verified', transition: 'touch', user: kaprodi, currentSelfVerified: false, now });
+    expect(verifiedByOther.status).toBe('verified');
+    expect(verifiedByOther.selfVerified).toBe(false);
+    expect(verifiedByOther.verifiedAt).toBeUndefined();
+
+    const selfVerified = transitionEntryStatus({ current: 'verified', transition: 'touch', user: kaprodi, currentSelfVerified: true, now });
+    expect(selfVerified.selfVerified).toBe(true);
+  });
+});
