@@ -5,6 +5,11 @@ import { ruleV05EwmpTotalPositive } from './rules/v05-ewmp-total-positive.rule';
 import { ruleV06EwmpSksRange } from './rules/v06-ewmp-sks-range.rule';
 import { ruleV07EwmpManajemenDefault } from './rules/v07-ewmp-manajemen-default.rule';
 import { ruleV08SpmiAuditorCount } from './rules/v08-spmi-auditor-count.rule';
+import { ruleV09PendaftarSubsets } from './rules/v09-pendaftar-subsets.rule';
+import { ruleV10MahasiswaBaruVsPendaftar } from './rules/v10-mahasiswa-baru-vs-pendaftar.rule';
+import { ruleV11RegulerVsDayaTampung } from './rules/v11-reguler-vs-daya-tampung.rule';
+import { ruleV12AsalVsMahasiswaBaru } from './rules/v12-asal-vs-mahasiswa-baru.rule';
+import { ruleV13KondisiVsCohort } from './rules/v13-kondisi-vs-cohort.rule';
 import { ruleV22UniqueWithinTable } from './rules/v22-unique-within-table.rule';
 import { ruleV24UppsProgramDates } from './rules/v24-upps-program-dates.rule';
 import type { Rule } from './rule.type';
@@ -25,6 +30,11 @@ export const ruleRegistry: Rule[] = [
   ruleV06EwmpSksRange,
   ruleV07EwmpManajemenDefault,
   ruleV08SpmiAuditorCount,
+  ruleV09PendaftarSubsets,
+  ruleV10MahasiswaBaruVsPendaftar,
+  ruleV11RegulerVsDayaTampung,
+  ruleV12AsalVsMahasiswaBaru,
+  ruleV13KondisiVsCohort,
   ruleV22UniqueWithinTable,
   ruleV24UppsProgramDates,
 ];

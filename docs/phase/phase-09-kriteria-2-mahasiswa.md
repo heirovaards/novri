@@ -50,11 +50,11 @@ Curriculum (Phase 10). Lulusan, 2.B.6, 2.C, 2.D (Phase 11).
 - E2E (`kriteria-2-mahasiswa.spec.ts`): Admin Prodi fills TS-3, submits; Kaprodi verifies; 2.A.1 becomes "Lengkap"; 2.A.3 shows Mahasiswa Baru for each cohort.
 
 ## Acceptance checklist
-- [ ] FR-08 AC4 (type Y) works for 2.A.1 and 2.A.3.
-- [ ] Official tables match PRD §8.11–§8.13.
-- [ ] A-01 is isolated in the two functions and the 2.A.2 footer (TRD §23).
-- [ ] Daftar PS shows Jumlah Mahasiswa for "Program studi ini".
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-08 AC4 (type Y) works for 2.A.1 and 2.A.3.
+- [x] Official tables match PRD §8.11–§8.13.
+- [x] A-01 is isolated in the two functions and the 2.A.2 footer (TRD §23).
+- [x] Daftar PS shows Jumlah Mahasiswa for "Program studi ini".
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

@@ -28,7 +28,7 @@ export async function createProgramStudiUppsAction(input: unknown): Promise<Acti
     await assertSingleSelfProgram({ periodId: period.id, isSelf: data.isSelf });
 
     // The flagged row's student count is derived, never typed (PRD §8.2).
-    const jumlahMahasiswaTs = data.isSelf ? await resolveJumlahMahasiswaTs() : data.jumlahMahasiswaTs;
+    const jumlahMahasiswaTs = data.isSelf ? await resolveJumlahMahasiswaTs(db, prodiId, period.ts.id) : data.jumlahMahasiswaTs;
 
     return saveEntry({
       user: actor,

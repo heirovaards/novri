@@ -6,6 +6,9 @@ import { compileTable1a3PenggunaanDana } from './table-1a3-penggunaan-dana.compi
 import { compileTable1a4Ewmp } from './table-1a4-ewmp.compiler';
 import { compileTable1a5KualifikasiTendik } from './table-1a5-kualifikasi-tendik.compiler';
 import { compileTable1bUnitSpmi } from './table-1b-unit-spmi.compiler';
+import { compileTable2a1DataMahasiswa } from './table-2a1-data-mahasiswa.compiler';
+import { compileTable2a2AsalMahasiswa } from './table-2a2-asal-mahasiswa.compiler';
+import { compileTable2a3KondisiMahasiswa } from './table-2a3-kondisi-mahasiswa.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -35,4 +38,7 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:1.A.4': compileTable1a4Ewmp,
   '2.1:1.A.5': compileTable1a5KualifikasiTendik,
   '2.1:1.B': compileTable1bUnitSpmi,
+  '2.1:2.A.1': compileTable2a1DataMahasiswa,
+  '2.1:2.A.2': compileTable2a2AsalMahasiswa,
+  '2.1:2.A.3': compileTable2a3KondisiMahasiswa,
 };

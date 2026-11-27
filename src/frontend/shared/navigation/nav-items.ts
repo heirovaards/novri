@@ -62,7 +62,7 @@ export const navItems: NavGroup[] = [
       // navigation shows only their pages") is where a general per-role landing mechanism belongs,
       // once most of that criterion's pages are DTPR-only rather than one of seven.
       { label: '1. Budaya Mutu', href: '/kriteria-1/ewmp', icon: ShieldCheck, capabilities: ['entries.manage_all', 'entries.manage_own'] },
-      { label: '2. Relevansi Pendidikan', href: '/kriteria-2/data-mahasiswa', icon: GraduationCap, capabilities: ['entries.manage_all'], soon: true },
+      { label: '2. Relevansi Pendidikan', href: '/kriteria-2/data-mahasiswa', icon: GraduationCap, capabilities: ['entries.manage_all'] },
       { label: '3. Relevansi Penelitian', href: '/kriteria-3/sarana-penelitian', icon: Microscope, capabilities: ['entries.manage_all'], soon: true },
       { label: '4. Relevansi PkM', href: '/kriteria-4/sarana-pkm', icon: HeartHandshake, capabilities: ['entries.manage_all'], soon: true },
       { label: '5. Akuntabilitas', href: '/kriteria-5/tata-kelola', icon: BarChart3, capabilities: ['entries.manage_all'], soon: true },

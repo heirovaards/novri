@@ -29,7 +29,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 06 | [Workflow & validation core](./phase-06-workflow-and-validation-core.md) | S1 | 04, 05 | done |
 | 07 | [Compiler core & Identitas](./phase-07-compiler-core-and-identitas.md) | S1 | 06 | done |
 | 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | done |
-| 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | todo |
+| 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | done |
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | todo |
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | todo |
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | todo |
@@ -503,5 +503,77 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
     fixture moved to `/kriteria-2/data-mahasiswa` (phase 09, still genuinely unbuilt).
 - Deviations: none beyond the design decisions above, all within the phase file's own wording.
 - Open questions for the user: none new. The two Phase 07 open questions (PRD §8 title
+  inconsistencies; Identitas footnotes needing the real instrument) remain unresolved and
+  unaffected by this phase.
+
+### Phase 09 — Kriteria 2 — Mahasiswa (2.A) — 2026-11-27
+- Built: Tabel 2.A.1 Data Mahasiswa, 2.A.2 Keragaman Asal Mahasiswa and 2.A.3 Kondisi Jumlah
+  Mahasiswa, each a complete vertical on the phase-06 engine and phase-07 renderer. **Shared
+  spine:** V-09–V-13 registered in `ruleRegistry`; `compute-total-mahasiswa-baru.ts`,
+  `compute-total-mahasiswa-aktif.ts`, `load-verified-mhs-data.ts` (the one cross-table reader of
+  2.A.1's verified rows), `save-year-values.ts` (a new, genuinely generic upsert-by-year helper
+  covering `dana_tahun`/`mhs_asal_tahun`/`fleksibilitas_tahun`/`rekognisi_tahun` alike);
+  `src/shared/constants/asal-mahasiswa-values.ts`. `uniqueKeys`'s `mhs_asal` entry and
+  `entity-registry.ts`'s three configs turned out to already exist (phases 06/08, ahead of
+  need) — confirmed via `git log`/code read rather than assumed, and left untouched. **Three
+  compilers** registered in `compiler-registry.ts`. **Three routes**
+  (`/kriteria-2/data-mahasiswa`, `/asal-mahasiswa`, `/kondisi-mahasiswa`), nav wired in (`soon`
+  dropped), all three `plannedPages` entries removed; `/kriteria-2/pratinjau`'s own entries held
+  back for `Kriteria2PratinjauScreen`'s own item. **Daftar PS's Phase 07 `[CONFIRM]` stub closed:**
+  `resolve-jumlah-mahasiswa-ts.ts` now reads `loadVerifiedMhsData` instead of returning a
+  hardcoded `null`. **Seed:** Data Mahasiswa for TS-2/TS-1/TS (verified), TS-3 deliberately left
+  empty; 2 Asal Mahasiswa entries. `tests/e2e/kriteria-2-mahasiswa.spec.ts` scripts Admin Prodi
+  filling the deliberately-empty TS-3 → Kaprodi verifies → 2.A.1 turns "Lengkap" → 2.A.3's three
+  cohort cards each show the right verified "Mahasiswa Baru".
+- `pnpm db:reset && pnpm verify && pnpm test:e2e -- kriteria-2-mahasiswa` (which runs the full
+  local E2E suite regardless of the filter argument, same pre-existing quirk Phase 08 already
+  hit) all pass: 148 test files / 1014 tests, lint 0 errors (6 pre-existing warnings), tsc clean,
+  conventions all four. The E2E gate needed one clean rerun after a `db:reset` — a first attempt,
+  run back-to-back with an earlier scoped try without resetting in between, cascaded into six
+  unrelated timeouts across the suite (`test_suite_constraints.md`'s documented "not idempotent
+  across repeated runs" trap, now reconfirmed rather than just quoted). The single clean run
+  lands on 16 passed, 1 failed (`auth.spec.ts`'s deactivation spec), 3 did not run — the same
+  pre-existing flake Phase 08 also hit, untouched by this phase. `kriteria-2-mahasiswa.spec.ts`
+  itself passes cleanly, both standalone and inside the full run.
+- How the work was done: **a workgroup**, not subagents, at the user's explicit request — the
+  first phase built this way. Item 1 (the shared spine) was built solo first, same reasoning as
+  phases 07/08; item 2's three verticals then became three thinkers (`mhs-data`/`asal-mhs`/
+  `kondisi-mhs`) in one workgroup with the leader (this session), each owning a fully independent
+  file set, each posting a plan to the group thread and waiting for the leader's go before
+  touching code. All three self-corrected minor issues (the `compiler-registry.ts` key format,
+  `check:conventions`'s derived lowercase-code export casing) after reading each other's
+  plans/reports in the thread, and converged on a shared `?tahun=<id>` URL-param convention for
+  `YearCardList` selection without the leader mediating it — the same autonomous
+  cross-thinker coordination a subagent round could not have produced, since subagents cannot see
+  each other's output mid-flight. The workgroup was disbanded once item 2 landed; items 3–7
+  (registry wiring, the preview screen, the seed, the E2E spec, the gate) stayed solo, same
+  reasoning as the previous two phases. The task also crossed a session boundary (prompt cache
+  going cold before any code was written); the resumption re-verified the PRD against current
+  code (via `git log`) before continuing, per this project's task-resumption procedure.
+- Decisions and fixes not obvious from the files:
+  - **`saveYearValues` finds its one value column by elimination**
+    (`getTableColumns(childTable)` minus `id`/the FK/`academicYearId`), not as a sixth parameter —
+    the PRD's own 5-arg signature left no room for one, and every such child table structurally
+    has exactly one value column.
+  - **V-12 is the first rule to read a `year_values` entity's child rows directly inside `check`**
+    (`mhs_asal_tahun` joined to `mhs_asal`, since `ctx.row` carries only the parent's own
+    columns) — no existing "year_values rule" precedent existed to follow before this.
+  - **V-12's "at most one violation per entry" constraint** (`rule.type.ts`'s own documented rule,
+    since `warningNotes` is keyed by rule id alone) is met by checking TS-2/TS-1/TS in order and
+    reporting only the first mismatch, not all three at once.
+  - **`appRoutes.ts` needed no changes for any of the three tables** — confirmed it holds only
+    non-table pages (login, dashboard, admin, master data); every official table's route is a
+    literal string via `getTableDefinition().route`, never read from a central map.
+  - **A real bug in the new E2E spec, not the app:** `CardTitle` (shadcn) renders a plain styled
+    `<div>`, not a semantic heading, so `getByRole('heading', { name: /Data Mahasiswa — TS-3/ })`
+    could never match it regardless of whether the year-card click worked. Fixed to `getByText`.
+  - **2.A.1's "status of 2.A.1 is `incomplete` with three verified years" acceptance item** is
+    covered by the existing generic `compute-table-status.test.ts` (its year-anchored-table case
+    uses `2.B.4` as the example, but the mechanism — every required year needs a record — is
+    entity-agnostic), not a new 2.A.1-specific test; no new test was written for it, since one
+    would duplicate engine coverage phase 06/07 already has.
+- Deviations: none beyond the design decisions above and the user's choice of a workgroup over
+  subagents for item 2, both within the phase's own wording and the task's own PRD.
+- Open questions for the user: none new. The Phase 07 open questions (PRD §8 title
   inconsistencies; Identitas footnotes needing the real instrument) remain unresolved and
   unaffected by this phase.

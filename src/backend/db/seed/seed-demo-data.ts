@@ -22,6 +22,9 @@ import { danaTable } from '../tables/dana.table';
 import { danaTahunTable } from '../tables/dana-tahun.table';
 import { ewmpTable } from '../tables/ewmp.table';
 import { spmiUnitTable } from '../tables/spmi-unit.table';
+import { mhsDataTable } from '../tables/mhs-data.table';
+import { mhsAsalTable } from '../tables/mhs-asal.table';
+import { mhsAsalTahunTable } from '../tables/mhs-asal-tahun.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -115,6 +118,79 @@ const PIMPINAN_UNIT_SEED = [
     jabatanFungsional: 'Lektor',
     tupoksi: '[Uraian tugas pokok dan fungsi Ketua Unit Penjaminan Mutu]',
   },
+];
+
+/**
+ * Phase 09's seed rows (PRD §8.11): Data Mahasiswa for TS-2, TS-1, TS, all verified. TS-3 is
+ * left with no row at all, on purpose (PRD §10's "source missing" hint and `kriteria-2-mahasiswa
+ * .spec.ts` both need a genuinely empty year to exercise). `startYearOffset` is relative to TS
+ * (0 = TS, -1 = TS-1, -2 = TS-2) rather than naming a literal year, so the seed does not drift
+ * when the active period's TS year changes.
+ */
+const MHS_DATA_SEED = [
+  {
+    startYearOffset: -2,
+    dayaTampung: 90,
+    pendaftar: 70,
+    pendaftarAfirmasi: 4,
+    pendaftarKk: 2,
+    baruRegDiterima: 50,
+    baruRegAfirmasi: 3,
+    baruRegKk: 1,
+    baruRplDiterima: 4,
+    baruRplAfirmasi: 0,
+    baruRplKk: 0,
+    aktifRegDiterima: 45,
+    aktifRegAfirmasi: 3,
+    aktifRegKk: 1,
+    aktifRplDiterima: 3,
+    aktifRplAfirmasi: 0,
+    aktifRplKk: 0,
+  },
+  {
+    startYearOffset: -1,
+    dayaTampung: 95,
+    pendaftar: 75,
+    pendaftarAfirmasi: 4,
+    pendaftarKk: 2,
+    baruRegDiterima: 55,
+    baruRegAfirmasi: 3,
+    baruRegKk: 1,
+    baruRplDiterima: 4,
+    baruRplAfirmasi: 0,
+    baruRplKk: 0,
+    aktifRegDiterima: 50,
+    aktifRegAfirmasi: 3,
+    aktifRegKk: 1,
+    aktifRplDiterima: 4,
+    aktifRplAfirmasi: 0,
+    aktifRplKk: 0,
+  },
+  {
+    startYearOffset: 0,
+    dayaTampung: 100,
+    pendaftar: 80,
+    pendaftarAfirmasi: 5,
+    pendaftarKk: 2,
+    baruRegDiterima: 60,
+    baruRegAfirmasi: 4,
+    baruRegKk: 1,
+    baruRplDiterima: 5,
+    baruRplAfirmasi: 0,
+    baruRplKk: 0,
+    aktifRegDiterima: 55,
+    aktifRegAfirmasi: 4,
+    aktifRegKk: 1,
+    aktifRplDiterima: 4,
+    aktifRplAfirmasi: 0,
+    aktifRplKk: 0,
+  },
+];
+
+/** 2.A.2 Keragaman Asal Mahasiswa — 2 rows, both verified, one with a Rincian. */
+const MHS_ASAL_SEED = [
+  { kategori: 'kota_sama' as const, rincian: null, jumlah: { '-2': 30, '-1': 35, '0': 40 } },
+  { kategori: 'kota_lain' as const, rincian: '[Nama Kota]', jumlah: { '-2': 20, '-1': 18, '0': 22 } },
 ];
 
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
@@ -443,6 +519,59 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
         frekuensiPerTahun: 2,
         status: 'draft',
       });
+    }
+
+    // 2.A.1 Data Mahasiswa — TS-2, TS-1, TS, all verified; TS-3 deliberately left with no row.
+    if (tsId) {
+      const tsStartYear = years.find((year) => year.id === tsId)?.startYear;
+      if (tsStartYear) {
+        for (const seed of MHS_DATA_SEED) {
+          const { startYearOffset, ...fields } = seed;
+          const academicYearId = yearByStartYear.get(tsStartYear + startYearOffset);
+          if (!academicYearId) continue;
+
+          const [existingMhsData] = await db.select({ id: mhsDataTable.id }).from(mhsDataTable).where(and(eq(mhsDataTable.prodiId, prodiId), eq(mhsDataTable.academicYearId, academicYearId)));
+          if (existingMhsData) continue;
+
+          await db.insert(mhsDataTable).values({
+            prodiId,
+            academicYearId,
+            ...fields,
+            status: 'verified',
+            submittedAt: new Date('2026-02-10T09:00:00Z'),
+            submittedBy: adminProdiId,
+            verifiedAt: new Date('2026-02-12T10:00:00Z'),
+            verifiedBy: kaprodiId,
+          });
+        }
+
+        // 2.A.2 Keragaman Asal Mahasiswa — 2 rows, both verified.
+        for (const seed of MHS_ASAL_SEED) {
+          const [existingMhsAsal] = await db.select({ id: mhsAsalTable.id }).from(mhsAsalTable).where(and(eq(mhsAsalTable.prodiId, prodiId), eq(mhsAsalTable.kategori, seed.kategori)));
+          if (existingMhsAsal) continue;
+
+          const [row] = await db
+            .insert(mhsAsalTable)
+            .values({
+              prodiId,
+              kategori: seed.kategori,
+              rincian: seed.rincian,
+              status: 'verified',
+              submittedAt: new Date('2026-02-10T09:00:00Z'),
+              submittedBy: adminProdiId,
+              verifiedAt: new Date('2026-02-12T10:00:00Z'),
+              verifiedBy: kaprodiId,
+            })
+            .returning({ id: mhsAsalTable.id });
+
+          const yearRows = Object.entries(seed.jumlah)
+            .map(([offset, jumlah]) => ({ academicYearId: yearByStartYear.get(tsStartYear + Number(offset)), jumlah }))
+            .filter((entry): entry is { academicYearId: string; jumlah: number } => !!entry.academicYearId);
+          if (yearRows.length > 0) {
+            await db.insert(mhsAsalTahunTable).values(yearRows.map((entry) => ({ mhsAsalId: row!.id, ...entry })));
+          }
+        }
+      }
     }
   }
 

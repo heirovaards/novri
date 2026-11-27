@@ -30,7 +30,7 @@ export async function updateProgramStudiUppsAction(input: unknown): Promise<Acti
     const period = await assertPeriodOpen(db, prodiId);
     await assertSingleSelfProgram({ periodId: period.id, isSelf: data.isSelf, excludeId: data.id });
 
-    const jumlahMahasiswaTs = data.isSelf ? await resolveJumlahMahasiswaTs() : data.jumlahMahasiswaTs;
+    const jumlahMahasiswaTs = data.isSelf ? await resolveJumlahMahasiswaTs(db, prodiId, period.ts.id) : data.jumlahMahasiswaTs;
 
     return saveEntry({
       user: actor,

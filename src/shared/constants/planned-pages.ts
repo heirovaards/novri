@@ -9,9 +9,6 @@
 export type PlannedPage = { title: string; group: string; phase: number; sprint: string };
 
 export const plannedPages: Record<string, PlannedPage> = {
-  '/kriteria-2/data-mahasiswa': { title: 'Tabel 2.A.1 Data Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
-  '/kriteria-2/asal-mahasiswa': { title: 'Tabel 2.A.2 Asal Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
-  '/kriteria-2/kondisi-mahasiswa': { title: 'Tabel 2.A.3 Kondisi Mahasiswa', group: '2. Relevansi Pendidikan', phase: 9, sprint: 'S3' },
   '/kriteria-2/isi-pembelajaran': { title: 'Tabel 2.B.1 Isi Pembelajaran', group: '2. Relevansi Pendidikan', phase: 10, sprint: 'S3' },
   '/kriteria-2/pemetaan-cpl-pl': { title: 'Tabel 2.B.2 Pemetaan CPL–PL', group: '2. Relevansi Pendidikan', phase: 10, sprint: 'S3' },
   '/kriteria-2/peta-pemenuhan-cpl': { title: 'Tabel 2.B.3 Peta Pemenuhan CPL', group: '2. Relevansi Pendidikan', phase: 10, sprint: 'S3' },
@@ -19,7 +16,6 @@ export const plannedPages: Record<string, PlannedPage> = {
   '/kriteria-2/kepuasan-pengguna': { title: 'Tabel 2.B.6 Kepuasan Pengguna', group: '2. Relevansi Pendidikan', phase: 11, sprint: 'S3' },
   '/kriteria-2/fleksibilitas-pembelajaran': { title: 'Tabel 2.C Fleksibilitas Pembelajaran', group: '2. Relevansi Pendidikan', phase: 11, sprint: 'S3' },
   '/kriteria-2/rekognisi-lulusan': { title: 'Tabel 2.D Rekognisi Lulusan', group: '2. Relevansi Pendidikan', phase: 11, sprint: 'S3' },
-  '/kriteria-2/pratinjau': { title: 'Pratinjau Kriteria 2', group: '2. Relevansi Pendidikan', phase: 11, sprint: 'S3' },
 
   '/kriteria-3/sarana-penelitian': { title: 'Tabel 3.A.1 Sarana Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
   '/kriteria-3/penelitian': { title: 'Tabel 3.A.2 Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
