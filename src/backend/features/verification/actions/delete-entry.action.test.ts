@@ -16,6 +16,8 @@ import { pimpinanUnitTable } from '../../../db/tables/pimpinan-unit.table';
 import { fileTable } from '../../../db/tables/file.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { auditLogTable } from '../../../db/tables/audit-log.table';
+import { publikasiTable } from '../../../db/tables/publikasi.table';
+import { tridharmaTable } from '../../../db/tables/tridharma.table';
 
 const { getSessionUser } = vi.hoisted(() => ({ getSessionUser: vi.fn() }));
 vi.mock('../../../auth/get-session-user', () => ({ getSessionUser }));
@@ -60,8 +62,10 @@ beforeEach(async () => {
   await db.delete(ewmpTable);
   await db.delete(pimpinanUnitTable);
   await db.delete(fileTable);
-  await db.delete(dosenTable);
+  // `clearEntryTables` must run before `dosenTable` is cleared: Phase 12's `publikasi`/`hki`/
+  // `tridharma` all carry a direct FK to Dosen, not only the generic `owner_dosen_id`.
   await clearEntryTables();
+  await db.delete(dosenTable);
 
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-del' }).returning({ id: lkpsPeriodTable.id });
   periodId = period!.id;
@@ -81,8 +85,8 @@ afterAll(async () => {
   await db.delete(ewmpTable);
   await db.delete(pimpinanUnitTable);
   await db.delete(fileTable);
-  await db.delete(dosenTable);
   await clearEntryTables();
+  await db.delete(dosenTable);
 });
 
 describe('deleteEntryAction', () => {
@@ -186,6 +190,16 @@ describe('deleteEntryAction', () => {
 
     await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 });
     expect(await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+  });
+
+  it('refuses to delete a Penelitian still linked by a live Publikasi (PRD §7.2 rule 4)', async () => {
+    const [penelitian] = await db.insert(tridharmaTable).values({ prodiId, kind: 'penelitian', judul: 'Penelitian Tertaut', ownerDosenId: ownDosenId, status: 'draft' }).returning({ id: tridharmaTable.id });
+    await db.insert(publikasiTable).values({ prodiId, dosenId: ownDosenId, judul: 'Publikasi Terkait', academicYearId: tsYearId, tridharmaId: penelitian!.id, status: 'draft' });
+
+    expect(await deleteEntryAction({ entityType: 'tridharma', id: penelitian!.id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'IN_USE', message: 'Entri ini masih ditautkan oleh 1 entri lain.' });
+
+    const [row] = await db.select().from(tridharmaTable).where(eq(tridharmaTable.id, penelitian!.id));
+    expect(row?.deletedAt).toBeNull();
   });
 
   it('refuses a locked period and a missing one', async () => {

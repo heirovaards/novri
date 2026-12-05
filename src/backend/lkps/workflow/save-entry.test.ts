@@ -224,6 +224,25 @@ describe('saveEntry — concurrency, ownership and status', () => {
     expect(created.status).toBe('draft');
   });
 
+  it('persists a re-pointed owner on update, not only on create', async () => {
+    const adminProdi = actor('adminprodi-se', ['admin_prodi']);
+    const created = await saveEntry({ user: adminProdi, entityType: 'ewmp', intent: 'draft', ownerDosenId: ownDosenId, values: { dosenId: ownDosenId, academicYearId: tsYearId, ...completeSks } });
+
+    const updated = await saveEntry({
+      user: adminProdi,
+      entityType: 'ewmp',
+      intent: 'draft',
+      id: created.id,
+      rowVersion: created.rowVersion,
+      ownerDosenId: otherDosenId,
+      values: { dosenId: otherDosenId, academicYearId: tsYearId, ...completeSks },
+    });
+
+    expect(updated.status).toBe('draft');
+    const [row] = await db.select().from(ewmpTable).where(eq(ewmpTable.id, created.id));
+    expect(row).toMatchObject({ dosenId: otherDosenId, ownerDosenId: otherDosenId });
+  });
+
   it('lands a Kaprodi submit on verified and marks it self-verified (D-12)', async () => {
     const kaprodi = actor('kaprodi-se', ['kaprodi']);
 

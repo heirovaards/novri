@@ -13,6 +13,11 @@ import { ruleV13KondisiVsCohort } from './rules/v13-kondisi-vs-cohort.rule';
 import { ruleV14LulusanConsistency } from './rules/v14-lulusan-consistency.rule';
 import { ruleV15KepuasanSums100 } from './rules/v15-kepuasan-sums-100.rule';
 import { ruleV16FleksibilitasVsAktif } from './rules/v16-fleksibilitas-vs-aktif.rule';
+import { ruleV17aTridharmaStructure } from './rules/v17a-tridharma-structure.rule';
+import { ruleV17bKetuaIsDtpr } from './rules/v17b-ketua-is-dtpr.rule';
+import { ruleV18SingleYearInRange } from './rules/v18-single-year-in-range.rule';
+import { ruleV19DuplicateTitle } from './rules/v19-duplicate-title.rule';
+import { ruleV20PengembanganNoRepeat } from './rules/v20-pengembangan-no-repeat.rule';
 import { ruleV22UniqueWithinTable } from './rules/v22-unique-within-table.rule';
 import { ruleV23KurikulumCoverage } from './rules/v23-kurikulum-coverage.rule';
 import { ruleV24UppsProgramDates } from './rules/v24-upps-program-dates.rule';
@@ -42,6 +47,11 @@ export const ruleRegistry: Rule[] = [
   ruleV14LulusanConsistency,
   ruleV15KepuasanSums100,
   ruleV16FleksibilitasVsAktif,
+  ruleV17aTridharmaStructure,
+  ruleV17bKetuaIsDtpr,
+  ruleV18SingleYearInRange,
+  ruleV19DuplicateTitle,
+  ruleV20PengembanganNoRepeat,
   ruleV22UniqueWithinTable,
   ruleV23KurikulumCoverage,
   ruleV24UppsProgramDates,

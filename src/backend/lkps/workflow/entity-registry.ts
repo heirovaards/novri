@@ -6,6 +6,7 @@ import { periodAttachmentKindLabels } from '@shared/constants/period-attachment-
 import type { db } from '../../db/client';
 import { getTableDefinition } from '../registry/get-table-definition';
 import { computeKurikulumCoverage } from '../../features/kriteria-2/lib/compute-kurikulum-coverage';
+import { assertNoLinkedOutputs } from '../../features/tridharma/lib/assert-no-linked-outputs';
 import { danaTable } from '../../db/tables/dana.table';
 import { danaTahunTable } from '../../db/tables/dana-tahun.table';
 import { diseminasiTable } from '../../db/tables/diseminasi.table';
@@ -616,6 +617,9 @@ export const entityRegistry: EntityConfig[] = [
       { table: tridharmaDosenTable, fk: 'tridharma_id' },
       { table: tridharmaMahasiswaTable, fk: 'tridharma_id' },
     ],
+    // PRD §7.2 rule 4's first real implementation (Phase 12) — see `assert-no-linked-outputs.ts`'s
+    // own doc comment for why `diseminasi` is counted even though it has no screen until Phase 13.
+    blocksDeleteWhenLinked: (tx, row) => assertNoLinkedOutputs(tx, (asRow(row).id as string)),
     summary: (row, ctx) => `${text(asRow(row).judul)} · Ketua: ${ctx.dosenNama ?? '—'}`,
     routeFor: (row) => (asRow(row).kind === 'penelitian' ? routeOfFirstTable(['3.A.2']) : routeOfFirstTable(['4.A.2'])),
   },

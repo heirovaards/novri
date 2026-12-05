@@ -73,7 +73,14 @@ export async function saveEntry(input: SaveEntryInput): Promise<SaveEntryResult>
 
     // 2. Authorise. `assertEntryAccess` folds the capability check and the ownership check
     // together; on a create the owner being claimed is what gets checked.
-    const ownerDosenId = input.ownerDosenId ?? (existing?.ownerDosenId as string | null | undefined) ?? null;
+    //
+    // `input.ownerDosenId` has to be checked against `undefined` specifically, not with `??`:
+    // for a `dosen_or_prodi` entity, a Kaprodi/Admin Prodi clearing "Penanggung Jawab" back to a
+    // Prodi-owned row sends `ownerDosenId: null` on purpose, and `null ?? existing.ownerDosenId`
+    // would silently keep the old owner instead of clearing it — `??` cannot tell "cleared" apart
+    // from "not sent". Found by this phase's own `kerjasama` update tests, the first entity to
+    // ever need the owner column cleared back to `null` on an existing row.
+    const ownerDosenId = input.ownerDosenId !== undefined ? input.ownerDosenId : ((existing?.ownerDosenId as string | null | undefined) ?? null);
     assertEntryAccess(input.user, config, ownerDosenId);
 
     const currentStatus = (existing?.status as EntryStatus | undefined) ?? null;
@@ -92,7 +99,7 @@ export async function saveEntry(input: SaveEntryInput): Promise<SaveEntryResult>
 
     // 3. Insert or update. An update without the version it was read at cannot be safe, and a
     // stale one loses to whoever wrote first (PRD §7.2 rule 5).
-    const entryId = existing ? await updateRow(tx, config.table, idColumn, input, existing, patch) : await insertRow(tx, config.table, input, prodiId, ownerDosenId, patch);
+    const entryId = existing ? await updateRow(tx, config.table, idColumn, input, existing, ownerDosenId, patch) : await insertRow(tx, config.table, input, prodiId, ownerDosenId, patch);
 
     // 4. Children, then 5. evidence — both need the parent to exist.
     if (input.children) await input.children(tx, entryId);
@@ -167,7 +174,14 @@ async function insertRow(tx: Tx, table: PgTable, input: SaveEntryInput, prodiId:
   return id;
 }
 
-async function updateRow(tx: Tx, table: PgTable, idColumn: PgColumn, input: SaveEntryInput, existing: Record<string, unknown>, patch: Record<string, unknown>): Promise<string> {
+/**
+ * `ownerDosenId` has to be written here too, not only on `insertRow`: without it, re-pointing an
+ * existing row's owner (e.g. an Admin Prodi changing "Nama DTPR"/Ketua on edit) updated the
+ * domain field in `values` but silently left the workflow ownership column on its old value,
+ * even though `assertEntryAccess` above already validated against the *intended* new owner.
+ * Found by Phase 12's own update tests on two different entities.
+ */
+async function updateRow(tx: Tx, table: PgTable, idColumn: PgColumn, input: SaveEntryInput, existing: Record<string, unknown>, ownerDosenId: string | null, patch: Record<string, unknown>): Promise<string> {
   if (input.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Versi entri wajib disertakan saat mengubah.');
   if (Number(existing.rowVersion) !== input.rowVersion) {
     throw new DomainError('CONFLICT', 'Data telah diubah oleh pengguna lain. Muat ulang untuk melihat versi terbaru.');
@@ -176,7 +190,7 @@ async function updateRow(tx: Tx, table: PgTable, idColumn: PgColumn, input: Save
   const id = existing.id as string;
   await tx
     .update(table)
-    .set({ ...input.values, ...patch, updatedBy: input.user.id, updatedAt: new Date(), rowVersion: input.rowVersion + 1 })
+    .set({ ...input.values, ownerDosenId, ...patch, updatedBy: input.user.id, updatedAt: new Date(), rowVersion: input.rowVersion + 1 })
     .where(eq(idColumn, id));
 
   return id;

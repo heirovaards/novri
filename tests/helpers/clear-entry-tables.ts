@@ -1,8 +1,37 @@
+import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { entityRegistry } from '../../src/backend/lkps/workflow/entity-registry';
 import { periodAttachmentTable } from '../../src/backend/db/tables/period-attachment.table';
 import { periodTableFlagTable } from '../../src/backend/db/tables/period-table-flag.table';
 import { lkpsPeriodTable } from '../../src/backend/db/tables/lkps-period.table';
 import { getTestDb } from './get-test-db';
+
+/**
+ * Entity tables in an order safe to delete in: a table a column of another entity table points
+ * to (e.g. `publikasi.tridharmaId` → `tridharma.id`, Phase 12) is deleted first. `entityRegistry`
+ * itself is written in no particular dependency order — it reads as instrument order — so this
+ * cannot just delete in array order the way it could before any entity referenced another.
+ */
+function orderForDeletion(tables: PgTable[]): PgTable[] {
+  const dependents = new Map<PgTable, Set<PgTable>>(tables.map((table) => [table, new Set()]));
+
+  for (const table of tables) {
+    for (const fk of getTableConfig(table).foreignKeys) {
+      const referenced = tables.find((candidate) => candidate === fk.reference().foreignTable);
+      if (referenced && referenced !== table) dependents.get(referenced)!.add(table);
+    }
+  }
+
+  const ordered: PgTable[] = [];
+  const seen = new Set<PgTable>();
+  function visit(table: PgTable): void {
+    if (seen.has(table)) return;
+    seen.add(table);
+    for (const dependent of dependents.get(table) ?? []) visit(dependent);
+    ordered.push(table);
+  }
+  for (const table of tables) visit(table);
+  return ordered;
+}
 
 /**
  * Empties every period-scoped table and then `lkps_period`, in FK-safe order.
@@ -25,8 +54,8 @@ export async function clearEntryTables(): Promise<void> {
     }
   }
 
-  for (const config of entityRegistry) {
-    await db.delete(config.table);
+  for (const table of orderForDeletion(entityRegistry.map((config) => config.table))) {
+    await db.delete(table);
   }
 
   await db.delete(periodTableFlagTable);
