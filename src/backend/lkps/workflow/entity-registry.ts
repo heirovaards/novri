@@ -340,7 +340,11 @@ export const entityRegistry: EntityConfig[] = [
       { key: 'nonCertified', label: 'Non Certified' },
       { key: 'frekuensiPerTahun', label: 'Frekuensi audit/monev per tahun' },
     ],
-    requiredOnSubmit: ['level', 'nama', 'jumlahAuditor', 'certified', 'nonCertified', 'frekuensiPerTahun'],
+    // `level` dropped (Phase 11): it's the ref-or-custom union field ("Unit SPMI" select or
+    // "Lainnya" + text), already guaranteed by the schema's own superRefine, same bug and fix as
+    // `fleksibilitas`/`rekognisi` just below — user confirmed fixing this already-shipped
+    // Phase 08 entry too, since nothing has exercised the Lainnya path through submit yet.
+    requiredOnSubmit: ['nama', 'jumlahAuditor', 'certified', 'nonCertified', 'frekuensiPerTahun'],
     tableCodes: () => ['1.B'],
     summary: (row) => `${text(asRow(row).level)} · ${text(asRow(row).nama)}`,
     routeFor: () => routeOfFirstTable(['1.B']),
@@ -521,7 +525,13 @@ export const entityRegistry: EntityConfig[] = [
       { key: 'bentukId', label: 'Bentuk Pembelajaran' },
       { key: 'labelCustom', label: 'Bentuk Pembelajaran (Lainnya)' },
     ],
-    requiredOnSubmit: ['bentukId'],
+    // Empty, like `dana`'s `requiredOnSubmit: ['kind']` leaving `kategoriId`/`labelCustom` out:
+    // the schema's own superRefine already requires exactly one of `bentukId`/`labelCustom`
+    // before `saveEntry` is ever called, so a bare `['bentukId']` here (Phase 06's original
+    // value) blocked every "Lainnya" row from ever reaching "Ajukan" — found by Phase 11's
+    // fleksibilitas thinker (V-01 would fire "Bentuk Pembelajaran wajib diisi." even though the
+    // row legitimately has `labelCustom` set instead).
+    requiredOnSubmit: [],
     tableCodes: () => ['2.C'],
     summarySources: { ref: { column: 'bentukId', source: 'ref_option' } },
     childTables: [{ table: fleksibilitasTahunTable, fk: 'fleksibilitas_id' }],
@@ -540,7 +550,11 @@ export const entityRegistry: EntityConfig[] = [
       { key: 'sumberCustom', label: 'Sumber Rekognisi (Lainnya)' },
       { key: 'jenisPengakuan', label: 'Jenis Pengakuan Lulusan (Rekognisi)' },
     ],
-    requiredOnSubmit: ['sumberId', 'jenisPengakuan'],
+    // `sumberId` dropped, same fix and reasoning as `fleksibilitas.requiredOnSubmit` just below:
+    // it's the ref-or-custom union field, already guaranteed by the schema's own superRefine, so
+    // leaving it here would block every "Lainnya"-path row the same way. Found by Phase 11's
+    // rekognisi thinker.
+    requiredOnSubmit: ['jenisPengakuan'],
     tableCodes: () => ['2.D'],
     summarySources: { ref: { column: 'sumberId', source: 'ref_option' } },
     childTables: [{ table: rekognisiTahunTable, fk: 'rekognisi_id' }],

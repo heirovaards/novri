@@ -29,6 +29,11 @@ import { mkPlTable } from '../tables/mk-pl.table';
 import { cplPlTable } from '../tables/cpl-pl.table';
 import { cpmkMkTable } from '../tables/cpmk-mk.table';
 import { kurikulumPemetaanTable } from '../tables/kurikulum-pemetaan.table';
+import { lulusanTable } from '../tables/lulusan.table';
+import { fleksibilitasTable } from '../tables/fleksibilitas.table';
+import { fleksibilitasTahunTable } from '../tables/fleksibilitas-tahun.table';
+import { rekognisiTable } from '../tables/rekognisi.table';
+import { rekognisiTahunTable } from '../tables/rekognisi-tahun.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -228,6 +233,30 @@ const MHS_ASAL_SEED = [
   { kategori: 'kota_sama' as const, rincian: null, jumlah: { '-2': 30, '-1': 35, '0': 40 } },
   { kategori: 'kota_lain' as const, rincian: '[Nama Kota]', jumlah: { '-2': 20, '-1': 18, '0': 22 } },
 ];
+
+/**
+ * Data Lulusan (2.B.4/2.B.5, phase 11) — TS-2 and TS-1 verified, TS deliberately left with no row
+ * (same "one genuine gap" pattern as 2.A.1's TS-3, so an E2E spec can fill it). Every row satisfies
+ * V-14's three containment checks: `jumlahTerlacak <= jumlahLulusan`;
+ * `infokom + nonInfokom <= jumlahTerlacak`; `multinasional + nasional + wirausaha <= jumlahTerlacak`.
+ */
+const LULUSAN_SEED = [
+  { startYearOffset: -2, jumlahLulusan: 40, jumlahTerlacak: 35, rataTungguBulan: '4.50', infokom: 20, nonInfokom: 10, multinasional: 5, nasional: 25, wirausaha: 5 },
+  { startYearOffset: -1, jumlahLulusan: 45, jumlahTerlacak: 38, rataTungguBulan: '4.00', infokom: 22, nonInfokom: 12, multinasional: 6, nasional: 27, wirausaha: 5 },
+];
+
+/**
+ * 2.C Fleksibilitas Dalam Proses Pembelajaran — 2 entries, one reference pick and one "Lainnya",
+ * both verified. Year amounts stay well under Total Mahasiswa Aktif for every year
+ * (52 / 58 / 64, from `MHS_DATA_SEED`'s aktif fields) so V-16 passes.
+ */
+const FLEKSIBILITAS_SEED = [
+  { bentukLabel: 'Micro-credensial' as string | null, labelCustom: null as string | null, jumlah: { '-2': 10, '-1': 12, '0': 15 } },
+  { bentukLabel: null as string | null, labelCustom: 'Pembelajaran Terbalik (Flipped Classroom)' as string | null, jumlah: { '-2': 5, '-1': 6, '0': 8 } },
+];
+
+/** 2.D Rekognisi dan Apresiasi Kompetensi Lulusan — 1 entry, verified, a reference pick. */
+const REKOGNISI_SEED = [{ sumberLabel: 'Masyarakat', jenisPengakuan: 'Penghargaan Karya Inovatif Mahasiswa', jumlah: { '-2': 2, '-1': 3, '0': 4 } }];
 
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
@@ -611,6 +640,96 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
             .filter((entry): entry is { academicYearId: string; jumlah: number } => !!entry.academicYearId);
           if (yearRows.length > 0) {
             await db.insert(mhsAsalTahunTable).values(yearRows.map((entry) => ({ mhsAsalId: row!.id, ...entry })));
+          }
+        }
+
+        // Data Lulusan (2.B.4/2.B.5) — TS-2 and TS-1 verified, TS left with no row.
+        for (const seed of LULUSAN_SEED) {
+          const { startYearOffset, ...fields } = seed;
+          const academicYearId = yearByStartYear.get(tsStartYear + startYearOffset);
+          if (!academicYearId) continue;
+
+          const [existingLulusan] = await db.select({ id: lulusanTable.id }).from(lulusanTable).where(and(eq(lulusanTable.prodiId, prodiId), eq(lulusanTable.academicYearId, academicYearId)));
+          if (existingLulusan) continue;
+
+          await db.insert(lulusanTable).values({
+            prodiId,
+            academicYearId,
+            ...fields,
+            status: 'verified',
+            submittedAt: new Date('2026-02-10T09:00:00Z'),
+            submittedBy: adminProdiId,
+            verifiedAt: new Date('2026-02-12T10:00:00Z'),
+            verifiedBy: kaprodiId,
+          });
+        }
+
+        // 2.C Fleksibilitas Dalam Proses Pembelajaran — 2 entries, both verified.
+        const bentukPembelajaranOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'bentuk_pembelajaran'));
+        const bentukByLabel = new Map(bentukPembelajaranOptions.map((option) => [option.label, option.id]));
+
+        for (const seed of FLEKSIBILITAS_SEED) {
+          const bentukId = seed.bentukLabel ? bentukByLabel.get(seed.bentukLabel) : undefined;
+          const [existingFleksibilitas] = seed.labelCustom
+            ? await db.select({ id: fleksibilitasTable.id }).from(fleksibilitasTable).where(and(eq(fleksibilitasTable.prodiId, prodiId), eq(fleksibilitasTable.labelCustom, seed.labelCustom)))
+            : await db.select({ id: fleksibilitasTable.id }).from(fleksibilitasTable).where(and(eq(fleksibilitasTable.prodiId, prodiId), eq(fleksibilitasTable.bentukId, bentukId ?? '')));
+          if (existingFleksibilitas || (seed.bentukLabel && !bentukId)) continue;
+
+          const [row] = await db
+            .insert(fleksibilitasTable)
+            .values({
+              prodiId,
+              bentukId,
+              labelCustom: seed.labelCustom,
+              status: 'verified',
+              submittedAt: new Date('2026-02-10T09:00:00Z'),
+              submittedBy: adminProdiId,
+              verifiedAt: new Date('2026-02-12T10:00:00Z'),
+              verifiedBy: kaprodiId,
+            })
+            .returning({ id: fleksibilitasTable.id });
+
+          const yearRows = Object.entries(seed.jumlah)
+            .map(([offset, jumlah]) => ({ academicYearId: yearByStartYear.get(tsStartYear + Number(offset)), jumlah }))
+            .filter((entry): entry is { academicYearId: string; jumlah: number } => !!entry.academicYearId);
+          if (yearRows.length > 0) {
+            await db.insert(fleksibilitasTahunTable).values(yearRows.map((entry) => ({ fleksibilitasId: row!.id, ...entry })));
+          }
+        }
+
+        // 2.D Rekognisi dan Apresiasi Kompetensi Lulusan — 1 entry, verified.
+        const sumberRekognisiOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'sumber_rekognisi'));
+        const sumberByLabel = new Map(sumberRekognisiOptions.map((option) => [option.label, option.id]));
+
+        for (const seed of REKOGNISI_SEED) {
+          const sumberId = sumberByLabel.get(seed.sumberLabel);
+          if (!sumberId) continue;
+
+          const [existingRekognisi] = await db
+            .select({ id: rekognisiTable.id })
+            .from(rekognisiTable)
+            .where(and(eq(rekognisiTable.prodiId, prodiId), eq(rekognisiTable.sumberId, sumberId), eq(rekognisiTable.jenisPengakuan, seed.jenisPengakuan)));
+          if (existingRekognisi) continue;
+
+          const [row] = await db
+            .insert(rekognisiTable)
+            .values({
+              prodiId,
+              sumberId,
+              jenisPengakuan: seed.jenisPengakuan,
+              status: 'verified',
+              submittedAt: new Date('2026-02-10T09:00:00Z'),
+              submittedBy: adminProdiId,
+              verifiedAt: new Date('2026-02-12T10:00:00Z'),
+              verifiedBy: kaprodiId,
+            })
+            .returning({ id: rekognisiTable.id });
+
+          const yearRows = Object.entries(seed.jumlah)
+            .map(([offset, jumlah]) => ({ academicYearId: yearByStartYear.get(tsStartYear + Number(offset)), jumlah }))
+            .filter((entry): entry is { academicYearId: string; jumlah: number } => !!entry.academicYearId);
+          if (yearRows.length > 0) {
+            await db.insert(rekognisiTahunTable).values(yearRows.map((entry) => ({ rekognisiId: row!.id, ...entry })));
           }
         }
       }

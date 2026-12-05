@@ -50,10 +50,11 @@ Tracer-study surveys or per-alumni records (aggregates only).
 - E2E (`kriteria-2-lulusan.spec.ts`): Admin Prodi enters Data Lulusan TS, submits; Kaprodi verifies; both previews show the TS row and the footers.
 
 ## Acceptance checklist
-- [ ] Official tables match PRD §8.17–§8.20, including all footer labels.
-- [ ] All 11 Criterion 2 tables render in `/kriteria-2/pratinjau`.
-- [ ] A-03 and A-09 are isolated as stated in TRD §23.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] Official tables match PRD §8.17–§8.20, including all footer labels.
+- [x] All 11 Criterion 2 tables render in `/kriteria-2/pratinjau`.
+- [x] A-03 and A-09 are isolated as stated in TRD §23 (`lulusan`/`data-lulusan.schema.ts`/
+      `DataLulusanForm` for A-03; `helpers/weighted-average.ts` for A-09).
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

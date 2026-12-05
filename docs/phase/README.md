@@ -31,7 +31,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 08 | [Kriteria 1 — Budaya Mutu](./phase-08-kriteria-1-budaya-mutu.md) | S2 | 07 | done |
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | done |
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | done |
-| 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | todo |
+| 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | done |
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | todo |
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | todo |
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | todo |
@@ -656,3 +656,83 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
   both. Built against the real sections.
 - Open questions for the user: none new. `auth.spec.ts`'s deactivation flake (noted above, and in
   Phases 08/09's own logs) is still open and still out of this phase's scope to fix.
+
+### Phase 11 — Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D) — 2026-12-05
+- Built: Data Lulusan (feeding Tabel 2.B.4 Rata-rata Masa Tunggu Lulusan and 2.B.5 Kesesuaian
+  Bidang Kerja Lulusan, one shared status per A-03), Tabel 2.B.6 Kepuasan Pengguna Lulusan,
+  Tabel 2.C Fleksibilitas Dalam Proses Pembelajaran and Tabel 2.D Rekognisi dan Apresiasi
+  Kompetensi Lulusan — Criterion 2's last four tables, closing out all 11. **Shared spine:**
+  `weightedAverage` (new compiler helper, A-09's isolation point, the fourth sibling of
+  `sumCells`/`averageCells`/`percentOf`); `loadVerifiedLulusan` (cross-table reader, mirrors
+  `loadVerifiedMhsData`); `kemampuanLulusanOptions` (the seven fixed Kepuasan rows, one shared
+  constant); V-14 (same-entity, three independent containment checks on Data Lulusan), V-15
+  (reads `kepuasan_item` children directly, one violation per failing row), V-16 (reads
+  `fleksibilitas_tahun` children, cross-checked against `loadVerifiedMhsData`'s `totalAktif`, may
+  report every failing year since it is `error` not `warning`) — all three registered in
+  `ruleRegistry`. V-22 needed no new code for 2.C (already generic from Phase 06), only a
+  confirming test. **Four verticals**, each a self-contained schema → action(s) → query →
+  component → screen → compiler → route, built in parallel by a 4-thinker workgroup: Data Lulusan
+  (type Y, two-section form, two compilers); 2.B.6 (type S, the one bespoke UI piece — a seven-row
+  percentage grid with a live per-row sum, DESIGN §7.5's own shape); 2.C and 2.D (type E, built
+  directly on `SumberDanaForm`'s ref-or-custom + `YearAmountGrid` template). **Five compilers**
+  registered in `compiler-registry.ts`; **four routes** (`/kriteria-2/data-lulusan`,
+  `/kepuasan-pengguna`, `/fleksibilitas-pembelajaran`, `/rekognisi-lulusan`), their
+  `plannedPages` entries dropped, `KRITERIA_2_TABLES`/equivalent extended on all eleven
+  kriteria-2 screens. **Seed:** Data Lulusan TS-2/TS-1 (verified, TS left empty), 2 Fleksibilitas
+  entries (one ref pick, one "Lainnya"), 1 Rekognisi entry — all inside the existing seed
+  function, no file list beyond `seed-demo-data.ts` itself.
+  `tests/e2e/kriteria-2-lulusan.spec.ts` scripts Admin Prodi filling Data Lulusan's TS row and
+  submitting, Kaprodi verifying, and both 2.B.4/2.B.5 previews showing the TS row and the
+  "Jumlah" footer.
+- `pnpm db:reset && pnpm verify && pnpm test:e2e -- kriteria-2-lulusan` all pass: 189 test
+  files / 1264 tests, lint 0 errors (6 pre-existing warnings), tsc clean, conventions all four;
+  the new E2E spec passes standalone and inside a full `pnpm test:e2e` run. That full run
+  surfaces two unrelated failures — `auth.spec.ts`'s deactivation flake (the same pre-existing
+  issue Phases 08–10 already logged) and, new this phase, `kriteria-1.spec.ts`'s EWMP spec
+  failing only under the full suite's 16-worker parallelism (confirmed clean with `--workers=1`
+  against the same freshly-reset database) — both recorded in
+  `codebase_patterns/test_suite_constraints.md` as pre-existing E2E fragility, neither caused by
+  this phase's changes, neither fixed (out of scope; Phase 18 is the natural place).
+- How the work was done: a **workgroup**, continuing Phases 09/10's pattern at the user's
+  approval. The shared spine (item 1) was built solo first, then item 2's four verticals became
+  four thinkers (`data-lulusan`/`kepuasan-pengguna`/`fleksibilitas`/`rekognisi`), each owning a
+  fully independent file set, posting a plan and waiting for the leader's go. Three of the four
+  thinkers independently found and reported the same pre-existing `entity-registry.ts` bug (see
+  below) before writing any code. Items 3–6 (registry wiring, the seed, the E2E spec, the gate)
+  stayed solo.
+- Decisions and fixes not obvious from the files:
+  - **A real pre-existing bug, found three times independently and fixed in three entities,
+    one of them already shipped**: `fleksibilitas`/`rekognisi`/`spmi_unit`'s `requiredOnSubmit`
+    each unconditionally required their ref-or-custom union field (`bentukId`/`sumberId`/
+    `level`), unlike `dana`'s own entry, which deliberately excludes `kategoriId` for exactly this
+    reason — the schema's own superRefine already guarantees exactly one of the ref/custom pair
+    is set before `saveEntry` is ever called. As shipped, submitting any of these three tables'
+    rows via "Lainnya" alone would always fail V-01, even though the row was otherwise valid. Two
+    of the three (`fleksibilitas`, `rekognisi`) are this phase's own entities; the third
+    (`spmi_unit`, Tabel 1.B) was already shipped in Phase 08 — the user explicitly approved fixing
+    it here too, as the same one-line, same-class dead-path fix (nothing shipped had ever
+    exercised the Lainnya path through a real submit).
+  - **2.B.6's `kepuasan_item` rows are a full replace, not a diff**: `saveKepuasanPenggunaAction`
+    deletes the survey's existing seven items and re-inserts all seven from
+    `kemampuanLulusanOptions` inside `saveEntry`'s `children` callback — simpler than an upsert
+    for a fixed, always-complete-together set, and `kemampuan` is written from the constant by
+    index, never trusted from client input.
+  - **Compiler status gating follows Phase 10's settled ruling, carried over rather than
+    re-litigated**: row/column structure always renders from master/fixed data; only the
+    entry-sourced content blanks to "—" when no qualifying submitted/verified record exists —
+    applied here to 2.B.6's seven fixed rows and to 2.C's derived "Jumlah Mahasiswa Aktif" row,
+    the same way it already applies to a type-Y table's missing year.
+  - **A real bug in this phase's own E2E spec, found and fixed before the gate could pass**:
+    `getByRole('row').filter({ hasText: /^TS\s/ })` never matched, because adjacent `<td>`s have
+    no text node between them — `hasText` matches raw `textContent`, which has no space at the
+    cell boundary, unlike the accessible name Playwright's own ARIA snapshot tool prints (which
+    inserts one for readability). Fixed by matching on `getByRole('row', { name: ... })` instead,
+    which resolves accessible names rather than raw text.
+  - **`run-seed.test.ts`/`clear-entry-tables.ts` needed zero changes** for this phase's four new
+    seeded entities — `clearEntryTables()` already derives its table list generically from
+    `entityRegistry`, confirmed before assuming otherwise (unlike Phase 10's `mk_pl`/`cpl_pl`/
+    `cpmk_mk`, which are master-data links outside that generic mechanism and do need a manual
+    list).
+- Deviations: none from the phase file itself.
+- Open questions for the user: none new. The two E2E flakes above (one pre-existing since Phase
+  08, one newly found but environmental) remain open and out of this phase's scope to fix.

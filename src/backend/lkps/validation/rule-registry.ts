@@ -10,6 +10,9 @@ import { ruleV10MahasiswaBaruVsPendaftar } from './rules/v10-mahasiswa-baru-vs-p
 import { ruleV11RegulerVsDayaTampung } from './rules/v11-reguler-vs-daya-tampung.rule';
 import { ruleV12AsalVsMahasiswaBaru } from './rules/v12-asal-vs-mahasiswa-baru.rule';
 import { ruleV13KondisiVsCohort } from './rules/v13-kondisi-vs-cohort.rule';
+import { ruleV14LulusanConsistency } from './rules/v14-lulusan-consistency.rule';
+import { ruleV15KepuasanSums100 } from './rules/v15-kepuasan-sums-100.rule';
+import { ruleV16FleksibilitasVsAktif } from './rules/v16-fleksibilitas-vs-aktif.rule';
 import { ruleV22UniqueWithinTable } from './rules/v22-unique-within-table.rule';
 import { ruleV23KurikulumCoverage } from './rules/v23-kurikulum-coverage.rule';
 import { ruleV24UppsProgramDates } from './rules/v24-upps-program-dates.rule';
@@ -36,6 +39,9 @@ export const ruleRegistry: Rule[] = [
   ruleV11RegulerVsDayaTampung,
   ruleV12AsalVsMahasiswaBaru,
   ruleV13KondisiVsCohort,
+  ruleV14LulusanConsistency,
+  ruleV15KepuasanSums100,
+  ruleV16FleksibilitasVsAktif,
   ruleV22UniqueWithinTable,
   ruleV23KurikulumCoverage,
   ruleV24UppsProgramDates,

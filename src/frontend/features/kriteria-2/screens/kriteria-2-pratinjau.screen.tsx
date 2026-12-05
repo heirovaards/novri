@@ -20,6 +20,10 @@ const KRITERIA_2_TABLES: CriterionTab[] = [
   { code: '2.B.1', href: '/kriteria-2/isi-pembelajaran' },
   { code: '2.B.2', href: '/kriteria-2/pemetaan-cpl-pl' },
   { code: '2.B.3', href: '/kriteria-2/peta-pemenuhan-cpl' },
+  { code: '2.B.4–2.B.5', href: '/kriteria-2/data-lulusan' },
+  { code: '2.B.6', href: '/kriteria-2/kepuasan-pengguna' },
+  { code: '2.C', href: '/kriteria-2/fleksibilitas-pembelajaran' },
+  { code: '2.D', href: '/kriteria-2/rekognisi-lulusan' },
   { code: 'Pratinjau', href: '/kriteria-2/pratinjau' },
 ];
 

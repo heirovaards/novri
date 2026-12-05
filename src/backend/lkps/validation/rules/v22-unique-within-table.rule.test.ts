@@ -7,8 +7,10 @@ import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
 import { academicYearTable } from '../../../db/tables/academic-year.table';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { ewmpTable } from '../../../db/tables/ewmp.table';
+import { fleksibilitasTable } from '../../../db/tables/fleksibilitas.table';
 import { prasaranaTable } from '../../../db/tables/prasarana.table';
 import { prodiTable } from '../../../db/tables/prodi.table';
+import { refOptionTable } from '../../../db/tables/ref-option.table';
 import type { RuleCtx } from '../rule.type';
 import { ruleV22UniqueWithinTable } from './v22-unique-within-table.rule';
 
@@ -90,6 +92,20 @@ describe('ruleV22UniqueWithinTable', () => {
     const violation = await ruleV22UniqueWithinTable.check(ctxFor('prasarana', { nama: 'laboratorium jaringan' }));
 
     expect(violation).toMatchObject({ ruleId: 'V-22', message: 'laboratorium jaringan sudah ada di tabel ini.' });
+  });
+
+  it('reports a second Fleksibilitas row with the same Bentuk Pembelajaran (Phase 11)', async () => {
+    const [bentuk] = await db.insert(refOptionTable).values({ type: 'bentuk_pembelajaran', label: 'Daring', sort: 1 }).returning({ id: refOptionTable.id });
+    const bentukId = bentuk!.id;
+    await db.insert(fleksibilitasTable).values({ prodiId, bentukId });
+    const [second] = await db.insert(fleksibilitasTable).values({ prodiId, labelCustom: 'placeholder' }).returning({ id: fleksibilitasTable.id });
+
+    const violation = await ruleV22UniqueWithinTable.check(ctxFor('fleksibilitas', { id: second!.id, bentukId }));
+
+    expect(violation).toMatchObject({ ruleId: 'V-22', severity: 'error', message: 'Bentuk pembelajaran ini sudah ada di tabel ini.' });
+
+    await db.delete(fleksibilitasTable);
+    await db.delete(refOptionTable);
   });
 
   it('does not apply to an entity outside TRD §14.3', () => {

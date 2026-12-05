@@ -12,6 +12,11 @@ import { compileTable2a3KondisiMahasiswa } from './table-2a3-kondisi-mahasiswa.c
 import { compileTable2b1IsiPembelajaran } from './table-2b1-isi-pembelajaran.compiler';
 import { compileTable2b2PemetaanCplPl } from './table-2b2-pemetaan-cpl-pl.compiler';
 import { compileTable2b3PetaPemenuhanCpl } from './table-2b3-peta-pemenuhan-cpl.compiler';
+import { compileTable2b4MasaTungguLulusan } from './table-2b4-masa-tunggu-lulusan.compiler';
+import { compileTable2b5BidangKerjaLulusan } from './table-2b5-bidang-kerja-lulusan.compiler';
+import { compileTable2b6KepuasanPengguna } from './table-2b6-kepuasan-pengguna.compiler';
+import { compileTable2cFleksibilitasPembelajaran } from './table-2c-fleksibilitas-pembelajaran.compiler';
+import { compileTable2dRekognisiLulusan } from './table-2d-rekognisi-lulusan.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -47,4 +52,9 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:2.B.1': compileTable2b1IsiPembelajaran,
   '2.1:2.B.2': compileTable2b2PemetaanCplPl,
   '2.1:2.B.3': compileTable2b3PetaPemenuhanCpl,
+  '2.1:2.B.4': compileTable2b4MasaTungguLulusan,
+  '2.1:2.B.5': compileTable2b5BidangKerjaLulusan,
+  '2.1:2.B.6': compileTable2b6KepuasanPengguna,
+  '2.1:2.C': compileTable2cFleksibilitasPembelajaran,
+  '2.1:2.D': compileTable2dRekognisiLulusan,
 };
