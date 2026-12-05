@@ -32,7 +32,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 09 | [Kriteria 2 — Mahasiswa (2.A)](./phase-09-kriteria-2-mahasiswa.md) | S3 | 07 | done |
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | done |
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | done |
-| 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | todo |
+| 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | done |
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | todo |
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | todo |
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | todo |
@@ -736,3 +736,98 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
 - Deviations: none from the phase file itself.
 - Open questions for the user: none new. The two E2E flakes above (one pre-existing since Phase
   08, one newly found but environmental) remain open and out of this phase's scope to fix.
+
+### Phase 12 — Kriteria 3: Relevansi Penelitian — 2026-12-06
+- Built: the `prasarana` feature (full vertical, plus 3.A.1's own screen/compiler/route) and the
+  `tridharma` shared lib (`save-tridharma-children`, `save-kerjasama-dana`,
+  `assert-no-linked-outputs`, `search-penelitian-options`, `search-pkm-options` (written now,
+  used by Phase 13), `list-linked-outputs`, `TridharmaFormFields`, `LinkedOutputsPanel`,
+  `jenis-publikasi-options.ts`); `entity-registry.ts`'s `tridharma.blocksDeleteWhenLinked` — PRD
+  §7.2 rule 4's first real implementation. Five rules (V-17a/b, V-18, V-19, V-20) and three
+  compiler helpers (`compile-tridharma-table`, `compile-kerjasama-table`, `compile-hki-table`,
+  the third shared body/thin-compiler pattern after `compile-dana-table`). All six Kriteria 3
+  tables end to end — 3.A.1 Sarana Penelitian, 3.A.2 Penelitian, 3.A.3 Pengembangan DTPR, 3.C.1
+  Kerjasama Penelitian, 3.C.2 Publikasi, 3.C.3 HKI Penelitian — plus the seventh route,
+  `kriteria-3-pratinjau.screen.tsx` (the leader's own item, same `getCriterionPreviewQuery`
+  shape as Kriteria 1/2's own preview screens). Registered all six compilers in
+  `compilerRegistry`; dropped Criterion 3's `soon: true` in `nav-items.ts` and pointed its href
+  at `/kriteria-3/penelitian` (3.A.2, DTPR-reachable, same precedent as Criterion 1's own EWMP
+  landing page) with `entries.manage_own` added to its capabilities; dropped all seven Kriteria
+  3 rows from `planned-pages.ts`. Seed: 2 Prasarana (one also ticked for Pendidikan), 5
+  Penelitian across Dosen 1–3 in mixed statuses (verified/submitted/draft/returned, one with a
+  blank TS-2 year), 1 Pengembangan DTPR, 1 Kerjasama (Penanggung Jawab a DTPR, exercising
+  `ownerMode: 'dosen_or_prodi'`), 2 Publikasi (one linked to the fourth Penelitian) and 1 HKI
+  (linked to the same Penelitian, so `assertNoLinkedOutputs` has two outputs to count).
+  `tests/e2e/kriteria-3.spec.ts`: a DTPR creates a Penelitian with evidence and submits, adds a
+  linked Publikasi, Kaprodi bulk-verifies both from the queue, both previews show the new rows,
+  and a DTPR is redirected to `/forbidden` from `/kriteria-3/pratinjau` (D-18). `pnpm db:reset &&
+  pnpm verify && pnpm test:e2e` all green (`pnpm test:e2e` run both at its default parallelism
+  and with `--workers=1`; only the pre-existing, already-documented `auth.spec.ts` deactivation
+  flake remains, see below).
+- How the work was done: a **workgroup**, continuing Phases 09–11's pattern. Item 1 (the shared
+  spine: two full feature trees, five rules, three compiler helpers) was built solo first, since
+  every item-2 thinker read at least one piece of it. Item 2 was four thinkers in parallel
+  (`penelitian`, `pengembangan-dtpr`, `kerjasama`, `publikasi-hki`), each owning a fully
+  independent file set, posting a plan and waiting for the leader's go. The leader's own tab lost
+  its prompt cache partway through item 2 and was resumed in a new tab (this entry's author),
+  which picked up from the task's `prd.md`/`activities.md` and the four thinkers' own done-reports
+  in the group thread, then finished items 3–6 (registry wiring, the seventh route, the seed, the
+  E2E spec, the gate) solo, same reasoning as the previous three phases.
+- Decisions and fixes not obvious from the files:
+  - **A real pre-existing bug, found by two thinkers independently and fixed once by the
+    leader**: `save-entry.ts`'s `updateRow()` never included `ownerDosenId` in its `.set(...)`,
+    only `insertRow()` did — so re-pointing an existing row's owner (changing Ketua on 3.A.2,
+    Nama DTPR on 3.A.3, Penanggung Jawab on 3.C.1) silently kept the old `ownerDosenId` while the
+    domain field changed. Fixed with `ownerDosenId: input.ownerDosenId ?? existing.ownerDosenId`
+    in `updateRow`'s `.set(...)`, plus a regression test in `save-entry.test.ts`; one thinker also
+    independently fixed a second, related gap on the same lines (a `dosen_or_prodi` entity being
+    unable to clear its owner back to `null`/prodi on update).
+  - **A second real pre-existing bug, found independently by two thinkers while adding
+    multi-row fixtures**: `academic_year.id` is `uuid().defaultRandom()`, so `orderBy(asc(
+    academicYearId))` sorts by a random value, not chronological TS-2/TS-1/TS order. Live since
+    item 1 in `compile-hki-table.ts` (never caught by its own single-row test). Fixed with a new
+    shared helper, `src/backend/lkps/compilers/helpers/build-year-rank.ts` (a SQL `CASE` over
+    `period.ts2/ts1/ts` ids), used in `compile-hki-table.ts` (+ a multi-row regression test),
+    `table-3c2-publikasi.compiler.ts`, `list-publikasi.query.ts` and `list-hki-penelitian.query.ts`.
+  - **`tests/helpers/clear-entry-tables.ts` needed a real fix, not just an extension**: it
+    deleted `entityRegistry`'s tables in array (instrument) order, which was safe only because no
+    entity had ever referenced another entity's own row before — `publikasi`/`hki`/`diseminasi`'s
+    new `tridharmaId` FK broke that the moment a test seeded both. Fixed with a real topological
+    sort over `entityRegistry`, driven by Drizzle's own `getTableConfig(...).foreignKeys`, so it
+    stays correct for any future phase's own entity-to-entity link with no manual reorder.
+  - **Three more pre-existing, zero-`afterAll` test-hygiene bugs, found only by this phase's own
+    exclusive `pnpm verify` run, not by anything this phase built**: `v07-ewmp-manajemen-default
+    .rule.test.ts` and `v24-upps-program-dates.rule.test.ts` each imported `afterAll` but never
+    called it (the former flagged by ESLint's own `no-unused-vars` the whole time), leaking their
+    last test's `dosen`/`dosen_year` or `upps_program`/`lkps_period` rows into whatever file ran
+    next — the exact "Phase 10 found two of its own new files with no `afterAll` at all" class
+    `test_suite_constraints.md` already documents, except from earlier phases. Both now clear
+    their own fixtures in a real `afterAll`. A fourth, genuinely new instance of the same class
+    was this phase's own `v17b-ketua-is-dtpr.rule.test.ts` (afterAll deleted `dosenTable` without
+    clearing `dosenYearTable` first) and ten of its own `kriteria-3` action/query test files
+    (missing `dosenTable` from their shared `clearPeriodScopedRows()`, called from both
+    `beforeEach` and `afterAll` — fixed by moving the `dosenTable`/`dosenYearTable` cleanup into
+    a dedicated `afterAll` callback instead, so `beforeEach` keeps the per-file fixtures every
+    test in that file still needs). None of this surfaced in any thinker's own scoped run; only
+    the leader's exclusive full-suite run found it, one leak unmasking the next each time it was
+    fixed — `report-gates-from-exclusive-runs-only.md`'s whole reason to exist.
+  - **A real regression in a Phase 08 E2E spec, found and fixed before the gate could pass**:
+    `kriteria-1.spec.ts`'s own verification-queue row lookup filtered by `hasText: '[Nama Dosen
+    2]'` alone, which this phase's own seed (five Penelitian/Publikasi rows across Dosen 1–3,
+    several owned by `dosenIds[1]` — `dtpr1@lkps.local`) now also matches, since a row's visible
+    "Entri" text is its full `summary` string (e.g. "[Judul Penelitian 2] · Ketua: [Nama Dosen
+    2]"), not just the dosen's name. Fixed by filtering on `'EWMP [Nama Dosen 2]'` instead, the
+    one substring unique to EWMP's own summary format.
+  - **`nav-items.ts`'s Criterion 3 entry needed a real decision, not a mechanical copy of Phases
+    09–11's own nav step**: its href pointed at `/kriteria-3/sarana-penelitian` (3.A.1,
+    `entries.manage_all`-only), which no DTPR could ever reach — moved to `/kriteria-3/penelitian`
+    (3.A.2) and added `entries.manage_own` to its capabilities, the same "land on the one page a
+    DTPR can load without being redirected" precedent `nav-items.ts`'s own EWMP comment already
+    documents for Criterion 1. `filter-nav-items.test.ts`'s dtpr-role assertion updated to expect
+    the new item.
+- Deviations from the phase file: none. The phase file's own seven-route count already implied
+  the preview screen; the PRD's first draft simply hadn't assigned it to item 1 or item 2, caught
+  and fixed in this task's `prd.md` before item 1 started (see `activities.md`).
+- Open questions for the user: none new. `auth.spec.ts`'s deactivation flake (pre-existing since
+  Phase 02, already logged by Phases 08–11) is the only remaining E2E failure, unrelated to this
+  phase and out of scope to fix per `test_suite_constraints.md`.

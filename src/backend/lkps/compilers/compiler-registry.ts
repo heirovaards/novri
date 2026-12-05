@@ -17,6 +17,12 @@ import { compileTable2b5BidangKerjaLulusan } from './table-2b5-bidang-kerja-lulu
 import { compileTable2b6KepuasanPengguna } from './table-2b6-kepuasan-pengguna.compiler';
 import { compileTable2cFleksibilitasPembelajaran } from './table-2c-fleksibilitas-pembelajaran.compiler';
 import { compileTable2dRekognisiLulusan } from './table-2d-rekognisi-lulusan.compiler';
+import { compileTable3a1SaranaPenelitian } from './table-3a1-sarana-penelitian.compiler';
+import { compileTable3a2Penelitian } from './table-3a2-penelitian.compiler';
+import { compileTable3a3PengembanganDtpr } from './table-3a3-pengembangan-dtpr.compiler';
+import { compileTable3c1KerjasamaPenelitian } from './table-3c1-kerjasama-penelitian.compiler';
+import { compileTable3c2Publikasi } from './table-3c2-publikasi.compiler';
+import { compileTable3c3HkiPenelitian } from './table-3c3-hki-penelitian.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -57,4 +63,10 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:2.B.6': compileTable2b6KepuasanPengguna,
   '2.1:2.C': compileTable2cFleksibilitasPembelajaran,
   '2.1:2.D': compileTable2dRekognisiLulusan,
+  '2.1:3.A.1': compileTable3a1SaranaPenelitian,
+  '2.1:3.A.2': compileTable3a2Penelitian,
+  '2.1:3.A.3': compileTable3a3PengembanganDtpr,
+  '2.1:3.C.1': compileTable3c1KerjasamaPenelitian,
+  '2.1:3.C.2': compileTable3c2Publikasi,
+  '2.1:3.C.3': compileTable3c3HkiPenelitian,
 };

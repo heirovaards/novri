@@ -77,7 +77,10 @@ beforeEach(async () => {
   hkiId = row!.id;
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('getHkiPenelitianQuery', () => {
   it('returns the row with its Nama DTPR, Jenis HKI label and Penelitian terkait', async () => {

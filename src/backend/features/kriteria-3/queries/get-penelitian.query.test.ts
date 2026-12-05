@@ -74,7 +74,10 @@ beforeEach(async () => {
   await db.insert(tridharmaDanaTable).values({ tridharmaId: penelitianId, academicYearId: tsYearId, amountRp: 15_000_000 });
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('getPenelitianQuery', () => {
   it('returns the row with its Ketua, Anggota, Mahasiswa and Pendanaan', async () => {

@@ -72,7 +72,10 @@ beforeEach(async () => {
   await db.insert(tridharmaDosenTable).values({ tridharmaId: penelitianId, dosenId: ownDosenId, peran: 'ketua' });
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('updatePenelitianAction', () => {
   it('requires both id and rowVersion', async () => {

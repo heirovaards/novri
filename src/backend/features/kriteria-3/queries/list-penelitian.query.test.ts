@@ -74,7 +74,10 @@ beforeEach(async () => {
   getSessionUser.mockResolvedValue(actor('kaprodi-penelitian-lpq', ['kaprodi']));
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('listPenelitianQuery', () => {
   it('returns an empty list with no rows', async () => {

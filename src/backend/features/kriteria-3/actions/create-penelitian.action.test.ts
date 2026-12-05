@@ -92,7 +92,12 @@ beforeEach(async () => {
   getSessionUser.mockResolvedValue(actor('adminprodi-penelitian-cpa', ['admin_prodi']));
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  // `beforeAll`'s own fixtures, not cleared by `beforeEach` (every test needs them to stay put).
+  await db.delete(dosenYearTable);
+  await db.delete(dosenTable);
+});
 
 describe('createPenelitianAction', () => {
   it('creates a draft with only Judul and Ketua', async () => {

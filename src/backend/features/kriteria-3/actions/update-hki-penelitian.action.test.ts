@@ -68,7 +68,10 @@ beforeEach(async () => {
   hkiId = row!.id;
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('updateHkiPenelitianAction', () => {
   it('requires both id and rowVersion', async () => {

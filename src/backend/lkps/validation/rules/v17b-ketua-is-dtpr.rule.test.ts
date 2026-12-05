@@ -46,6 +46,9 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await clearEntryTables();
+  // The last test's own `dosenYearTable` row (not cleared by `beforeEach`, which only runs
+  // before the NEXT test) must go before `dosenTable`, or the delete trips the FK.
+  await db.delete(dosenYearTable);
   await db.delete(dosenTable);
 });
 

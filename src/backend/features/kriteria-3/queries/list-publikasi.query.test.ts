@@ -67,7 +67,10 @@ beforeEach(async () => {
   getSessionUser.mockResolvedValue(actor('kaprodi-publikasi-lpq', ['kaprodi']));
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('listPublikasiQuery', () => {
   it('returns an empty list with no rows', async () => {

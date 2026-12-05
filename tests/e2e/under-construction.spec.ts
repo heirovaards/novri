@@ -12,26 +12,26 @@ async function signIn(page: Page, email: string, password: string) {
 
 test('a planned but unbuilt page explains that it is still being built', async ({ page }) => {
   await signIn(page, KAPRODI.email, KAPRODI.password);
-  // `/kriteria-2/data-lulusan` was this fixture until phase 11 built it; `/kriteria-3/sarana-penelitian`
-  // (phase 12) is the next still-genuinely-unbuilt page.
-  await page.goto('/kriteria-3/sarana-penelitian');
+  // `/kriteria-3/sarana-penelitian` was this fixture until phase 12 built it; `/kriteria-4/sarana-pkm`
+  // (phase 13) is the next still-genuinely-unbuilt page.
+  await page.goto('/kriteria-4/sarana-pkm');
 
   await expect(page.getByText('Sedang dibangun')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tabel 3.A.1 Sarana Penelitian' })).toBeVisible();
-  await expect(page.getByText(/Fase 12/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tabel 4.A.1 Sarana PkM' })).toBeVisible();
+  await expect(page.getByText(/Fase 13/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kembali ke Dashboard' })).toBeVisible();
 });
 
 test('the lecturer can reach an unbuilt page from the sidebar, which marks it "Segera"', async ({ page }) => {
   await signIn(page, KAPRODI.email, KAPRODI.password);
 
-  const link = page.getByRole('link', { name: /3\. Relevansi Penelitian/ });
+  const link = page.getByRole('link', { name: /4\. Relevansi PkM/ });
   await expect(link).toBeVisible();
   await expect(link.getByText('Segera')).toBeVisible();
 
   await link.click();
   await expect(page.getByText('Sedang dibangun')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tabel 3.A.1 Sarana Penelitian' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tabel 4.A.1 Sarana PkM' })).toBeVisible();
 });
 
 test('a URL that is not planned at all is a real 404, not "under construction"', async ({ page }) => {

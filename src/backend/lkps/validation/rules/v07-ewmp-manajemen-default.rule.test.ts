@@ -42,6 +42,14 @@ beforeEach(async () => {
   dosenId = dosen!.id;
 });
 
+afterAll(async () => {
+  // The last test's own rows — `beforeEach` only clears them before the NEXT test, so without
+  // this they leak into whatever file runs after this one (an unscoped `delete(dosenTable)`
+  // elsewhere then trips the `dosen_year` FK).
+  await db.delete(dosenYearTable);
+  await db.delete(dosenTable);
+});
+
 describe('ruleV07EwmpManajemenDefault', () => {
   it('passes when the typed value matches the Jabatan Struktural default', async () => {
     await db.insert(dosenYearTable).values({ dosenId, academicYearId: tsYearId, jabatanStrukturalId: sekretarisPsId });

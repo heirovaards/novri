@@ -56,7 +56,9 @@ test('EWMP: DTPR submits with a warning, Kaprodi returns it, DTPR resubmits, Kap
   await kaprodiPage.goto('/verifikasi');
   await expect(kaprodiPage.getByRole('heading', { name: 'Verifikasi' })).toBeVisible();
 
-  const queueRow = kaprodiPage.getByRole('row').filter({ hasText: '[Nama Dosen 2]' });
+  // 'EWMP ' disambiguates from Phase 12's own Kriteria 3 queue rows for the same Dosen (a
+  // submitted Penelitian/Publikasi where dtpr1 is Ketua/owner also matches a bare dosen-name filter).
+  const queueRow = kaprodiPage.getByRole('row').filter({ hasText: 'EWMP [Nama Dosen 2]' });
   await expect(queueRow).toBeVisible();
   await queueRow.click();
 
@@ -85,7 +87,7 @@ test('EWMP: DTPR submits with a warning, Kaprodi returns it, DTPR resubmits, Kap
   const verifyPage = await verifyContext.newPage();
   await signIn(verifyPage, KAPRODI.email, KAPRODI.password);
   await verifyPage.goto('/verifikasi');
-  await verifyPage.getByRole('row').filter({ hasText: '[Nama Dosen 2]' }).click();
+  await verifyPage.getByRole('row').filter({ hasText: 'EWMP [Nama Dosen 2]' }).click();
   await verifyPage.getByRole('button', { name: 'Verifikasi', exact: true }).click();
   await expect(verifyPage.getByText('1 entri terverifikasi.')).toBeVisible();
 

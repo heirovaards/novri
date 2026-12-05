@@ -34,6 +34,16 @@ import { fleksibilitasTable } from '../tables/fleksibilitas.table';
 import { fleksibilitasTahunTable } from '../tables/fleksibilitas-tahun.table';
 import { rekognisiTable } from '../tables/rekognisi.table';
 import { rekognisiTahunTable } from '../tables/rekognisi-tahun.table';
+import { prasaranaTable } from '../tables/prasarana.table';
+import { tridharmaTable } from '../tables/tridharma.table';
+import { tridharmaDosenTable } from '../tables/tridharma-dosen.table';
+import { tridharmaMahasiswaTable } from '../tables/tridharma-mahasiswa.table';
+import { tridharmaDanaTable } from '../tables/tridharma-dana.table';
+import { pengembanganDtprTable } from '../tables/pengembangan-dtpr.table';
+import { kerjasamaTable } from '../tables/kerjasama.table';
+import { kerjasamaDanaTable } from '../tables/kerjasama-dana.table';
+import { publikasiTable } from '../tables/publikasi.table';
+import { hkiTable } from '../tables/hki.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -258,6 +268,43 @@ const FLEKSIBILITAS_SEED = [
 /** 2.D Rekognisi dan Apresiasi Kompetensi Lulusan — 1 entry, verified, a reference pick. */
 const REKOGNISI_SEED = [{ sumberLabel: 'Masyarakat', jenisPengakuan: 'Penghargaan Karya Inovatif Mahasiswa', jumlah: { '-2': 2, '-1': 3, '0': 4 } }];
 
+/** 3.A.1 Sarana dan Prasarana Penelitian (phase 12) — 2 rows, one also ticked for Pendidikan (5.2, phase 14). */
+const PRASARANA_SEED = [
+  { nama: '[Nama Prasarana Penelitian 1]', dayaTampung: 30, luasM2: '120.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 1]', usePendidikan: false },
+  { nama: '[Nama Prasarana Penelitian 2]', dayaTampung: 20, luasM2: '80.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 2]', usePendidikan: true },
+];
+
+/**
+ * 3.A.2 Penelitian DTPR, Hibah dan Pembiayaan Penelitian — 5 rows across Dosen 1-3, mixed
+ * statuses, per the phase file's own seed list. `ketuaIndex`/`anggotaIndexes` are 0-based indexes
+ * into `dosenIds`, `mahasiswaCount` takes that many ids off the front of `mahasiswaIds`. `dana`
+ * keys are offsets from TS (0/-1/-2); Penelitian 2 leaves TS-2 out on purpose — PRD §8.22's
+ * "a blank year prints '—'". `penelitianIds[3]` (Penelitian 4, verified) is the one later linked
+ * by both the Publikasi and the HKI below, demonstrating PRD §7.2 rule 4.
+ */
+const PENELITIAN_SEED = [
+  { judul: '[Judul Penelitian 1]', ketuaIndex: 0, anggotaIndexes: [2], mahasiswaCount: 2, jenisHibahLabel: 'Hibah Internal PT', sumberLingkup: 'L' as const, durasiTahun: 2, dana: { '-2': 20_000_000, '-1': 25_000_000, '0': 25_000_000 }, status: 'verified' as const },
+  { judul: '[Judul Penelitian 2]', ketuaIndex: 1, anggotaIndexes: [0], mahasiswaCount: 1, jenisHibahLabel: 'Hibah Kemdiktisaintek', sumberLingkup: 'N' as const, durasiTahun: 1, dana: { '-1': 30_000_000, '0': 35_000_000 }, status: 'submitted' as const },
+  { judul: '[Judul Penelitian 3]', ketuaIndex: 2, anggotaIndexes: [] as number[], mahasiswaCount: 0, jenisHibahLabel: 'Mandiri', sumberLingkup: 'L' as const, durasiTahun: 1, dana: { '0': 5_000_000 }, status: 'draft' as const },
+  { judul: '[Judul Penelitian 4]', ketuaIndex: 0, anggotaIndexes: [1], mahasiswaCount: 3, jenisHibahLabel: 'Hibah Industri/Mitra', sumberLingkup: 'I' as const, durasiTahun: 3, dana: { '-2': 40_000_000, '-1': 45_000_000, '0': 50_000_000 }, status: 'verified' as const },
+  { judul: '[Judul Penelitian 5]', ketuaIndex: 1, anggotaIndexes: [] as number[], mahasiswaCount: 0, jenisHibahLabel: 'Hibah Pemerintah Lainnya', sumberLingkup: 'L' as const, durasiTahun: 1, dana: { '-2': 15_000_000 }, status: 'returned' as const },
+];
+
+/** 3.A.3 Pengembangan DTPR di Bidang Penelitian — 1 row, verified. */
+const PENGEMBANGAN_DTPR_SEED = [{ dosenIndex: 0, jenisLabel: 'Sertifikasi Kompetensi', keterangan: '[Keterangan Pengembangan DTPR 1]' }];
+
+/** 3.C.1 Kerjasama Penelitian — 1 row; Penanggung Jawab is a DTPR, exercising `ownerMode: 'dosen_or_prodi'`. */
+const KERJASAMA_SEED = [{ judul: '[Judul Kerjasama Penelitian 1]', penanggungJawabIndex: 1, mitraNama: '[Nama Mitra 1]', sumberLingkup: 'N' as const, durasiTahun: 2, dana: { '-1': 60_000_000, '0': 65_000_000 } }];
+
+/** 3.C.2 Publikasi Penelitian — 2 rows; the second links back to `PENELITIAN_SEED[3]` (Penelitian 4). */
+const PUBLIKASI_SEED = [
+  { judul: '[Judul Publikasi 1]', dosenIndex: 0, jenis: 'S2' as const, startYearOffset: -1, penelitianIndex: null as number | null, status: 'verified' as const },
+  { judul: '[Judul Publikasi 2]', dosenIndex: 1, jenis: 'I' as const, startYearOffset: 0, penelitianIndex: 3, status: 'submitted' as const },
+];
+
+/** 3.C.3 Perolehan HKI (Granted) — 1 row, also linked to `PENELITIAN_SEED[3]`. */
+const HKI_SEED = [{ judul: '[Judul HKI Penelitian 1]', dosenIndex: 2, jenisLabel: 'Hak Cipta', startYearOffset: -1, penelitianIndex: 3 as number | null }];
+
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
   if (!prodi) throw new Error('seedDemoData: no prodi found; run seedOrganisation first.');
@@ -314,12 +361,17 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
     });
   }
 
+  // Phase 12's Tridharma Mahasiswa links (3.A.2) need ids, not just NIMs — fetched once, in NIM
+  // order, same shape `dosenIds` already collects for Dosen.
+  const mahasiswaIds = (await db.select({ id: mahasiswaTable.id }).from(mahasiswaTable).where(eq(mahasiswaTable.prodiId, prodiId)).orderBy(mahasiswaTable.nim)).map((row) => row.id);
+
   // Mitra (3)
   for (const seed of MITRA_SEED) {
     const [existing] = await db.select({ id: mitraTable.id }).from(mitraTable).where(and(eq(mitraTable.prodiId, prodiId), eq(mitraTable.nama, seed.nama)));
     if (existing) continue;
     await db.insert(mitraTable).values({ prodiId, nama: seed.nama, jenisId: jenisMitraByLabel.get(seed.jenisLabel) ?? null, negara: 'Indonesia' });
   }
+  const mitraIdByNama = new Map((await db.select({ id: mitraTable.id, nama: mitraTable.nama }).from(mitraTable).where(eq(mitraTable.prodiId, prodiId))).map((row) => [row.nama, row.id]));
 
   // Mata Kuliah (8), each with 1-2 pengampu from the seeded Dosen
   const mataKuliahIds: string[] = [];
@@ -777,6 +829,231 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
     const [existingKurikulumPemetaan] = await db.select({ id: kurikulumPemetaanTable.id }).from(kurikulumPemetaanTable).where(eq(kurikulumPemetaanTable.periodId, period.id));
     if (!existingKurikulumPemetaan) {
       await db.insert(kurikulumPemetaanTable).values({ prodiId, periodId: period.id });
+    }
+
+    // Kriteria 3 (phase 12 — PRD §8.21–§8.26): Prasarana, Penelitian, Pengembangan DTPR,
+    // Kerjasama Penelitian, Publikasi and HKI, per the phase file's own seed list. Written
+    // directly like every other row in this file — no `saveEntry`, no actor on the audit trigger
+    // — so `ownerDosenId` is set by hand on every `dosen`/`dosen_or_prodi` row, since that column
+    // is normally written by `saveEntry`, not by a bare INSERT. `dosenIds[1]` is `dtpr1@lkps.local`
+    // (`USER_DOSEN_LINKS`), so its rows record that DTPR's own user id as `submittedBy` rather
+    // than Admin Prodi's — FR-09 AC6's "owner stays the DTPR, actor is whoever really submitted".
+    const [dtpr1Actor] = await db.select({ id: user.id }).from(user).where(eq(user.email, 'dtpr1@lkps.local'));
+    const dtpr1UserId = dtpr1Actor?.id ?? null;
+    const tsStartYearForKriteria3 = years.find((year) => year.id === tsId)?.startYear;
+
+    if (tsStartYearForKriteria3) {
+      const yearIdForOffset = (offset: number) => yearByStartYear.get(tsStartYearForKriteria3 + offset);
+
+      // 3.A.1 Sarana dan Prasarana Penelitian — both ticked for Penelitian; the second also for Pendidikan.
+      for (const seed of PRASARANA_SEED) {
+        const [existing] = await db.select({ id: prasaranaTable.id }).from(prasaranaTable).where(and(eq(prasaranaTable.prodiId, prodiId), eq(prasaranaTable.nama, seed.nama)));
+        if (existing) continue;
+
+        await db.insert(prasaranaTable).values({
+          prodiId,
+          nama: seed.nama,
+          dayaTampung: seed.dayaTampung,
+          luasM2: seed.luasM2,
+          kepemilikan: seed.kepemilikan,
+          lisensi: seed.lisensi,
+          perangkat: seed.perangkat,
+          usePenelitian: true,
+          usePendidikan: seed.usePendidikan,
+          status: 'verified',
+          submittedAt: new Date('2026-02-15T09:00:00Z'),
+          submittedBy: adminProdiId,
+          verifiedAt: new Date('2026-02-17T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
+
+      // 3.A.2 Penelitian DTPR, Hibah dan Pembiayaan Penelitian — 5 rows, mixed statuses.
+      // `penelitianIds` is collected so 3.C.2/3.C.3 below can link back into it (Penelitian 4).
+      const jenisHibahOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_hibah'));
+      const jenisHibahByLabel = new Map(jenisHibahOptions.map((option) => [option.label, option.id]));
+      const penelitianIds: (string | null)[] = [];
+
+      for (const seed of PENELITIAN_SEED) {
+        const [existingPenelitian] = await db.select({ id: tridharmaTable.id }).from(tridharmaTable).where(and(eq(tridharmaTable.kind, 'penelitian'), eq(tridharmaTable.judul, seed.judul)));
+        if (existingPenelitian) {
+          penelitianIds.push(existingPenelitian.id);
+          continue;
+        }
+
+        const ketuaDosenId = dosenIds[seed.ketuaIndex];
+        if (!ketuaDosenId) {
+          penelitianIds.push(null);
+          continue;
+        }
+
+        const isDraft = seed.status === 'draft';
+        const isVerified = seed.status === 'verified';
+        const submittedBy = ketuaDosenId === dosenIds[1] ? dtpr1UserId : adminProdiId;
+
+        const [penelitianRow] = await db
+          .insert(tridharmaTable)
+          .values({
+            prodiId,
+            ownerDosenId: ketuaDosenId,
+            kind: 'penelitian',
+            judul: seed.judul,
+            jenisHibahId: jenisHibahByLabel.get(seed.jenisHibahLabel) ?? null,
+            sumberLingkup: seed.sumberLingkup,
+            durasiTahun: seed.durasiTahun,
+            status: seed.status,
+            submittedAt: isDraft ? null : new Date('2026-02-18T09:00:00Z'),
+            submittedBy: isDraft ? null : submittedBy,
+            verifiedAt: isVerified ? new Date('2026-02-20T10:00:00Z') : null,
+            verifiedBy: isVerified ? kaprodiId : null,
+            returnNote: seed.status === 'returned' ? 'Rincian pembiayaan belum lengkap untuk semua tahun; mohon dilengkapi dan diajukan kembali.' : null,
+          })
+          .returning({ id: tridharmaTable.id });
+        const tridharmaId = penelitianRow!.id;
+        penelitianIds.push(tridharmaId);
+
+        await db.insert(tridharmaDosenTable).values({ tridharmaId, dosenId: ketuaDosenId, peran: 'ketua' });
+        for (const anggotaIndex of seed.anggotaIndexes) {
+          const anggotaDosenId = dosenIds[anggotaIndex];
+          if (!anggotaDosenId) continue;
+          await db
+            .insert(tridharmaDosenTable)
+            .values({ tridharmaId, dosenId: anggotaDosenId, peran: 'anggota' })
+            .onConflictDoNothing({ target: [tridharmaDosenTable.tridharmaId, tridharmaDosenTable.dosenId] });
+        }
+        for (let studentOffset = 0; studentOffset < seed.mahasiswaCount; studentOffset += 1) {
+          const studentId = mahasiswaIds[studentOffset];
+          if (!studentId) continue;
+          await db
+            .insert(tridharmaMahasiswaTable)
+            .values({ tridharmaId, mahasiswaId: studentId })
+            .onConflictDoNothing({ target: [tridharmaMahasiswaTable.tridharmaId, tridharmaMahasiswaTable.mahasiswaId] });
+        }
+
+        const danaRows = Object.entries(seed.dana)
+          .map(([offset, amountRp]) => ({ academicYearId: yearIdForOffset(Number(offset)), amountRp }))
+          .filter((entry): entry is { academicYearId: string; amountRp: number } => !!entry.academicYearId);
+        if (danaRows.length > 0) {
+          await db.insert(tridharmaDanaTable).values(danaRows.map((entry) => ({ tridharmaId, ...entry })));
+        }
+      }
+
+      // 3.A.3 Pengembangan DTPR di Bidang Penelitian — 1 row, verified.
+      const jenisPengembanganOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_pengembangan_dtpr'));
+      const jenisPengembanganByLabel = new Map(jenisPengembanganOptions.map((option) => [option.label, option.id]));
+
+      for (const seed of PENGEMBANGAN_DTPR_SEED) {
+        const dosenId = dosenIds[seed.dosenIndex];
+        if (!dosenId) continue;
+        const [existingPengembangan] = await db
+          .select({ id: pengembanganDtprTable.id })
+          .from(pengembanganDtprTable)
+          .where(and(eq(pengembanganDtprTable.dosenId, dosenId), eq(pengembanganDtprTable.academicYearId, tsId!)));
+        if (existingPengembangan) continue;
+
+        await db.insert(pengembanganDtprTable).values({
+          prodiId,
+          ownerDosenId: dosenId,
+          dosenId,
+          jenisId: jenisPengembanganByLabel.get(seed.jenisLabel) ?? null,
+          academicYearId: tsId!,
+          keterangan: seed.keterangan,
+          status: 'verified',
+          submittedAt: new Date('2026-02-18T09:00:00Z'),
+          submittedBy: adminProdiId,
+          verifiedAt: new Date('2026-02-20T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
+
+      // 3.C.1 Kerjasama Penelitian — 1 row; Penanggung Jawab is `dtpr1`, exercising `ownerMode: 'dosen_or_prodi'`.
+      for (const seed of KERJASAMA_SEED) {
+        const [existingKerjasama] = await db.select({ id: kerjasamaTable.id }).from(kerjasamaTable).where(and(eq(kerjasamaTable.kind, 'penelitian'), eq(kerjasamaTable.judul, seed.judul)));
+        if (existingKerjasama) continue;
+
+        const penanggungJawabDosenId = dosenIds[seed.penanggungJawabIndex] ?? null;
+        const [kerjasamaRow] = await db
+          .insert(kerjasamaTable)
+          .values({
+            prodiId,
+            ownerDosenId: penanggungJawabDosenId,
+            kind: 'penelitian',
+            judul: seed.judul,
+            mitraId: mitraIdByNama.get(seed.mitraNama) ?? null,
+            sumberLingkup: seed.sumberLingkup,
+            durasiTahun: seed.durasiTahun,
+            status: 'verified',
+            submittedAt: new Date('2026-02-18T09:00:00Z'),
+            submittedBy: penanggungJawabDosenId ? dtpr1UserId : adminProdiId,
+            verifiedAt: new Date('2026-02-20T10:00:00Z'),
+            verifiedBy: kaprodiId,
+          })
+          .returning({ id: kerjasamaTable.id });
+
+        const danaRows = Object.entries(seed.dana)
+          .map(([offset, amountRp]) => ({ academicYearId: yearIdForOffset(Number(offset)), amountRp }))
+          .filter((entry): entry is { academicYearId: string; amountRp: number } => !!entry.academicYearId);
+        if (danaRows.length > 0) {
+          await db.insert(kerjasamaDanaTable).values(danaRows.map((entry) => ({ kerjasamaId: kerjasamaRow!.id, ...entry })));
+        }
+      }
+
+      // 3.C.2 Publikasi Penelitian — 2 rows; the second links back to Penelitian 4.
+      for (const seed of PUBLIKASI_SEED) {
+        const dosenId = dosenIds[seed.dosenIndex];
+        const academicYearId = yearIdForOffset(seed.startYearOffset);
+        if (!dosenId || !academicYearId) continue;
+
+        const [existingPublikasi] = await db.select({ id: publikasiTable.id }).from(publikasiTable).where(and(eq(publikasiTable.dosenId, dosenId), eq(publikasiTable.judul, seed.judul)));
+        if (existingPublikasi) continue;
+
+        const tridharmaId = seed.penelitianIndex !== null ? penelitianIds[seed.penelitianIndex] ?? null : null;
+        const isVerified = seed.status === 'verified';
+        await db.insert(publikasiTable).values({
+          prodiId,
+          ownerDosenId: dosenId,
+          dosenId,
+          judul: seed.judul,
+          jenis: seed.jenis,
+          academicYearId,
+          tridharmaId,
+          status: seed.status,
+          submittedAt: new Date('2026-02-18T09:00:00Z'),
+          submittedBy: dosenId === dosenIds[1] ? dtpr1UserId : adminProdiId,
+          verifiedAt: isVerified ? new Date('2026-02-20T10:00:00Z') : null,
+          verifiedBy: isVerified ? kaprodiId : null,
+        });
+      }
+
+      // 3.C.3 Perolehan HKI (Granted) — 1 row, also linked to Penelitian 4.
+      const jenisHkiOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_hki'));
+      const jenisHkiByLabel = new Map(jenisHkiOptions.map((option) => [option.label, option.id]));
+
+      for (const seed of HKI_SEED) {
+        const dosenId = dosenIds[seed.dosenIndex];
+        const academicYearId = yearIdForOffset(seed.startYearOffset);
+        if (!dosenId || !academicYearId) continue;
+
+        const [existingHki] = await db.select({ id: hkiTable.id }).from(hkiTable).where(and(eq(hkiTable.kind, 'penelitian'), eq(hkiTable.judul, seed.judul)));
+        if (existingHki) continue;
+
+        const tridharmaId = seed.penelitianIndex !== null ? penelitianIds[seed.penelitianIndex] ?? null : null;
+        await db.insert(hkiTable).values({
+          prodiId,
+          ownerDosenId: dosenId,
+          kind: 'penelitian',
+          judul: seed.judul,
+          jenisId: jenisHkiByLabel.get(seed.jenisLabel) ?? null,
+          dosenId,
+          academicYearId,
+          tridharmaId,
+          status: 'verified',
+          submittedAt: new Date('2026-02-18T09:00:00Z'),
+          submittedBy: adminProdiId,
+          verifiedAt: new Date('2026-02-20T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
     }
   }
 

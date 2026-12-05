@@ -55,11 +55,11 @@ PkM screens (Phase 13). Sarana Pendidikan screen (Phase 14).
 - E2E (`kriteria-3.spec.ts`): DTPR adds a Penelitian with evidence and submits; adds a linked Publikasi; Kaprodi bulk-verifies both; previews of 3.A.2 and 3.C.2 show them; DTPR cannot open `/kriteria-3/pratinjau` (redirect to the forbidden page).
 
 ## Acceptance checklist
-- [ ] FR-08 holds for the six tables; FR-09 AC6 passes.
-- [ ] Official tables match PRD §8.21–§8.26.
-- [ ] PRD §7.2 rule 4 is enforced in `deleteEntryAction`.
-- [ ] DTPR navigation shows only their pages; D-18 holds (no preview or export for DTPR).
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-08 holds for the six tables; FR-09 AC6 passes.
+- [x] Official tables match PRD §8.21–§8.26.
+- [x] PRD §7.2 rule 4 is enforced in `deleteEntryAction`.
+- [x] DTPR navigation shows only their pages; D-18 holds (no preview or export for DTPR).
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

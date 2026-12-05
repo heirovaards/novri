@@ -9,14 +9,6 @@
 export type PlannedPage = { title: string; group: string; phase: number; sprint: string };
 
 export const plannedPages: Record<string, PlannedPage> = {
-  '/kriteria-3/sarana-penelitian': { title: 'Tabel 3.A.1 Sarana Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/penelitian': { title: 'Tabel 3.A.2 Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/pengembangan-dtpr': { title: 'Tabel 3.A.3 Pengembangan DTPR', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/kerjasama-penelitian': { title: 'Tabel 3.C.1 Kerjasama Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/publikasi': { title: 'Tabel 3.C.2 Publikasi', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/hki-penelitian': { title: 'Tabel 3.C.3 HKI Penelitian', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-  '/kriteria-3/pratinjau': { title: 'Pratinjau Kriteria 3', group: '3. Relevansi Penelitian', phase: 12, sprint: 'S4' },
-
   '/kriteria-4/sarana-pkm': { title: 'Tabel 4.A.1 Sarana PkM', group: '4. Relevansi PkM', phase: 13, sprint: 'S4' },
   '/kriteria-4/pkm': { title: 'Tabel 4.A.2 PkM', group: '4. Relevansi PkM', phase: 13, sprint: 'S4' },
   '/kriteria-4/kerjasama-pkm': { title: 'Tabel 4.C.1 Kerjasama PkM', group: '4. Relevansi PkM', phase: 13, sprint: 'S4' },

@@ -63,7 +63,9 @@ export const navItems: NavGroup[] = [
       // once most of that criterion's pages are DTPR-only rather than one of seven.
       { label: '1. Budaya Mutu', href: '/kriteria-1/ewmp', icon: ShieldCheck, capabilities: ['entries.manage_all', 'entries.manage_own'] },
       { label: '2. Relevansi Pendidikan', href: '/kriteria-2/data-mahasiswa', icon: GraduationCap, capabilities: ['entries.manage_all'] },
-      { label: '3. Relevansi Penelitian', href: '/kriteria-3/sarana-penelitian', icon: Microscope, capabilities: ['entries.manage_all'], soon: true },
+      // href lands on 3.A.2 (Penelitian), not 3.A.1: the same DTPR-reachable-landing-page
+      // reasoning as Criterion 1's own comment above — 3.A.1 is entries.manage_all-only.
+      { label: '3. Relevansi Penelitian', href: '/kriteria-3/penelitian', icon: Microscope, capabilities: ['entries.manage_all', 'entries.manage_own'] },
       { label: '4. Relevansi PkM', href: '/kriteria-4/sarana-pkm', icon: HeartHandshake, capabilities: ['entries.manage_all'], soon: true },
       { label: '5. Akuntabilitas', href: '/kriteria-5/tata-kelola', icon: BarChart3, capabilities: ['entries.manage_all'], soon: true },
       { label: '6. Diferensiasi Misi', href: '/kriteria-6/visi-misi', icon: Compass, capabilities: ['entries.manage_all'], soon: true },

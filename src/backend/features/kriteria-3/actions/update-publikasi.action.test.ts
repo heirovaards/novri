@@ -68,7 +68,10 @@ beforeEach(async () => {
   publikasiId = row!.id;
 });
 
-afterAll(clearPeriodScopedRows);
+afterAll(async () => {
+  await clearPeriodScopedRows();
+  await db.delete(dosenTable);
+});
 
 describe('updatePublikasiAction', () => {
   it('requires both id and rowVersion', async () => {

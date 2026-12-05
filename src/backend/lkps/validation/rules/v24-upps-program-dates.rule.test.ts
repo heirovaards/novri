@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedPeriod } from '@shared/types/period.type';
 import type { RuleViolation } from '@shared/types/action-result.type';
 import { getTestDb } from '../../../../../tests/helpers/get-test-db';
@@ -54,8 +54,17 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(uppsProgramTable);
   await clearEntryTables();
+  // The previous test's own period row, not otherwise cleared — this file had no `afterAll` at
+  // all until found by Phase 12's exclusive gate, leaking one `lkps_period` row per test forever.
+  await db.delete(lkpsPeriodTable);
   const [period] = await db.insert(lkpsPeriodTable).values({ prodiId, tsYearId, status: 'open', createdBy: 'kaprodi-v24' }).returning({ id: lkpsPeriodTable.id });
   periodId = period!.id;
+});
+
+afterAll(async () => {
+  await db.delete(uppsProgramTable);
+  await clearEntryTables();
+  await db.delete(lkpsPeriodTable);
 });
 
 describe('ruleV24UppsProgramDates — the dates', () => {
