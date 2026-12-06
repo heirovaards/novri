@@ -18,10 +18,14 @@ const CODE: Record<'penelitian' | 'pkm', string> = { penelitian: '3.C.1', pkm: '
 const LINGKUP_LABEL: Record<'L' | 'N' | 'I', string> = { L: 'L', N: 'N', I: 'I' };
 
 /**
- * The shared body of Tabel 3.C.1 Kerjasama Penelitian and 4.C.1 Kerjasama PkM (PRD §8.24/§8.29,
- * which is "identical to 8.24") — one `kerjasama` row per `kind`. No Ketua/DTPR column at all:
- * PRD §8.24's own "Official columns" list has none, unlike `tridharma`'s twin — "Penanggung
- * Jawab" is tracked on the row (`ownerDosenId`) but never printed. Order: Judul A–Z.
+ * The shared body of Tabel 3.C.1 Kerjasama Penelitian and 4.C.1 Kerjasama PkM (PRD §8.24/§8.29) —
+ * one `kerjasama` row per `kind`. No Ketua/DTPR column at all: PRD §8.24's own "Official columns"
+ * list has none, unlike `tridharma`'s twin — "Penanggung Jawab" is tracked on the row
+ * (`ownerDosenId`) but never printed. Order: Judul A–Z.
+ *
+ * §8.29 is "identical to §8.24" for every field and column, but **not** for the second footer:
+ * §8.24's "Jumlah Mitra Kerjasama" counts distinct Mitra, §8.29's "Jumlah Kerjasama" counts rows —
+ * `kind` (already needed for the table code) picks which one applies.
  */
 export async function compileKerjasamaTable(tx: typeof db | Tx, ctx: CompileCtx, kind: 'penelitian' | 'pkm'): Promise<CompiledTableCore> {
   const definition = getTableDefinition(CODE[kind]);
@@ -83,7 +87,10 @@ export async function compileKerjasamaTable(tx: typeof db | Tx, ctx: CompileCtx,
 
   const verified = funded.filter((record) => record.status === 'verified');
   const yearValues = (academicYearId: string): (number | null)[] => verified.map((record) => amountsByKerjasama.get(record.id)?.get(academicYearId) ?? null);
-  const jumlahMitra = new Set(verified.map((record) => record.mitraId).filter((id): id is string => id !== null)).size;
+  // PRD §8.24's second footer ("Jumlah Mitra Kerjasama") counts distinct Mitra; §8.29's own
+  // ("Jumlah Kerjasama") counts rows instead — not a relabelling, a different number. `kind`
+  // already determines which PRD section applies, the same way it already picks the table code.
+  const secondFooter = kind === 'penelitian' ? { label: 'Jumlah Mitra Kerjasama', value: new Set(verified.map((record) => record.mitraId).filter((id): id is string => id !== null)).size } : { label: 'Jumlah Kerjasama', value: verified.length };
 
   return {
     code: definition.code,
@@ -108,7 +115,7 @@ export async function compileKerjasamaTable(tx: typeof db | Tx, ctx: CompileCtx,
         labelColSpan: 5,
         cells: [sumCells(yearValues(ctx.period.ts2.id), 'money_juta'), sumCells(yearValues(ctx.period.ts1.id), 'money_juta'), sumCells(yearValues(ctx.period.ts.id), 'money_juta'), { v: null, kind: 'text', align: 'left' }],
       },
-      { label: 'Jumlah Mitra Kerjasama', labelColSpan: 8, cells: [{ v: jumlahMitra, kind: 'int', align: 'right', bold: true }] },
+      { label: secondFooter.label, labelColSpan: 8, cells: [{ v: secondFooter.value, kind: 'int', align: 'right', bold: true }] },
     ],
     notes: ['L: Lokal/Wilayah, N: Nasional, I : Internasional'],
   };

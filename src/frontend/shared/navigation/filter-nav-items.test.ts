@@ -37,10 +37,11 @@ describe('filterNavItems', () => {
     expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Periode']);
   });
 
-  // Phase 12 gives Criterion 3 its first DTPR-reachable page (3.A.2 Penelitian), so it joins
-  // Criterion 1 (EWMP) in a DTPR's own nav — Criteria 2/4/5/6 stay `entries.manage_all`-only.
-  it('shows Dashboard, 1. Budaya Mutu, 3. Relevansi Penelitian (their own entries) and Pustaka Bukti to dtpr', () => {
-    expect(labelsFor('dtpr')).toEqual(['Dashboard', '1. Budaya Mutu', '3. Relevansi Penelitian', 'Pustaka Bukti']);
+  // Phase 12 gives Criterion 3 its first DTPR-reachable page (3.A.2 Penelitian), joining
+  // Criterion 1 (EWMP) in a DTPR's own nav; Phase 13 does the same for Criterion 4 (4.A.2 PkM) —
+  // Criteria 2/5/6 stay `entries.manage_all`-only.
+  it('shows Dashboard, 1. Budaya Mutu, 3. Relevansi Penelitian, 4. Relevansi PkM (their own entries) and Pustaka Bukti to dtpr', () => {
+    expect(labelsFor('dtpr')).toEqual(['Dashboard', '1. Budaya Mutu', '3. Relevansi Penelitian', '4. Relevansi PkM', 'Pustaka Bukti']);
   });
 
   it('shows Dashboard and Pustaka Bukti to dosen', () => {

@@ -30,6 +30,13 @@ export type TridharmaTableLabels = {
   sumberColumnLabel: string;
   jumlahJenisHibahFooterLabel: string;
   jumlahRowsFooterLabel: string;
+  /**
+   * PRD §8.22's footer order (distinct-Jenis-Hibah count before row count) differs from §8.28's
+   * (row count before distinct-Jenis-Hibah count) — the two counts are swapped, not just
+   * relabelled. Defaults to the existing 3.A.2 order so every call site that predates this field
+   * renders byte-identical output.
+   */
+  footerOrder?: 'jenisHibahFirst' | 'rowsFirst';
 };
 
 const LINGKUP_LABEL: Record<'L' | 'N' | 'I', string> = { L: 'L', N: 'N', I: 'I' };
@@ -159,16 +166,15 @@ export async function compileTridharmaTable(tx: typeof db | Tx, ctx: CompileCtx,
         labelColSpan: 7,
         cells: [sumCells(yearValues(ctx.period.ts2.id), 'money_juta'), sumCells(yearValues(ctx.period.ts1.id), 'money_juta'), sumCells(yearValues(ctx.period.ts.id), 'money_juta'), { v: null, kind: 'text', align: 'left' }],
       },
-      {
-        label: labels.jumlahJenisHibahFooterLabel,
-        labelColSpan: 10,
-        cells: [{ v: jumlahJenisHibah, kind: 'int', align: 'right', bold: true }],
-      },
-      {
-        label: labels.jumlahRowsFooterLabel,
-        labelColSpan: 10,
-        cells: [{ v: verified.length, kind: 'int', align: 'right', bold: true }],
-      },
+      ...(labels.footerOrder === 'rowsFirst'
+        ? [
+            { label: labels.jumlahRowsFooterLabel, labelColSpan: 10, cells: [{ v: verified.length, kind: 'int' as const, align: 'right' as const, bold: true }] },
+            { label: labels.jumlahJenisHibahFooterLabel, labelColSpan: 10, cells: [{ v: jumlahJenisHibah, kind: 'int' as const, align: 'right' as const, bold: true }] },
+          ]
+        : [
+            { label: labels.jumlahJenisHibahFooterLabel, labelColSpan: 10, cells: [{ v: jumlahJenisHibah, kind: 'int' as const, align: 'right' as const, bold: true }] },
+            { label: labels.jumlahRowsFooterLabel, labelColSpan: 10, cells: [{ v: verified.length, kind: 'int' as const, align: 'right' as const, bold: true }] },
+          ]),
     ],
     notes: ['L: Lokal/Wilayah, N: Nasional, I : Internasional'],
   };

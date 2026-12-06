@@ -66,7 +66,9 @@ export const navItems: NavGroup[] = [
       // href lands on 3.A.2 (Penelitian), not 3.A.1: the same DTPR-reachable-landing-page
       // reasoning as Criterion 1's own comment above — 3.A.1 is entries.manage_all-only.
       { label: '3. Relevansi Penelitian', href: '/kriteria-3/penelitian', icon: Microscope, capabilities: ['entries.manage_all', 'entries.manage_own'] },
-      { label: '4. Relevansi PkM', href: '/kriteria-4/sarana-pkm', icon: HeartHandshake, capabilities: ['entries.manage_all'], soon: true },
+      // href lands on 4.A.2 (PkM), not 4.A.1: the same DTPR-reachable-landing-page reasoning as
+      // Criterion 1 and 3's own comments above — 4.A.1 is entries.manage_all-only.
+      { label: '4. Relevansi PkM', href: '/kriteria-4/pkm', icon: HeartHandshake, capabilities: ['entries.manage_all', 'entries.manage_own'] },
       { label: '5. Akuntabilitas', href: '/kriteria-5/tata-kelola', icon: BarChart3, capabilities: ['entries.manage_all'], soon: true },
       { label: '6. Diferensiasi Misi', href: '/kriteria-6/visi-misi', icon: Compass, capabilities: ['entries.manage_all'], soon: true },
     ],

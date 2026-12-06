@@ -33,7 +33,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 10 | [Kriteria 2 — Kurikulum (2.B.1–2.B.3)](./phase-10-kriteria-2-kurikulum.md) | S3 | 09 | done |
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | done |
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | done |
-| 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | todo |
+| 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | done |
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | todo |
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | todo |
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | todo |
@@ -831,3 +831,71 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
 - Open questions for the user: none new. `auth.spec.ts`'s deactivation flake (pre-existing since
   Phase 02, already logged by Phases 08–11) is the only remaining E2E failure, unrelated to this
   phase and out of scope to fix per `test_suite_constraints.md`.
+
+### Phase 13 — Kriteria 4: Relevansi PkM — 2026-12-06
+- Built: the `kriteria-4` feature (6 screens, 4 forms, 8 actions, 8 queries, 4 schemas) reusing
+  Phase 12's `tridharma`/`prasarana` infrastructure with `kind: 'pkm'` — PkM (4.A.2), Kerjasama
+  PkM (4.C.1), Diseminasi Hasil PkM (4.C.2, the one genuinely new shape: owner server-resolved
+  from the linked PkM's current Ketua via a new `getTridharmaKetua` helper, never entered
+  directly), HKI PkM (4.C.3), plus 4.A.1 Sarana PkM as a thin wrapper over the already-complete
+  `compilePrasaranaTable(tx, ctx, 'pkm')`, and the seventh route (`kriteria-4-pratinjau.screen.tsx`,
+  `getCriterionPreviewQuery(4)`). Two additive extensions to Criterion 3's own shared compiler
+  bodies: `compileTridharmaTable` gained a `footerOrder` parameter (4.A.2's footer order is the
+  reverse of 3.A.2's), `compileKerjasamaTable` branched its second footer on the `kind` it already
+  took (4.C.1's is a row count, not 3.C.1's distinct-Mitra count) — both proven non-breaking by
+  Criterion 3's own golden tests staying green unchanged, plus one new case each.
+  `search-pkm-options.query.ts` gained the DTPR-ownership filter its own doc comment never got in
+  Phase 12 (required here since Diseminasi's entire ownership derives from the PkM this picker
+  returns, unlike Publikasi/HKI's informational-only "Penelitian terkait"). `updatePkmAction`'s
+  own `children` callback carries the Ketua-change cascade (`cascadeDiseminasiOwner`, a local
+  unexported function, not `saveTridharmaChildren` itself — that helper is shared with 3.A.2
+  Penelitian, which has no Diseminasi concept). Registered all five compilers; Criterion 4's
+  `nav-items.ts` entry moved to `/kriteria-4/pkm` (4.A.2, DTPR-reachable) with `entries.manage_own`
+  added and `soon: true` dropped; dropped all six Kriteria 4 rows from `planned-pages.ts`; moved
+  `under-construction.spec.ts`'s fixture to `/kriteria-5/tata-kelola`. Seed: 2 PkM (one verified),
+  1 Kerjasama PkM, 1 Diseminasi (linked to the verified PkM, owner read from its Ketua row), 1 HKI
+  PkM (added beyond the phase file's own Seed list — the user confirmed every table this phase
+  builds should have a demo row). `tests/e2e/kriteria-4.spec.ts`: a DTPR creates a PkM and submits
+  it, creates a Diseminasi picking that PkM (derived Ketua/Judul fields fill from the pick),
+  Kaprodi bulk-verifies both, both previews show the new rows and their own footers, and a DTPR is
+  redirected to `/forbidden` from `/kriteria-4/pratinjau` (D-18). `pnpm db:reset && pnpm verify &&
+  pnpm test:e2e` all green except the same pre-existing `auth.spec.ts` deactivation flake Phases
+  08–12 already logged (confirmed independent of this phase: reproduces on a clean `db:reset` with
+  nothing in this phase's own diff anywhere near auth/admin/user-management code).
+- How the work was done: a **workgroup**, continuing Phases 09–12's pattern, scaled down to this
+  phase's lighter net-new scope (no new shared feature trees — `tridharma`/`prasarana` already
+  exist). Item 1 (the shared-spine extensions) was built solo first. Item 2 was three thinkers in
+  parallel (`pkm` alone, `kerjasama-hki` paired, `diseminasi` alone), each posting a plan and a
+  done-report in the group thread. The leader's own tab lost its prompt cache after acking two of
+  the three thinkers' done-reports and was resumed in a new tab (this entry's author), which found
+  a second, unrelated tab also mid-resume on the same task — flagged to the user, who confirmed
+  this tab should be the one to continue. Re-verified all three thinkers' claims from scratch
+  (typecheck/lint/conventions/scoped tests) rather than trusting their reports, then finished items
+  3–6 (registry wiring, the seventh route, the seed, the E2E spec, the gate) solo, same reasoning
+  as the previous four phases.
+- Decisions and fixes not obvious from the files:
+  - **A stale test, not a regression**: `filter-nav-items.test.ts`'s own dtpr-role assertion still
+    expected Criterion 4 absent from a DTPR's nav, left over from before this phase's own
+    `nav-items.ts` fix made 4.A.2 DTPR-reachable. Updated to expect it, the same precedent Phase
+    12 set for Criterion 3's own equivalent assertion.
+  - **`pnpm test:e2e` has no build step of its own** (`webServer.command` is `pnpm start` →
+    `next start`, serving whatever `.next` build already exists) — the first E2E run after this
+    phase's new routes were added served the stale pre-Phase-13 build's catch-all "Sedang
+    dibangun" page for every new Kriteria 4 route. Fixed by running `pnpm build` before
+    `pnpm test:e2e`; worth a standing note for the next phase that adds new routes.
+  - **Two real bugs in this phase's own E2E spec, not the app**: the Diseminasi dialog's picked
+    PkM title renders twice (the `OptionPicker`'s own selected-option chip, then the "Judul"
+    `DerivedField` below it) — `getByRole('dialog').getByText(judulPkm)` needed `.last()`.
+    `entityRegistry`'s own `summary` for `diseminasi` is `"Diseminasi {lingkup} · {dosenNama}"` —
+    never `bentuk` or the linked PkM's judul — so the verification-queue row lookup had to filter
+    on that format instead of the `bentuk` text, which never appears there at all.
+  - **E2E runs that skip `pnpm db:reset` between them accumulate state that breaks several
+    unrelated, already-passing specs** (`master-import`'s exact duplicate-count assertion,
+    `period`'s "latest audit row" lookup, several "Ajukan" button timeouts under the load of
+    accumulated rows) — not a Phase 13 regression, confirmed by re-running the full suite against
+    a freshly reset database, which leaves only the one pre-existing `auth.spec.ts` flake. Worth
+    keeping in mind for any future debugging session that sees a wide, unrelated-looking spread of
+    E2E failures.
+- Deviations from the phase file: none.
+- Open questions for the user: none new. The pre-existing `auth.spec.ts` deactivation flake
+  (Phase 02, already logged by Phases 08–12) remains the only unrelated E2E failure.

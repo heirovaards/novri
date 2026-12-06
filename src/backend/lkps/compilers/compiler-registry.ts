@@ -23,6 +23,11 @@ import { compileTable3a3PengembanganDtpr } from './table-3a3-pengembangan-dtpr.c
 import { compileTable3c1KerjasamaPenelitian } from './table-3c1-kerjasama-penelitian.compiler';
 import { compileTable3c2Publikasi } from './table-3c2-publikasi.compiler';
 import { compileTable3c3HkiPenelitian } from './table-3c3-hki-penelitian.compiler';
+import { compileTable4a1SaranaPkm } from './table-4a1-sarana-pkm.compiler';
+import { compileTable4a2Pkm } from './table-4a2-pkm.compiler';
+import { compileTable4c1KerjasamaPkm } from './table-4c1-kerjasama-pkm.compiler';
+import { compileTable4c2DiseminasiPkm } from './table-4c2-diseminasi-pkm.compiler';
+import { compileTable4c3HkiPkm } from './table-4c3-hki-pkm.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -69,4 +74,9 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:3.C.1': compileTable3c1KerjasamaPenelitian,
   '2.1:3.C.2': compileTable3c2Publikasi,
   '2.1:3.C.3': compileTable3c3HkiPenelitian,
+  '2.1:4.A.1': compileTable4a1SaranaPkm,
+  '2.1:4.A.2': compileTable4a2Pkm,
+  '2.1:4.C.1': compileTable4c1KerjasamaPkm,
+  '2.1:4.C.2': compileTable4c2DiseminasiPkm,
+  '2.1:4.C.3': compileTable4c3HkiPkm,
 };

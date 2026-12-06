@@ -2,6 +2,7 @@
 
 import type { ResolvedYear } from '@shared/types/period.type';
 import type { FileRef } from '@shared/types/file-ref.type';
+import { lingkupOptions } from '@shared/constants/lingkup-options';
 import { CircleX } from 'lucide-react';
 import { FormField } from '../../../shared/components/form/form-field.component';
 import { NumberInput } from '../../../shared/components/form/number-input.component';
@@ -12,12 +13,6 @@ import { YearAmountGrid } from '../../../shared/components/form/year-amount-grid
 import { EvidenceUploader } from '../../../shared/components/form/evidence-uploader.component';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/components/ui/select';
 import { Input } from '../../../shared/components/ui/input';
-
-const SUMBER_OPTIONS = [
-  { value: 'L', label: 'L — Lokal/Wilayah' },
-  { value: 'N', label: 'N — Nasional' },
-  { value: 'I', label: 'I — Internasional' },
-] as const;
 
 const NONE_VALUE = '__none__';
 
@@ -187,7 +182,7 @@ export function TridharmaFormFields({
               <SelectItem value={NONE_VALUE} disabled>
                 Pilih…
               </SelectItem>
-              {SUMBER_OPTIONS.map((option) => (
+              {lingkupOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>

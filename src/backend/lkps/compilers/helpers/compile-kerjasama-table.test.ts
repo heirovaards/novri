@@ -111,4 +111,19 @@ describe('compileKerjasamaTable', () => {
 
     expect((await compileKerjasamaTable(db, { prodiId, period, mode: 'export' }, 'penelitian')).rows).toEqual([]);
   });
+
+  // PRD §8.29's second footer counts rows ("Jumlah Kerjasama"), not distinct Mitra like §8.24's
+  // own "Jumlah Mitra Kerjasama" — two rows sharing one Mitra prove the two counts really differ.
+  it("counts rows, not distinct Mitra, for kind: 'pkm' (PRD §8.29)", async () => {
+    const [rowA] = await db.insert(kerjasamaTable).values({ prodiId, kind: 'pkm', judul: 'Kerjasama PkM A', mitraId, sumberLingkup: 'L', durasiTahun: 1, status: 'verified' }).returning({ id: kerjasamaTable.id });
+    const [rowB] = await db.insert(kerjasamaTable).values({ prodiId, kind: 'pkm', judul: 'Kerjasama PkM B', mitraId, sumberLingkup: 'L', durasiTahun: 1, status: 'verified' }).returning({ id: kerjasamaTable.id });
+    await db.insert(kerjasamaDanaTable).values([
+      { kerjasamaId: rowA!.id, academicYearId: period.ts.id, amountRp: 1_000_000 },
+      { kerjasamaId: rowB!.id, academicYearId: period.ts.id, amountRp: 2_000_000 },
+    ]);
+
+    const model = await compileKerjasamaTable(db, { prodiId, period, mode: 'export' }, 'pkm');
+    expect(model.code).toBe('4.C.1');
+    expect(model.footer[1]).toEqual({ label: 'Jumlah Kerjasama', labelColSpan: 8, cells: [{ v: 2, kind: 'int', align: 'right', bold: true }] });
+  });
 });

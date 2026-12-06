@@ -70,8 +70,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.delete(evidenceLinkTable);
-  await db.delete(fileTable);
   await db.delete(periodAttachmentTable);
+  await db.delete(fileTable);
   await db.delete(tridharmaDanaTable);
   await db.delete(tridharmaMahasiswaTable);
   await db.delete(tridharmaDosenTable);
@@ -167,5 +167,19 @@ describe('compileTridharmaTable', () => {
 
     const model = await compileTridharmaTable(db, { prodiId, period, mode: 'export' }, 'penelitian', LABELS);
     expect(model.preamble).toEqual([{ label: 'Roadmap', cell: { v: 'roadmap-penelitian.pdf', kind: 'evidence', align: 'left', evidence: [{ fileId, name: 'roadmap-penelitian.pdf' }] } }]);
+  });
+
+  // PRD §8.28 (4.A.2) swaps the two count footers vs §8.22 (3.A.2): row count before distinct
+  // Jenis Hibah count, not after. `footerOrder: 'rowsFirst'` is Phase 13's own addition — the
+  // test above (no `footerOrder` in `LABELS`) pins that 3.A.2's own order is unaffected by it.
+  it("puts the row count before the Jenis Hibah count when footerOrder is 'rowsFirst' (PRD §8.28)", async () => {
+    const [row] = await db.insert(tridharmaTable).values({ prodiId, kind: 'pkm', judul: 'PkM A', jenisHibahId, sumberLingkup: 'L', durasiTahun: 1, status: 'verified' }).returning({ id: tridharmaTable.id });
+    await db.insert(tridharmaDosenTable).values({ tridharmaId: row!.id, dosenId, peran: 'ketua' });
+    await db.insert(tridharmaDanaTable).values({ tridharmaId: row!.id, academicYearId: period.ts.id, amountRp: 5_000_000 });
+
+    const model = await compileTridharmaTable(db, { prodiId, period, mode: 'export' }, 'pkm', { ...LABELS, code: '4.A.2', roadmapKind: 'roadmap_pkm', footerOrder: 'rowsFirst' });
+
+    expect(model.footer[1]).toEqual({ label: 'Jumlah Penelitian', labelColSpan: 10, cells: [{ v: 1, kind: 'int', align: 'right', bold: true }] });
+    expect(model.footer[2]).toEqual({ label: 'Jumlah Jenis Hibah', labelColSpan: 10, cells: [{ v: 1, kind: 'int', align: 'right', bold: true }] });
   });
 });

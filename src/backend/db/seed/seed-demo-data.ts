@@ -44,6 +44,7 @@ import { kerjasamaTable } from '../tables/kerjasama.table';
 import { kerjasamaDanaTable } from '../tables/kerjasama-dana.table';
 import { publikasiTable } from '../tables/publikasi.table';
 import { hkiTable } from '../tables/hki.table';
+import { diseminasiTable } from '../tables/diseminasi.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -304,6 +305,25 @@ const PUBLIKASI_SEED = [
 
 /** 3.C.3 Perolehan HKI (Granted) — 1 row, also linked to `PENELITIAN_SEED[3]`. */
 const HKI_SEED = [{ judul: '[Judul HKI Penelitian 1]', dosenIndex: 2, jenisLabel: 'Hak Cipta', startYearOffset: -1, penelitianIndex: 3 as number | null }];
+
+/**
+ * 4.A.2 PkM — 2 rows (phase 13 — PRD §8.27–§8.31), same shape as `PENELITIAN_SEED` with
+ * `kind: 'pkm'`. `pkmIds[0]` (PkM 1, verified) is the one later linked by Diseminasi and HKI PkM
+ * below.
+ */
+const PKM_SEED = [
+  { judul: '[Judul PkM 1]', ketuaIndex: 0, anggotaIndexes: [1], mahasiswaCount: 2, jenisHibahLabel: 'Hibah Internal PT', sumberLingkup: 'L' as const, durasiTahun: 1, dana: { '-1': 10_000_000, '0': 12_000_000 }, status: 'verified' as const },
+  { judul: '[Judul PkM 2]', ketuaIndex: 1, anggotaIndexes: [] as number[], mahasiswaCount: 0, jenisHibahLabel: 'Mandiri', sumberLingkup: 'L' as const, durasiTahun: 1, dana: { '0': 5_000_000 }, status: 'draft' as const },
+];
+
+/** 4.C.1 Kerjasama PkM — 1 row; Penanggung Jawab is a DTPR, same `ownerMode: 'dosen_or_prodi'` exercise as `KERJASAMA_SEED`. */
+const KERJASAMA_PKM_SEED = [{ judul: '[Judul Kerjasama PkM 1]', penanggungJawabIndex: 1, mitraNama: '[Nama Mitra 2]', sumberLingkup: 'N' as const, durasiTahun: 1, dana: { '0': 20_000_000 } }];
+
+/** 4.C.2 Diseminasi Hasil PkM — 1 row, linked to `PKM_SEED[0]` (verified); owner mirrors that PkM's Ketua. */
+const DISEMINASI_PKM_SEED = [{ pkmIndex: 0 as number, lingkup: 'N' as const, startYearOffset: 0, bentuk: '[Bentuk Diseminasi PkM 1]' }];
+
+/** 4.C.3 Perolehan HKI PkM — 1 row, also linked to `PKM_SEED[0]`. */
+const HKI_PKM_SEED = [{ judul: '[Judul HKI PkM 1]', dosenIndex: 0, jenisLabel: 'Hak Cipta', startYearOffset: 0, pkmIndex: 0 as number | null }];
 
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
@@ -1042,6 +1062,165 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
           prodiId,
           ownerDosenId: dosenId,
           kind: 'penelitian',
+          judul: seed.judul,
+          jenisId: jenisHkiByLabel.get(seed.jenisLabel) ?? null,
+          dosenId,
+          academicYearId,
+          tridharmaId,
+          status: 'verified',
+          submittedAt: new Date('2026-02-18T09:00:00Z'),
+          submittedBy: adminProdiId,
+          verifiedAt: new Date('2026-02-20T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
+
+      // Kriteria 4 (phase 13 — PRD §8.27–§8.31): PkM, Kerjasama PkM, Diseminasi Hasil PkM and
+      // HKI PkM. 4.A.1 Sarana PkM reuses `PRASARANA_SEED`'s own rows (already ticked for PkM
+      // via `usePenelitian`/`usePendidikan` — nothing further needed), same `tridharma`/
+      // `kerjasama`/`hki` tables as Kriteria 3 with `kind: 'pkm'`.
+      const pkmIds: (string | null)[] = [];
+
+      for (const seed of PKM_SEED) {
+        const [existingPkm] = await db.select({ id: tridharmaTable.id }).from(tridharmaTable).where(and(eq(tridharmaTable.kind, 'pkm'), eq(tridharmaTable.judul, seed.judul)));
+        if (existingPkm) {
+          pkmIds.push(existingPkm.id);
+          continue;
+        }
+
+        const ketuaDosenId = dosenIds[seed.ketuaIndex];
+        if (!ketuaDosenId) {
+          pkmIds.push(null);
+          continue;
+        }
+
+        const isDraft = seed.status === 'draft';
+        const isVerified = seed.status === 'verified';
+        const submittedBy = ketuaDosenId === dosenIds[1] ? dtpr1UserId : adminProdiId;
+
+        const [pkmRow] = await db
+          .insert(tridharmaTable)
+          .values({
+            prodiId,
+            ownerDosenId: ketuaDosenId,
+            kind: 'pkm',
+            judul: seed.judul,
+            jenisHibahId: jenisHibahByLabel.get(seed.jenisHibahLabel) ?? null,
+            sumberLingkup: seed.sumberLingkup,
+            durasiTahun: seed.durasiTahun,
+            status: seed.status,
+            submittedAt: isDraft ? null : new Date('2026-02-18T09:00:00Z'),
+            submittedBy: isDraft ? null : submittedBy,
+            verifiedAt: isVerified ? new Date('2026-02-20T10:00:00Z') : null,
+            verifiedBy: isVerified ? kaprodiId : null,
+          })
+          .returning({ id: tridharmaTable.id });
+        const tridharmaId = pkmRow!.id;
+        pkmIds.push(tridharmaId);
+
+        await db.insert(tridharmaDosenTable).values({ tridharmaId, dosenId: ketuaDosenId, peran: 'ketua' });
+        for (const anggotaIndex of seed.anggotaIndexes) {
+          const anggotaDosenId = dosenIds[anggotaIndex];
+          if (!anggotaDosenId) continue;
+          await db
+            .insert(tridharmaDosenTable)
+            .values({ tridharmaId, dosenId: anggotaDosenId, peran: 'anggota' })
+            .onConflictDoNothing({ target: [tridharmaDosenTable.tridharmaId, tridharmaDosenTable.dosenId] });
+        }
+        for (let studentOffset = 0; studentOffset < seed.mahasiswaCount; studentOffset += 1) {
+          const studentId = mahasiswaIds[studentOffset];
+          if (!studentId) continue;
+          await db
+            .insert(tridharmaMahasiswaTable)
+            .values({ tridharmaId, mahasiswaId: studentId })
+            .onConflictDoNothing({ target: [tridharmaMahasiswaTable.tridharmaId, tridharmaMahasiswaTable.mahasiswaId] });
+        }
+
+        const pkmDanaRows = Object.entries(seed.dana)
+          .map(([offset, amountRp]) => ({ academicYearId: yearIdForOffset(Number(offset)), amountRp }))
+          .filter((entry): entry is { academicYearId: string; amountRp: number } => !!entry.academicYearId);
+        if (pkmDanaRows.length > 0) {
+          await db.insert(tridharmaDanaTable).values(pkmDanaRows.map((entry) => ({ tridharmaId, ...entry })));
+        }
+      }
+
+      // 4.C.1 Kerjasama PkM — 1 row; Penanggung Jawab is `dtpr1`, exercising `ownerMode: 'dosen_or_prodi'`.
+      for (const seed of KERJASAMA_PKM_SEED) {
+        const [existingKerjasamaPkm] = await db.select({ id: kerjasamaTable.id }).from(kerjasamaTable).where(and(eq(kerjasamaTable.kind, 'pkm'), eq(kerjasamaTable.judul, seed.judul)));
+        if (existingKerjasamaPkm) continue;
+
+        const penanggungJawabDosenId = dosenIds[seed.penanggungJawabIndex] ?? null;
+        const [kerjasamaPkmRow] = await db
+          .insert(kerjasamaTable)
+          .values({
+            prodiId,
+            ownerDosenId: penanggungJawabDosenId,
+            kind: 'pkm',
+            judul: seed.judul,
+            mitraId: mitraIdByNama.get(seed.mitraNama) ?? null,
+            sumberLingkup: seed.sumberLingkup,
+            durasiTahun: seed.durasiTahun,
+            status: 'verified',
+            submittedAt: new Date('2026-02-18T09:00:00Z'),
+            submittedBy: penanggungJawabDosenId ? dtpr1UserId : adminProdiId,
+            verifiedAt: new Date('2026-02-20T10:00:00Z'),
+            verifiedBy: kaprodiId,
+          })
+          .returning({ id: kerjasamaTable.id });
+
+        const kerjasamaPkmDanaRows = Object.entries(seed.dana)
+          .map(([offset, amountRp]) => ({ academicYearId: yearIdForOffset(Number(offset)), amountRp }))
+          .filter((entry): entry is { academicYearId: string; amountRp: number } => !!entry.academicYearId);
+        if (kerjasamaPkmDanaRows.length > 0) {
+          await db.insert(kerjasamaDanaTable).values(kerjasamaPkmDanaRows.map((entry) => ({ kerjasamaId: kerjasamaPkmRow!.id, ...entry })));
+        }
+      }
+
+      // 4.C.2 Diseminasi Hasil PkM — 1 row, linked to `PKM_SEED[0]` (verified). Owner is that
+      // PkM's current Ketua, read rather than re-picked — the same server-resolved-owner rule
+      // `createDiseminasiPkmAction` enforces, exercised directly here since this script writes
+      // tables, not through actions.
+      for (const seed of DISEMINASI_PKM_SEED) {
+        const tridharmaId = pkmIds[seed.pkmIndex];
+        const academicYearId = yearIdForOffset(seed.startYearOffset);
+        if (!tridharmaId || !academicYearId) continue;
+
+        const [existingDiseminasi] = await db.select({ id: diseminasiTable.id }).from(diseminasiTable).where(and(eq(diseminasiTable.tridharmaId, tridharmaId), eq(diseminasiTable.bentuk, seed.bentuk)));
+        if (existingDiseminasi) continue;
+
+        const [ketuaRow] = await db.select({ dosenId: tridharmaDosenTable.dosenId }).from(tridharmaDosenTable).where(and(eq(tridharmaDosenTable.tridharmaId, tridharmaId), eq(tridharmaDosenTable.peran, 'ketua')));
+        const ownerDosenId = ketuaRow?.dosenId ?? null;
+        if (!ownerDosenId) continue;
+
+        await db.insert(diseminasiTable).values({
+          prodiId,
+          ownerDosenId,
+          tridharmaId,
+          lingkup: seed.lingkup,
+          academicYearId,
+          bentuk: seed.bentuk,
+          status: 'verified',
+          submittedAt: new Date('2026-02-18T09:00:00Z'),
+          submittedBy: ownerDosenId === dosenIds[1] ? dtpr1UserId : adminProdiId,
+          verifiedAt: new Date('2026-02-20T10:00:00Z'),
+          verifiedBy: kaprodiId,
+        });
+      }
+
+      // 4.C.3 Perolehan HKI PkM (Granted) — 1 row, also linked to `PKM_SEED[0]`.
+      for (const seed of HKI_PKM_SEED) {
+        const dosenId = dosenIds[seed.dosenIndex];
+        const academicYearId = yearIdForOffset(seed.startYearOffset);
+        if (!dosenId || !academicYearId) continue;
+
+        const [existingHkiPkm] = await db.select({ id: hkiTable.id }).from(hkiTable).where(and(eq(hkiTable.kind, 'pkm'), eq(hkiTable.judul, seed.judul)));
+        if (existingHkiPkm) continue;
+
+        const tridharmaId = seed.pkmIndex !== null ? pkmIds[seed.pkmIndex] ?? null : null;
+        await db.insert(hkiTable).values({
+          prodiId,
+          ownerDosenId: dosenId,
+          kind: 'pkm',
           judul: seed.judul,
           jenisId: jenisHkiByLabel.get(seed.jenisLabel) ?? null,
           dosenId,
