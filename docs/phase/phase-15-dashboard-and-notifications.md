@@ -47,10 +47,10 @@ Any score, grade, target, threshold colour or prediction of accreditation result
 - E2E (`dashboard.spec.ts`): Kaprodi sees `x / 31` and opens the verification queue from the KPI; DTPR sees a returned entry in "Tugas Saya" and opens it; the bell count drops after resubmission.
 
 ## Acceptance checklist
-- [ ] FR-14 AC1–AC4 pass.
-- [ ] FR-17 AC1–AC3 pass.
-- [ ] No text or visual on the dashboard implies a target or score (search the UI copy for "target", "skor", "nilai akreditasi", "prediksi").
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-14 AC1–AC4 pass.
+- [x] FR-17 AC1–AC3 pass.
+- [x] No text or visual on the dashboard implies a target or score (search the UI copy for "target", "skor", "nilai akreditasi", "prediksi").
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

@@ -56,6 +56,9 @@ function violationFor(fromFileName: string, from: { zone: Zone }, target: Target
       // The active period chip is layout-wide infrastructure (every app/(app) page shows it in
       // the top bar), the same category as the session user above.
       if (target.path === 'features/period/queries/get-active-period.query' && fromFileName.endsWith('layout.tsx')) return null;
+      // The notification bell/sidebar badge is the same category: layout-wide infrastructure
+      // shown on every app/(app) page, server-rendered once in the shell layout (no polling).
+      if (target.path === 'features/notifications/queries/get-notification-counts.query' && fromFileName.endsWith('layout.tsx')) return null;
       return `app/ may only import *.handler files from src/backend, got @backend/${target.path}`;
     }
     if (target.zone === 'shared') {

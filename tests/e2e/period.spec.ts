@@ -18,8 +18,11 @@ async function signIn(page: Page, email: string, password: string) {
 // button is correctly withheld while a period is open — see the phase log for this deviation.
 test('the top bar and Periode screen show the active seeded period, and creation is withheld while it is open', async ({ page }) => {
   await signIn(page, KAPRODI.email, KAPRODI.password);
-  await expect(page.getByText('TS 2025/2026')).toBeVisible();
-  await expect(page.getByText('Terbuka')).toBeVisible();
+  // Scoped to the top bar: Phase 15's own dashboard breadcrumb also prints "TS · Terbuka · ..."
+  // on the same landing page, so an unscoped `getByText('Terbuka')` is no longer unique.
+  const topBar = page.getByRole('banner');
+  await expect(topBar.getByText('TS 2025/2026')).toBeVisible();
+  await expect(topBar.getByText('Terbuka')).toBeVisible();
 
   await page.goto('/periode');
   await expect(page.getByRole('main').getByText('TS 2025/2026')).toBeVisible();

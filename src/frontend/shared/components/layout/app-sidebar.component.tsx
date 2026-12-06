@@ -4,8 +4,20 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from 'cn';
 import type { NavGroup } from '../../navigation/nav-items';
+import type { NotificationCounts } from '@backend/features/notifications/queries/get-notification-counts.query';
 
-export function AppSidebar({ groups, collapsed }: { groups: NavGroup[]; collapsed: boolean }) {
+export function AppSidebar({
+  groups,
+  collapsed,
+  notifications,
+}: {
+  groups: NavGroup[];
+  collapsed: boolean;
+  /** Badges the one nav item whose href matches, never a new NavItem field — today that is only
+   * ever the Verifikasi item, since the Tugas Saya notification href carries a `#` fragment that
+   * never equals a plain nav href. */
+  notifications: NotificationCounts;
+}) {
   const pathname = usePathname();
 
   return (
@@ -26,6 +38,7 @@ export function AppSidebar({ groups, collapsed }: { groups: NavGroup[]; collapse
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              const badgeCount = item.href === notifications.href && notifications.count > 0 ? notifications.count : null;
               return (
                 <Link
                   key={item.href}
@@ -33,16 +46,37 @@ export function AppSidebar({ groups, collapsed }: { groups: NavGroup[]; collapse
                   aria-current={active ? 'page' : undefined}
                   title={item.soon ? `${item.label} — sedang dibangun` : undefined}
                   className={cn(
-                    'hover:bg-sidebar-accent flex h-[38px] items-center gap-3 border-l-[3px] pr-3 pl-[13px] text-sm',
+                    'hover:bg-sidebar-accent relative flex h-[38px] items-center gap-3 border-l-[3px] pr-3 pl-[13px] text-sm',
                     active ? 'border-sidebar-primary bg-white/10 font-semibold text-white' : 'border-transparent text-sidebar-foreground',
                     item.soon && !active && 'text-sidebar-foreground/60',
                   )}
                 >
                   <Icon aria-hidden className="size-[18px] shrink-0" />
-                  {collapsed ? null : (
+                  {collapsed ? (
+                    badgeCount !== null ? (
+                      <span
+                        className={cn(
+                          'absolute top-1 left-7 rounded-full px-1 text-[10px] font-semibold',
+                          active ? 'bg-brand-700 text-white' : 'text-brand-100',
+                        )}
+                      >
+                        {badgeCount > 99 ? '99+' : badgeCount}
+                      </span>
+                    ) : null
+                  ) : (
                     <>
                       <span className="flex-1 truncate">{item.label}</span>
                       {item.soon ? <span className="bg-sidebar-muted/20 text-sidebar-muted shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase">Segera</span> : null}
+                      {badgeCount !== null ? (
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                            active ? 'bg-brand-700 text-white' : 'text-brand-100',
+                          )}
+                        >
+                          {badgeCount > 99 ? '99+' : badgeCount}
+                        </span>
+                      ) : null}
                     </>
                   )}
                 </Link>

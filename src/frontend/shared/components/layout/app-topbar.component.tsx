@@ -1,6 +1,7 @@
 import { PanelLeft } from 'lucide-react';
 import type { SessionUser } from '@shared/types/session-user.type';
 import type { ResolvedPeriod } from '@shared/types/period.type';
+import type { NotificationCounts } from '@backend/features/notifications/queries/get-notification-counts.query';
 import { Button } from '../ui/button';
 import { AppLogo } from './app-logo.component';
 import { PeriodSwitcher } from './period-switcher.component';
@@ -10,10 +11,12 @@ import { UserMenu } from './user-menu.component';
 export function AppTopbar({
   user,
   activePeriod,
+  notifications,
   onToggleSidebar,
 }: {
   user: SessionUser;
   activePeriod: ResolvedPeriod | null;
+  notifications: NotificationCounts;
   onToggleSidebar: () => void;
 }) {
   return (
@@ -28,7 +31,7 @@ export function AppTopbar({
       </div>
       <div className="flex items-center gap-3">
         <PeriodSwitcher activePeriod={activePeriod} />
-        <NotificationBell />
+        <NotificationBell notifications={notifications} />
         <UserMenu user={user} />
       </div>
     </header>

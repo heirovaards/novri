@@ -35,7 +35,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | done |
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | done |
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | done |
-| 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | todo |
+| 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | done |
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | todo |
 | 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | todo |
 | 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | todo |
@@ -977,4 +977,62 @@ Dosen-link requirement), not a design the books described wrongly.
     header array with no casing decision left to make.
 - Deviations from the phase file: the completeness test's path (above) is the only one, and it is
   mechanical — same file, same content, different location for a reason the test itself documents.
+- Open questions for the user: none new.
+
+### Phase 15 — Dashboard & Notifications — 2026-12-06
+- Built: the `dashboard` feature (`compute-indicator-values.ts` + three queries —
+  `getDashboardKpisQuery`, `getCriterionCompletenessQuery`, `getIndicatorValuesQuery`,
+  `getMyTasksQuery` — and four components — `DashboardKpiRow`, `CriterionCompletenessCard`,
+  `IndicatorValuesCard`, `MyTasksCard` — composed in a rewritten `dashboard.screen.tsx`, replacing
+  the Phase 02 placeholder); the `notifications` feature (`getNotificationCountsQuery`), wired to
+  the real `NotificationBell` (was a literal `return null` stub) and a count badge on the
+  Verifikasi sidebar item, both threaded as a plain prop from `app/(app)/layout.tsx` through
+  `AppShell`. Extracted `loadAllEntryResults` out of `compute-all-table-statuses.ts`'s own internal
+  loop (zero behaviour change there) so every dashboard/notification query shares one entity-wide
+  pass per request (`cache()`-wrapped, the same per-request memoisation
+  `getCurrentProdiId`/`getActivePeriodQuery` already use) instead of each repeating it — the NFR
+  the phase file itself calls out ("do not call `runEntryRules` per entry in a loop on page load").
+- Real bug caught and fixed before shipping: making `loadAllEntryResults` cover the three Identitas
+  entities (needed so its "submitted"/"returned" counts match what the Verifikasi queue itself
+  counts) by looping `entityRegistry` and calling the existing `runTableRules` with a borrowed
+  table code for the codeless Identitas entities would have silently checked those rows against a
+  *different* entity's rules and evidence scope — `runTableRules` derives `entityType` **from**
+  its `tableCode` argument. Fixed by extracting its row-checking body into a new
+  `runEntryRulesForRows(tx, {prodiId, period, entityType, entries})`
+  (`src/backend/lkps/validation/run-entry-rules-for-rows.ts`), which takes `entityType` directly;
+  `runTableRules` is now a thin wrapper, unchanged behaviour, confirmed by its own existing tests
+  staying green. A regression test inserts a real `identitas_pengusul` row and asserts it gets a
+  genuine violation under its own entity type.
+- Seed: confirmed by reading `seed-demo-data.ts` directly that the existing seed already drives a
+  non-trivial dashboard (9 draft, 2 returned, 3 submitted, 20 verified entries project-wide, and no
+  evidence links anywhere) — no new seed data needed. `tests/e2e/dashboard.spec.ts`: Kaprodi sees
+  `x / 31` and opens `/verifikasi` from the Menunggu Verifikasi KPI; DTPR sees the seed's own
+  returned Penelitian row in "Tugas Saya", opens it from there, resubmits it with evidence, and the
+  bell count drops from 1 to 0 — reusing the existing seed fixture end to end, no new rows. `pnpm
+  db:reset && pnpm verify && pnpm test:e2e` (27 specs, `--workers=1`) all green; UI-copy search for
+  "target"/"skor"/"nilai akreditasi"/"prediksi" across the dashboard and touched shared components
+  found nothing.
+- How the work was done: **solo**, following the PRD's own plan — the shared `loadAllEntryResults`
+  extraction and the single-file `DashboardScreen` composition tied the five deliverables together
+  too tightly to split usefully.
+- Decisions and fixes not obvious from the files:
+  - **Only "Menunggu Verifikasi" actually links to `/verifikasi`.** Confirmed by reading
+    `list-verification-queue.query.ts`'s own doc comment that the queue is submitted-only — it
+    never lists `returned` rows, so "Dikembalikan" cannot filter it the way the phase file's own
+    Step 1 casually suggests. The other three row-level KPIs link to their first affected row's own
+    route via `getEntityConfig(row.entityType).routeFor(row)` instead.
+  - **A real import-boundary check needed a second named exception**: `app/(app)/layout.tsx`
+    calling `getNotificationCountsQuery()` directly is the same "layout-wide infrastructure, fetched
+    once, no polling" category as the existing `get-active-period.query` carve-out in
+    `check-import-boundaries.ts` — added next to it, not as a blanket rule relaxation.
+  - **A stale `next start` process from earlier in the session was reused by Playwright's
+    `reuseExistingServer`** and served an out-of-date build, making nearly every spec in the suite
+    fail with unrelated-looking errors on the first full e2e run; killing that process and letting
+    a fresh server start fixed all of them. Documented in `codebase_patterns/test_suite_constraints
+    .md` alongside the one genuine regression the exclusive run did catch:
+    `period.spec.ts`'s unscoped `getByText('Terbuka')` became ambiguous once the new dashboard
+    breadcrumb also prints "Terbuka" on the same landing page — fixed by scoping that older
+    assertion to the top bar (`getByRole('banner')`), not by changing the new, correct text.
+- Deviations from the phase file: none beyond the fixes above, which are all within the files the
+  phase file itself lists.
 - Open questions for the user: none new.
