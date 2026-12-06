@@ -1,6 +1,11 @@
 # Phases — Sistem Informasi LKPS
 
-Nineteen phases (00 to 18). Each phase is one work order sized for one agent session. Work on them **in order**; a phase may start only when every phase it depends on is `done`.
+Twenty phases (00 to 19). Each phase is one work order sized for one agent session. Work on them **in order**; a phase may start only when every phase it depends on is `done`.
+
+Phase 19 was added on 2026-12-06 (D-09 in `docs/PRD.md` §5), after Phase 15 closed. It reverses
+part of the thesis-fixed scope (accreditation scoring, email/push notifications) that every
+earlier phase file and the other 18 phases were planned without — it does not feed Phase 17 or
+18, and neither of those depends on it.
 
 ## How to run a phase
 
@@ -39,6 +44,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | todo |
 | 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | todo |
 | 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | todo |
+| 19 | [Notifications & scoring](./phase-19-notifications-and-scoring.md) | S6 | 15, 16 | todo |
 
 ## Dependency sketch
 
@@ -48,6 +54,9 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
                                       │           └→ 14 ─┤
                                       └→ 09 ─┬→ 10       ├→ 15 ─┐
                                              └→ 11 ──────┼→ 16 → 17 ─┴→ 18
+
+19 branches off 15 and 16 (not shown above to avoid redrawing the whole diagram): 15, 16 → 19.
+It does not feed 17 or 18, and neither of those depends on it.
 ```
 
 ## Sprint mapping (thesis Scrum plan)
@@ -59,7 +68,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | S3 | Kriteria 2 | 09–11 | Data Mahasiswa by year, curriculum matrices, Data Lulusan feeding 2.B.4 / 2.B.5 / 2.B.6 |
 | S4 | Kriteria 3 & 4 | 12–13 | One research item with lecturers, students, funding, a linked publication and HKI; the same for PkM |
 | S5 | Kriteria 5 & 6, dashboard | 14–15 | All 31 tables reachable; dashboard completeness and raw indicators |
-| S6 | Export, lock, UAT | 16–18 | Full export with evidence ZIP; submit and lock; UAT script run |
+| S6 | Export, lock, UAT, notifications & scoring | 16–19 | Full export with evidence ZIP; submit and lock; UAT script run; email/push notification delivery; accreditation scoring on the dashboard |
 
 ## What each phase adds to shared registries
 

@@ -54,7 +54,7 @@ All suites green: `pnpm verify`, the full Playwright suite (phase specs + journe
 - [ ] Seven journeys pass from a clean database.
 - [ ] Backup and restore round trip verified.
 - [ ] `docs/UAT.md` and `docs/CONFIRM-LIST.md` are ready to hand to Novriani and the Kaprodi.
-- [ ] `docs/phase/README.md` shows all 19 phases Done.
+- [ ] `docs/phase/README.md` shows all 19 phases 00–18 Done (Phase 19 is a separate, later addition — see D-09 — and is not required for this checklist).
 
 ## Verify
 ```bash

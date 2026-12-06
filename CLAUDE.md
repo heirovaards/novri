@@ -8,7 +8,7 @@ This file is the operating manual for any AI coding agent working in this reposi
 
 Core idea: users never type into the official tables. They enter each fact once (a lecturer, a research project, a lab). The system verifies it, compiles the 31 official tables automatically, and exports them to Excel.
 
-The project is a thesis build ("Rancang Bangun Sistem Informasi Laporan Kinerja Program Studi Menggunakan Pendekatan Scrum"). Scope is fixed by the thesis proposal: **no accreditation scoring, no LED, one prodi**.
+The project is a thesis build ("Rancang Bangun Sistem Informasi Laporan Kinerja Program Studi Menggunakan Pendekatan Scrum"). Scope is fixed by the thesis proposal: **no LED, one prodi**. Accreditation scoring and email/push notifications, previously excluded, are now in scope as Phase 19 (`docs/phase/phase-19-notifications-and-scoring.md`).
 
 ## 2. Source-of-truth documents
 

@@ -30,9 +30,11 @@ Prodi SI collects LKPS data in OneDrive folders and spreadsheets from different 
 
 ### 1.3 Non-goals (hard limits from the proposal's Batasan Masalah)
 1. No Laporan Evaluasi Diri (LED) content.
-2. No accreditation scoring, predicted rating, thresholds, targets, "readiness for Unggul" or action plans.
-3. No multi-prodi or multi-fakultas UI. The data model carries `prodi_id` everywhere, but only Prodi SI exists.
-4. No external integrations (PDDikti, Sekata, Google Scholar), no SSO, no email.
+2. No multi-prodi or multi-fakultas UI. The data model carries `prodi_id` everywhere, but only Prodi SI exists.
+3. No external integrations (PDDikti, Sekata, Google Scholar), no SSO.
+
+Accreditation scoring and email/push notifications were originally excluded here too (see D-01,
+D-02 in §5) but are now in scope, built in Phase 19 — see FR-17 and the Scope table in §2.
 
 ### 1.4 Success metrics
 
@@ -54,13 +56,14 @@ Prodi SI collects LKPS data in OneDrive folders and spreadsheets from different 
 | All 31 data tables in 6 criteria, plus Gambar 1.A and the two roadmap links | Sekata research/PkM import |
 | Master data (Dosen, Mahasiswa, Mitra, Mata Kuliah, PL, CPL, CPMK) | Google Scholar publication lookup |
 | Excel import for Dosen and Mahasiswa | Multi-prodi onboarding UI |
-| Entry-level verification by Kaprodi | SSO (Microsoft 365), email notifications |
+| Entry-level verification by Kaprodi | SSO (Microsoft 365) |
 | Evidence file upload and library | Copying period-scoped data into a new period |
 | Validation rules (errors and warnings) | Curriculum versioning |
-| Dashboard (readiness and raw indicators, no scoring) | Dark mode |
+| Dashboard (readiness and raw indicators) | Dark mode |
 | Official-table preview and Excel export (table, criterion, full, full + evidence ZIP) | |
 | Period submission, lock and snapshot | |
-| Audit trail, in-app notification counts | |
+| Audit trail, in-app notification counts, email/push notifications (Phase 19) | |
+| Dashboard accreditation scoring (Phase 19) | |
 
 ---
 
@@ -159,14 +162,15 @@ Required data per input type: E and D need at least 1 entry (or Nihil); Y needs 
 
 | ID | Date | Decision |
 |---|---|---|
-| D-01 | 2026-11-08 | Scope follows the thesis proposal: Prodi SI only, 6 criteria, no scoring. Data model is multi-prodi-ready. |
-| D-02 | 2026-11-08 | "Rencana Aksi → Unggul" and any accreditation target are removed from the product. |
+| D-01 | 2026-11-08 | Scope follows the thesis proposal: Prodi SI only, 6 criteria. Data model is multi-prodi-ready. Superseded in part by D-09 (scoring). |
+| D-02 | 2026-11-08 | "Rencana Aksi → Unggul" and any accreditation target are removed from the product. Superseded by D-09. |
 | D-03 | 2026-11-08 | Five roles; Kaprodi is the only verifier (one-step verification). |
 | D-04 | 2026-11-08 | Email + password login only. Accounts are created by Admin Sistem. |
 | D-05 | 2026-11-08 | Evidence is uploaded as files (PDF/JPG/PNG ≤ 5 MB), not pasted links. |
 | D-06 | 2026-11-08 | Excel import for Dosen and Mahasiswa, audit trail and period lock are in the MVP. External integrations are future scope. |
 | D-07 | 2026-11-08 | Stack: Next.js + PostgreSQL, shadcn/ui + Tailwind, MyAtma-orange theme, Docker for local/UAT. Production hosting undecided. |
 | D-08 | 2026-11-08 | Code convention: one file per page and one file per function, with distinct names. |
+| D-09 | 2026-12-06 | Reverses D-01/D-02's scoring exclusion and FR-17.3's "no email, no push": accreditation scoring and email/push notifications are now in scope, built in Phase 19. "No LED" and "one prodi" (the rest of D-01) still stand. |
 | D-09 | 2026-11-13 | One Next.js app with code split into `src/frontend` and `src/backend`, folders named by feature. |
 | D-10 | 2026-11-13 | Drizzle ORM and Better Auth are confirmed. |
 | D-11 | 2026-11-13 | Editing a verified entry sets it back to `submitted`; it leaves exports until re-verified. No shadow revisions. |
@@ -345,7 +349,7 @@ The state machine is defined in §7. In addition:
 ### FR-17 Notifications (Low)
 1. The top-bar bell shows a count: for Kaprodi, the number of `submitted` entries; for other roles, the number of their own `returned` entries.
 2. Clicking it opens `/verifikasi` (Kaprodi) or "Tugas Saya" (others).
-3. No email, no push, no stored notification items.
+3. No stored notification items beyond the live count in AC1. Email and push notifications are built in Phase 19 (see `docs/phase/phase-19-notifications-and-scoring.md`) — until then, none exist.
 
 ---
 
@@ -982,6 +986,10 @@ Cross-table rules (V-12, V-13, V-16) compare against **verified** source data. I
 
 All use verified data of the active period. Show "—" when a divisor is 0 or a source is missing. No colours, thresholds or targets.
 
+Accreditation scoring (D-09) is a separate, clearly-labelled dashboard section, built in Phase 19.
+It does not replace or recolour the raw indicators below — this section's own "no colours,
+thresholds or targets" rule stands for every row in the table that follows.
+
 | Indicator | Formula |
 |---|---|
 | Jumlah DTPR (TS) | Dosen flagged DTPR at TS |
@@ -1096,3 +1104,4 @@ Each is built as stated and isolated so it can change in one place (the TRD name
 | FR-13 | 16 |
 | FR-15, FR-12 AC6 | 17 |
 | §12 NFRs, UAT readiness | 18 |
+| FR-17 (email/push), §11 scoring (D-09) | 19 |
