@@ -2,15 +2,15 @@
 
 | Sprint | Depends on | PRD | TRD | DESIGN |
 |---|---|---|---|---|
-| S6 | 15, 16 | FR-17.3 (email/push), §11 + D-09 (scoring) | §7.17 (`notifications`, file list incomplete — see below) | none yet — see below |
+| S6 | 15, 16 | FR-17.3 (email/push), §11 + D-20 (scoring) | §7.17 (`notifications`, file list incomplete — see below) | none yet — see below |
 
 ## Goal
-Two deliverables that were permanently out of scope through Phase 15 and are now in scope by D-09
+Two deliverables that were permanently out of scope through Phase 15 and are now in scope by D-20
 (`docs/PRD.md` §5): email/push delivery for the existing notification events, and a new,
 separately-labelled accreditation-scoring section on the dashboard.
 
 ## Read first
-PRD §1.3 (non-goals, as amended by D-09), §2 (scope table), §5 D-01/D-02/D-09, §11 (dashboard
+PRD §1.3 (non-goals, as amended by D-20), §2 (scope table), §5 D-01/D-02/D-20, §11 (dashboard
 indicators), FR-17 · TRD §7.2 (dashboard), §7.17 (notifications) · `docs/phase/
 phase-15-dashboard-and-notifications.md` (the existing dashboard/notification spine this phase
 extends, not replaces).
@@ -18,8 +18,8 @@ extends, not replaces).
 ## Out of scope
 - Replacing or recolouring the raw §11 indicators — scoring is an additional section, not a
   retrofit (PRD §11's own amendment).
-- SSO and the other items still listed under PRD §2 "Future scope" — unaffected by D-09.
-- Anything LED-related or multi-prodi — D-09 does not touch those parts of D-01.
+- SSO and the other items still listed under PRD §2 "Future scope" — unaffected by D-20.
+- Anything LED-related or multi-prodi — D-20 does not touch those parts of D-01.
 
 ## Open design decisions this phase must settle before building `[CONFIRM]`
 

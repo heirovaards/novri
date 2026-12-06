@@ -2,7 +2,7 @@
 
 Twenty phases (00 to 19). Each phase is one work order sized for one agent session. Work on them **in order**; a phase may start only when every phase it depends on is `done`.
 
-Phase 19 was added on 2026-12-06 (D-09 in `docs/PRD.md` §5), after Phase 15 closed. It reverses
+Phase 19 was added on 2026-12-06 (D-20 in `docs/PRD.md` §5), after Phase 15 closed. It reverses
 part of the thesis-fixed scope (accreditation scoring, email/push notifications) that every
 earlier phase file and the other 18 phases were planned without — it does not feed Phase 17 or
 18, and neither of those depends on it.

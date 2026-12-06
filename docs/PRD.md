@@ -162,15 +162,14 @@ Required data per input type: E and D need at least 1 entry (or Nihil); Y needs 
 
 | ID | Date | Decision |
 |---|---|---|
-| D-01 | 2026-11-08 | Scope follows the thesis proposal: Prodi SI only, 6 criteria. Data model is multi-prodi-ready. Superseded in part by D-09 (scoring). |
-| D-02 | 2026-11-08 | "Rencana Aksi → Unggul" and any accreditation target are removed from the product. Superseded by D-09. |
+| D-01 | 2026-11-08 | Scope follows the thesis proposal: Prodi SI only, 6 criteria. Data model is multi-prodi-ready. Superseded in part by D-20 (scoring). |
+| D-02 | 2026-11-08 | "Rencana Aksi → Unggul" and any accreditation target are removed from the product. Superseded by D-20. |
 | D-03 | 2026-11-08 | Five roles; Kaprodi is the only verifier (one-step verification). |
 | D-04 | 2026-11-08 | Email + password login only. Accounts are created by Admin Sistem. |
 | D-05 | 2026-11-08 | Evidence is uploaded as files (PDF/JPG/PNG ≤ 5 MB), not pasted links. |
 | D-06 | 2026-11-08 | Excel import for Dosen and Mahasiswa, audit trail and period lock are in the MVP. External integrations are future scope. |
 | D-07 | 2026-11-08 | Stack: Next.js + PostgreSQL, shadcn/ui + Tailwind, MyAtma-orange theme, Docker for local/UAT. Production hosting undecided. |
 | D-08 | 2026-11-08 | Code convention: one file per page and one file per function, with distinct names. |
-| D-09 | 2026-12-06 | Reverses D-01/D-02's scoring exclusion and FR-17.3's "no email, no push": accreditation scoring and email/push notifications are now in scope, built in Phase 19. "No LED" and "one prodi" (the rest of D-01) still stand. |
 | D-09 | 2026-11-13 | One Next.js app with code split into `src/frontend` and `src/backend`, folders named by feature. |
 | D-10 | 2026-11-13 | Drizzle ORM and Better Auth are confirmed. |
 | D-11 | 2026-11-13 | Editing a verified entry sets it back to `submitted`; it leaves exports until re-verified. No shadow revisions. |
@@ -182,6 +181,7 @@ Required data per input type: E and D need at least 1 entry (or Nihil); Y needs 
 | D-17 | 2026-11-13 | Tables 2.B.4 and 2.B.5 are fed by one input form ("Data Lulusan") per graduation year. |
 | D-18 | 2026-11-13 | DTPR and Dosen have no access to previews or exports. |
 | D-19 | 2026-11-13 | A table with nothing to report can be marked "Nihil" and then counts as complete. |
+| D-20 | 2026-12-06 | Reverses D-01/D-02's scoring exclusion and FR-17.3's "no email, no push": accreditation scoring and email/push notifications are now in scope, built in Phase 19. "No LED" and "one prodi" (the rest of D-01) still stand. |
 
 ---
 
@@ -986,7 +986,7 @@ Cross-table rules (V-12, V-13, V-16) compare against **verified** source data. I
 
 All use verified data of the active period. Show "—" when a divisor is 0 or a source is missing. No colours, thresholds or targets.
 
-Accreditation scoring (D-09) is a separate, clearly-labelled dashboard section, built in Phase 19.
+Accreditation scoring (D-20) is a separate, clearly-labelled dashboard section, built in Phase 19.
 It does not replace or recolour the raw indicators below — this section's own "no colours,
 thresholds or targets" rule stands for every row in the table that follows.
 
@@ -1104,4 +1104,4 @@ Each is built as stated and isolated so it can change in one place (the TRD name
 | FR-13 | 16 |
 | FR-15, FR-12 AC6 | 17 |
 | §12 NFRs, UAT readiness | 18 |
-| FR-17 (email/push), §11 scoring (D-09) | 19 |
+| FR-17 (email/push), §11 scoring (D-20) | 19 |
