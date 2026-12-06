@@ -44,7 +44,7 @@ Any change to the shared Tridharma field group that alters Criterion 3 behaviour
 - [x] Official tables match PRD §8.27–§8.31.
 - [x] No duplicated form or compiler logic between Criterion 3 and 4 (shared bodies used).
 - [x] Criterion 3 golden tests still pass unchanged.
-- [x] `pnpm verify` and the E2E spec pass. `pnpm verify`: 249 files, 1590 tests, all green. `kriteria-4.spec.ts` passes in isolation on a clean `db:reset` (confirmed twice). A full `pnpm test:e2e` run on the same clean database has exactly one unrelated failure, `auth.spec.ts:68` ("deactivating a user ends their session and blocks further sign-in") — a Phase 02 test, untouched by this phase, already noted in Phase 02's own phase log as "an E2E flake in the deactivation test that turned out to be unrelated." Flagged to the user rather than silently claimed green; not fixed here (out of this phase's scope).
+- [x] `pnpm verify` and the E2E spec pass. `pnpm verify`: 249 files, 1590 tests, all green. `kriteria-4.spec.ts` passes in isolation on a clean `db:reset` (confirmed twice). A full `pnpm test:e2e` run on the same clean database initially had exactly one unrelated failure, `auth.spec.ts:68` ("deactivating a user ends their session and blocks further sign-in") — a Phase 02 test, untouched by this phase, already re-logged as a flake by Phases 02, 04, 08–12. Root-caused and fixed as a follow-up task (`biblio/scratchpad/archive/auth-deactivate-flake/`, see `docs/phase/README.md`'s log): a stale test picked a role requiring a linked Dosen it never provided. The full `pnpm test:e2e` suite is now 24/24 green on a clean `db:reset`.
 
 ## Verify
 ```bash

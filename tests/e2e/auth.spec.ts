@@ -72,7 +72,12 @@ test('deactivating a user ends their session and blocks further sign-in', async 
   await page.getByRole('button', { name: 'Tambah Pengguna' }).click();
   await page.getByLabel('Nama').fill('[E2E Deactivate Me]');
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('dialog').getByText('Dosen', { exact: true }).click();
+  // 'Admin Prodi', not 'Dosen'/'DTPR': those roles require a linked Dosen via the "Dosen
+  // tertaut" picker (`user.schema.ts`'s own superRefine), which this test never fills — picking
+  // one of them silently fails client-side validation and keeps the dialog open, so the new
+  // user's email never reaches the list. This test's own point (deactivation ends a session and
+  // blocks sign-in) doesn't depend on which role is picked.
+  await page.getByRole('dialog').getByText('Admin Prodi', { exact: true }).click();
   await page.getByLabel('Kata sandi awal').fill(NEW_USER_PASSWORD);
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByText(email)).toBeVisible();
@@ -132,7 +137,9 @@ test('after 5 failed sign-in attempts, the 6th is rejected even with the correct
   await page.getByRole('button', { name: 'Tambah Pengguna' }).click();
   await page.getByLabel('Nama').fill('[E2E Lockout]');
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('dialog').getByText('Dosen', { exact: true }).click();
+  // Same reasoning as the deactivation test above: 'Admin Prodi' avoids the Dosen-link
+  // requirement that 'Dosen'/'DTPR' would silently fail on.
+  await page.getByRole('dialog').getByText('Admin Prodi', { exact: true }).click();
   await page.getByLabel('Kata sandi awal').fill(NEW_USER_PASSWORD);
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByText(email)).toBeVisible();

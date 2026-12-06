@@ -861,7 +861,9 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
   redirected to `/forbidden` from `/kriteria-4/pratinjau` (D-18). `pnpm db:reset && pnpm verify &&
   pnpm test:e2e` all green except the same pre-existing `auth.spec.ts` deactivation flake Phases
   08–12 already logged (confirmed independent of this phase: reproduces on a clean `db:reset` with
-  nothing in this phase's own diff anywhere near auth/admin/user-management code).
+  nothing in this phase's own diff anywhere near auth/admin/user-management code). **Root-caused
+  and fixed as a same-day follow-up** — see the `auth-deactivate-flake` note at the end of this
+  log: the full `pnpm test:e2e` suite is 24/24 green as of that fix.
 - How the work was done: a **workgroup**, continuing Phases 09–12's pattern, scaled down to this
   phase's lighter net-new scope (no new shared feature trees — `tridharma`/`prasarana` already
   exist). Item 1 (the shared-spine extensions) was built solo first. Item 2 was three thinkers in
@@ -898,4 +900,24 @@ Phase 00's log entry above explains why CI was built as GitLab CI (`.gitlab-ci.y
     E2E failures.
 - Deviations from the phase file: none.
 - Open questions for the user: none new. The pre-existing `auth.spec.ts` deactivation flake
-  (Phase 02, already logged by Phases 08–12) remains the only unrelated E2E failure.
+  (Phase 02, already logged by Phases 08–12) remains the only unrelated E2E failure — see the
+  follow-up note immediately below.
+
+### auth-deactivate-flake — not a phase — 2026-12-06
+Root cause finally found and fixed for the `auth.spec.ts` deactivation flake that Phases 02, 04
+and 08–13 each independently reproduced and re-logged without tracing it. `tests/e2e/auth.spec.ts`'s
+"deactivating a user..." and "after 5 failed sign-in attempts..." tests both pick role **'Dosen'**
+for a newly created user but never fill the "Dosen tertaut" `PersonPicker`. `user.schema.ts`'s
+own `superRefine` requires a linked `dosenId` whenever `roles` includes `'dtpr'` or `'dosen'` —
+so "Simpan" fails client-side Zod validation silently (the dialog stays open with an error under
+the Dosen-picker field), and the new user's email never reaches the list either test asserts
+against. Not a timing/refresh issue, not parallelism contention, not accumulated test-run state —
+all three were checked and ruled out first. A stale test, not an app bug: the Dosen-link picker
+was built disabled in Phase 02 and only turned on (with this requirement) in Phase 04; the test
+was never revisited. Fixed by switching both role picks to **'Admin Prodi'** (no Dosen-link
+requirement; the tests' own point — deactivation ends a session and blocks sign-in — doesn't
+depend on which role is used), each with an explanatory comment. Verified: `auth.spec.ts` alone,
+6/6 green on a fresh `db:reset`; the full `pnpm test:e2e` suite, 24/24 green on a fresh
+`db:reset`, `--workers=1`. Full investigation and evidence: `biblio/scratchpad/archive/auth-deactivate-flake/debug.md`.
+No book chapter — this fixed a stale test to match an intentional, already-correct design (the
+Dosen-link requirement), not a design the books described wrongly.
