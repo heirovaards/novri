@@ -28,6 +28,9 @@ import { compileTable4a2Pkm } from './table-4a2-pkm.compiler';
 import { compileTable4c1KerjasamaPkm } from './table-4c1-kerjasama-pkm.compiler';
 import { compileTable4c2DiseminasiPkm } from './table-4c2-diseminasi-pkm.compiler';
 import { compileTable4c3HkiPkm } from './table-4c3-hki-pkm.compiler';
+import { compileTable51TataKelola } from './table-51-tata-kelola.compiler';
+import { compileTable52SaranaPendidikan } from './table-52-sarana-pendidikan.compiler';
+import { compileTable6VisiMisi } from './table-6-visi-misi.compiler';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -79,4 +82,7 @@ export const compilerRegistry: Record<string, TableCompiler> = {
   '2.1:4.C.1': compileTable4c1KerjasamaPkm,
   '2.1:4.C.2': compileTable4c2DiseminasiPkm,
   '2.1:4.C.3': compileTable4c3HkiPkm,
+  '2.1:5.1': compileTable51TataKelola,
+  '2.1:5.2': compileTable52SaranaPendidikan,
+  '2.1:6': compileTable6VisiMisi,
 };

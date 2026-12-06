@@ -734,7 +734,11 @@ export const entityRegistry: EntityConfig[] = [
       { key: 'akses', label: 'Akses' },
       { key: 'unitPengelola', label: 'Unit Kerja/SDM Pengelola' },
     ],
-    requiredOnSubmit: ['jenisId', 'namaSistem', 'akses', 'unitPengelola'],
+    // `jenisId` dropped, same fix and reasoning as `fleksibilitas.requiredOnSubmit` above: the
+    // schema's own superRefine already requires exactly one of `jenisId`/`jenisCustom`, so
+    // listing the reference half here too (Phase 06's original value) would block every
+    // "Lainnya" row from ever reaching "Ajukan".
+    requiredOnSubmit: ['namaSistem', 'akses', 'unitPengelola'],
     tableCodes: () => ['5.1'],
     summarySources: { ref: { column: 'jenisId', source: 'ref_option' } },
     summary: (row, ctx) => `${ctx.refLabel ?? text(asRow(row).jenisCustom)} · ${text(asRow(row).namaSistem)}`,

@@ -24,14 +24,15 @@ const LISENSI_LABEL: Record<'L' | 'P' | 'T', string> = { L: 'L', P: 'P', T: 'T' 
 
 /**
  * The instrument's own notes, which differ slightly in wording between the three tables this one
- * shared `prasarana` row feeds (PRD §8.21, §8.27). `pendidikan` (Tabel 5.2) is Phase 14's own and
- * stays empty until that phase reads PRD §8.30's exact wording — an invented note would be worse
- * than none, and nothing calls this with `'pendidikan'` yet.
+ * shared `prasarana` row feeds (PRD §8.21, §8.27, §8.33).
  */
 const USAGE_NOTES: Record<PrasaranaUsage, string[]> = {
   penelitian: ['Prasarana diisi nama laboratorium.', 'Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan lain-lain.'],
   pkm: ['Prasarana diisi nama laboratorium, nama bengkel dan lain-lain.', 'Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan lain-lain.'],
-  pendidikan: [],
+  pendidikan: [
+    'Prasarana diisi prasarana untuk pembelajaran, misal: ruang kelas, nama laboratorium, ruang perpustakaan/ruang baca, dsb.',
+    'Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan bahan pustaka, dll.',
+  ],
 };
 
 const USAGE_CODE: Record<PrasaranaUsage, string> = { penelitian: '3.A.1', pkm: '4.A.1', pendidikan: '5.2' };

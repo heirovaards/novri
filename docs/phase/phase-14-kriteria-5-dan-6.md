@@ -38,10 +38,17 @@ Export and dashboard (next phases).
 - E2E (`kriteria-5-6.spec.ts`): Admin Prodi submits Visi Misi and one Tata Kelola entry; Kaprodi verifies; both previews render.
 
 ## Acceptance checklist
-- [ ] Official tables match PRD §8.32–§8.34.
-- [ ] All 31 tables have a work screen, a compiler and a preview.
-- [ ] FR-08 AC1–AC12 hold across the instrument (spot-check one table of each input type E, Y, S, M, D).
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] Official tables match PRD §8.32–§8.34.
+- [x] All 31 tables have a work screen, a compiler and a preview — `compiler-coverage.test.ts`
+      proves 31/31 registered and in instrument order (see its own note on where this test
+      actually lives, below).
+- [x] FR-08 AC1–AC12 hold across the instrument (spot-check one table of each input type E, Y,
+      S, M, D) — 5.1 (E) and 6 (S) are this phase's own new spot-checks; Y/M and the rest of E/D
+      are unchanged from earlier phases and still pass the full `pnpm verify`/`pnpm test:e2e`
+      gate below.
+- [x] `pnpm verify` and the E2E spec pass. `pnpm verify`: 260 files, 1648 tests, all green. Full
+      `pnpm test:e2e` (not just `-- kriteria-5-6`, which doesn't actually scope the run — see
+      `docs/phase/README.md`'s phase log) on a clean `db:reset`, `--workers=1`: 25/25 green.
 
 ## Verify
 ```bash

@@ -45,6 +45,8 @@ import { kerjasamaDanaTable } from '../tables/kerjasama-dana.table';
 import { publikasiTable } from '../tables/publikasi.table';
 import { hkiTable } from '../tables/hki.table';
 import { diseminasiTable } from '../tables/diseminasi.table';
+import { tataKelolaTable } from '../tables/tata-kelola.table';
+import { visiMisiTable } from '../tables/visi-misi.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -324,6 +326,12 @@ const DISEMINASI_PKM_SEED = [{ pkmIndex: 0 as number, lingkup: 'N' as const, sta
 
 /** 4.C.3 Perolehan HKI PkM — 1 row, also linked to `PKM_SEED[0]`. */
 const HKI_PKM_SEED = [{ judul: '[Judul HKI PkM 1]', dosenIndex: 0, jenisLabel: 'Hak Cipta', startYearOffset: 0, pkmIndex: 0 as number | null }];
+
+/** 5.1 Sistem Tata Kelola (phase 14 — PRD §8.32) — 2 rows, one verified, one draft. */
+const TATA_KELOLA_SEED = [
+  { jenisLabel: 'Pendidikan', namaSistem: '[Nama Sistem Informasi 1]', akses: 'internet' as const, unitPengelola: '[Unit Pengelola 1]', status: 'verified' as const },
+  { jenisLabel: 'Keuangan', namaSistem: '[Nama Sistem Informasi 2]', akses: 'lokal' as const, unitPengelola: '[Unit Pengelola 2]', status: 'draft' as const },
+];
 
 export async function seedDemoData(db: NodePgDatabase): Promise<void> {
   const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
@@ -1233,6 +1241,49 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
           verifiedBy: kaprodiId,
         });
       }
+    }
+
+    // Kriteria 5 (phase 14 — PRD §8.32–§8.33): Sistem Tata Kelola. 5.2 Sarana Pendidikan reuses
+    // `PRASARANA_SEED`'s own rows (already ticked `usePendidikan: true` — nothing further needed).
+    const jenisTataKelolaOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_tata_kelola'));
+    const jenisTataKelolaByLabel = new Map(jenisTataKelolaOptions.map((option) => [option.label, option.id]));
+
+    for (const seed of TATA_KELOLA_SEED) {
+      const [existingTataKelola] = await db.select({ id: tataKelolaTable.id }).from(tataKelolaTable).where(and(eq(tataKelolaTable.periodId, period.id), eq(tataKelolaTable.namaSistem, seed.namaSistem)));
+      if (existingTataKelola) continue;
+
+      const isDraft = seed.status === 'draft';
+      const isVerified = seed.status === 'verified';
+
+      await db.insert(tataKelolaTable).values({
+        prodiId,
+        periodId: period.id,
+        jenisId: jenisTataKelolaByLabel.get(seed.jenisLabel) ?? null,
+        namaSistem: seed.namaSistem,
+        akses: seed.akses,
+        unitPengelola: seed.unitPengelola,
+        status: seed.status,
+        submittedAt: isDraft ? null : new Date('2026-02-18T09:00:00Z'),
+        submittedBy: isDraft ? null : adminProdiId,
+        verifiedAt: isVerified ? new Date('2026-02-20T10:00:00Z') : null,
+        verifiedBy: isVerified ? kaprodiId : null,
+      });
+    }
+
+    // Kriteria 6 (phase 14 — PRD §8.34): Kesesuaian Visi, Misi — 1 row, draft, per the phase
+    // file's own Seed section. A true DB-enforced singleton per period (`visi_misi_period_key`).
+    const [existingVisiMisi] = await db.select({ id: visiMisiTable.id }).from(visiMisiTable).where(eq(visiMisiTable.periodId, period.id));
+    if (!existingVisiMisi) {
+      await db.insert(visiMisiTable).values({
+        prodiId,
+        periodId: period.id,
+        visiPt: '[Visi Perguruan Tinggi]',
+        visiUpps: '[Visi UPPS]',
+        visiKeilmuanPs: '[Visi Keilmuan Program Studi]',
+        misiPt: '[Misi Perguruan Tinggi]',
+        misiUpps: '[Misi UPPS]',
+        status: 'draft',
+      });
     }
   }
 

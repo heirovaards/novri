@@ -126,4 +126,21 @@ describe('compilePrasaranaTable', () => {
 
     expect((await compilePrasaranaTable(db, { prodiId, period, mode: 'preview' }, 'penelitian')).rows).toEqual([]);
   });
+
+  it("compiles a Pendidikan-ticked row as 5.2, with Phase 14's own notes", async () => {
+    await db.insert(prasaranaTable).values({ prodiId, nama: 'Ruang Kelas A', dayaTampung: 40, usePendidikan: true, status: 'verified' });
+    // Not ticked for Pendidikan — must not appear in the 5.2 model.
+    await db.insert(prasaranaTable).values({ prodiId, nama: 'Lab Penelitian', usePenelitian: true, status: 'verified' });
+
+    const model = await compilePrasaranaTable(db, { prodiId, period, mode: 'export' }, 'pendidikan');
+
+    expect(model.code).toBe('5.2');
+    expect(model.title).toBe('Tabel 5.2 Sarana dan Prasarana Pendidikan');
+    expect(model.rows).toHaveLength(1);
+    expect(model.rows[0]!.cells[0]).toEqual({ v: 'Ruang Kelas A', kind: 'text', align: 'left' });
+    expect(model.notes).toEqual([
+      'Prasarana diisi prasarana untuk pembelajaran, misal: ruang kelas, nama laboratorium, ruang perpustakaan/ruang baca, dsb.',
+      'Perangkat yang dimiliki diisi perangkat keras, perangkat lunak, bandwidth, device, tool dan bahan pustaka, dll.',
+    ]);
+  });
 });

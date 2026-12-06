@@ -34,7 +34,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 11 | [Kriteria 2 — Lulusan & Rekognisi (2.B.4–2.D)](./phase-11-kriteria-2-lulusan-dan-rekognisi.md) | S3 | 09 | done |
 | 12 | [Kriteria 3 — Relevansi Penelitian](./phase-12-kriteria-3-penelitian.md) | S4 | 08 | done |
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | done |
-| 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | todo |
+| 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | done |
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | todo |
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | todo |
 | 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | todo |
@@ -921,3 +921,60 @@ depend on which role is used), each with an explanatory comment. Verified: `auth
 `db:reset`, `--workers=1`. Full investigation and evidence: `biblio/scratchpad/archive/auth-deactivate-flake/debug.md`.
 No book chapter — this fixed a stale test to match an intentional, already-correct design (the
 Dosen-link requirement), not a design the books described wrongly.
+
+### Phase 14 — Kriteria 5 & 6: Akuntabilitas, Diferensiasi Misi — 2026-12-06
+- Built: the `kriteria-5` vertical (5.1 Sistem Tata Kelola: schema, actions, queries, form, panel,
+  screen, self-contained compiler) and the `kriteria-6` vertical (Tabel 6 Kesesuaian Visi, Misi:
+  schema, a single `saveVisiMisiAction` upsert, query, form, screen, compiler) — the last two
+  criteria, closing all 31 official tables. 5.2 Sarana Pendidikan needed no new backend code
+  beyond filling `compilePrasaranaTable`'s empty `pendidikan` notes array — Phase 12 had already
+  wired its usage column, code and frontend label everywhere else. Fixed a real, predicted bug on
+  the way: `entity-registry.ts`'s `tata_kelola.requiredOnSubmit` listed `jenisId`, the ref-or
+  -custom union field whose "exactly one of the pair is set" rule the schema's own `superRefine`
+  already enforces — the exact mistake `codebase_patterns/entry_workflow_engine.md` had flagged
+  as unchecked for this entity, found true on inspection and fixed the same one-line way Phase 11
+  fixed `fleksibilitas`/`rekognisi`. Tabel 6 is this codebase's first singleton-grid compiler
+  (`variant: 'subheader'` rows for the two header lines, `variant: 'data'` rows for the values,
+  following `compileIdentitasPengusul`'s own "always print the fixed layout, '—' for an absent
+  value" precedent) and its form is the first to need a per-field character count, built as a
+  sibling to each `FormField` rather than inside it (a second child inside `FormField` bypasses
+  its own `cloneElement`-based `id`/`aria-describedby` wiring — the exact class of bug
+  `library_gotchas/framework_behaviour.md`'s own `LoginForm` story already warns about). Registered
+  all three compilers; dropped `soon: true` from Criteria 5/6 in `nav-items.ts` (their hrefs
+  already pointed at the right pages); dropped all five Kriteria 5/6 rows from `planned-pages.ts`,
+  leaving only `/ekspor` (Phase 16); moved `under-construction.spec.ts`'s fixture to `/ekspor`
+  accordingly. Added `tests/.../compiler-coverage.test.ts` proving `compilerRegistry` covers all
+  31 codes and `compileAllTables` returns them in instrument order (see Deviations — not at the
+  path the phase file names). Seed: 2 Tata Kelola rows (one verified, one draft), 1 Visi Misi row
+  (draft, `[placeholder]` text) — 5.2 needed no seed rows of its own, reusing Phase 12's own
+  `usePendidikan: true` Prasarana row. `tests/e2e/kriteria-5-6.spec.ts`: Admin Prodi (neither
+  criterion has any DTPR-reachable page) adds a Tata Kelola entry and edits Tabel 6's singleton
+  row, both submitted, Kaprodi bulk-verifies both, both previews show the result. `pnpm db:reset
+  && pnpm verify && pnpm test:e2e` all green (`pnpm test:e2e` run both at default parallelism and
+  with `--workers=1`).
+- How the work was done: **solo**, not a workgroup — roughly half Phase 13's own net-new file
+  count, and the two criteria's independence from each other didn't justify the coordination
+  overhead of splitting across thinkers.
+- Decisions and fixes not obvious from the files:
+  - **The phase file names a test path that is never run.** Its own Step 5 says
+    `tests/integration/compiler-coverage.test.ts`, but `vitest.config.ts`'s `include` pattern
+    (`src/**`, `scripts/**` only) runs nothing under `tests/` except `tests/e2e`, which is itself
+    excluded from `vitest run` — confirmed by `find tests -iname "*.test.ts"` returning nothing,
+    project-wide, before writing anything. Placed the test at
+    `src/backend/lkps/compilers/compiler-coverage.test.ts` instead, the same "beside its source"
+    shape every other test in the project already uses, with a comment on the file itself
+    explaining why. `compileAllTables` (`compile-all-tables.ts`) was briefly suspected missing
+    from an earlier phase — re-checked against the file system before concluding otherwise; it
+    already existed, built correctly, and needed zero changes.
+  - **A second documentation slip in the phase file's own header table**: "DESIGN §7.3, §7.4
+    (single form), §8" — §7.4 is "Work screen for year records (type Y)", not a single-record
+    form. The section that actually matches ("Single-record screens (type S)") is §7.5, which is
+    what Tabel 6's form actually follows.
+  - **The phase file's own "keep the Berlisensi casing difference verbatim" rule never applied**,
+    same class of slip as the first: `compilePrasaranaTable`'s header row has rendered abbreviated
+    `'M/W'`/`'L/P/T'` labels for every usage since Phase 12, never the PRD's literal "Milik
+    sendiri (M)/Sewa (W)" text that rule was about — 5.2 reuses that identical, already-shared
+    header array with no casing decision left to make.
+- Deviations from the phase file: the completeness test's path (above) is the only one, and it is
+  mechanical — same file, same content, different location for a reason the test itself documents.
+- Open questions for the user: none new.
