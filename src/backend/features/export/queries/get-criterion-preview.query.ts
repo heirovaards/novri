@@ -18,6 +18,8 @@ export type CriterionPreview = {
    * frontend file may not import, so the server resolves them here.
    */
   issueHrefs: Record<string, string>;
+  /** Href per table code for "Ekspor Tabel", resolved from `lkpsTableRegistry`. */
+  exportHrefs: Record<string, string>;
 };
 
 /**
@@ -40,13 +42,15 @@ export async function getCriterionPreviewQuery(criterion: CriterionNumber): Prom
   const tables = await compileCriterion(db, criterion, { prodiId, period, mode: 'preview' });
 
   const issueHrefs: Record<string, string> = {};
+  const exportHrefs: Record<string, string> = {};
   for (const table of tables) {
-    const route = getTableDefinition(table.code).route;
+    const def = getTableDefinition(table.code);
+    exportHrefs[table.code] = `/api/export/tabel/${def.slug}`;
     for (const issue of table.issues) {
       // `?entri=<id>` is how every work screen addresses one entry's sheet.
-      issueHrefs[issue.id] = `${route}?entri=${issue.id}`;
+      issueHrefs[issue.id] = `${def.route}?entri=${issue.id}`;
     }
   }
 
-  return { criterion, tables, issueHrefs };
+  return { criterion, tables, issueHrefs, exportHrefs };
 }

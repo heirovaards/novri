@@ -41,7 +41,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 13 | [Kriteria 4 — Relevansi PkM](./phase-13-kriteria-4-pkm.md) | S4 | 12 | done |
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | done |
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | done |
-| 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | todo |
+| 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | done |
 | 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | todo |
 | 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | todo |
 | 19 | [Notifications & scoring](./phase-19-notifications-and-scoring.md) | S6 | 15, 16 | todo |
@@ -1045,3 +1045,20 @@ Dosen-link requirement), not a design the books described wrongly.
 - Deviations from the phase file: none beyond the fixes above, which are all within the files the
   phase file itself lists.
 - Open questions for the user: none new.
+
+
+### Phase 16 — Excel Export — 2026-12-11
+- Built: all 10 files under `src/backend/lkps/render/` (`resolve-evidence-cell`, `build-export-filename`, `write-table-sheet`, `write-cover-sheet`, `write-identitas-sheet`, `write-daftar-ps-sheet`, `write-tim-penyusun-sheet`, `write-summary-sheet`, `build-lkps-workbook`, `build-evidence-zip`); backend `export` feature (`lib/load-models-for-export.ts` seam for Phase 17 snapshots, `queries/get-export-overview.query.ts`, and the four handlers `export-table`, `export-criterion`, `export-full`, `export-full-zip` with `requireActorCapability('export.run')`, `Content-Disposition: attachment`, streaming ZIP, and `logAppEvent('export', ...)`), plus their four thin `app/api/export/**/route.ts` routes; `get-criterion-preview.query.ts` extended with `exportHrefs`; frontend Export Centre (`export-center.screen.tsx`, `export-progress-card.component.tsx`, `export-criterion-list.component.tsx`, `app/(app)/ekspor/page.tsx`) with OI-01 localhost notice, `"Menyiapkan berkas ekspor…"` toast, and plain `<a href download>` links; `"Ekspor Kriteria N (.xlsx)"` header links and `"Ekspor Tabel"` accordion links wired across all six `KriteriaNPratinjauScreen` screens; `/ekspor` registered in `app-routes.ts`, `soon: true` removed from `nav-items.ts`, and `/ekspor` removed from `planned-pages.ts`.
+- Tests: unit tests (`resolve-evidence-cell.test.ts`, `build-export-filename.test.ts`, `write-table-sheet.test.ts`, `build-evidence-zip.test.ts`), integration tests (`export-full.handler.test.ts` exporting and re-reading all 31 tables via ExcelJS, proving FR-12 AC7 parity on `1.A.4` / `2.C` / `3.A.2`, verifying TRD §18 sheet order, ZIP structure + `bukti/lampiran/` + `bukti/_tidak-ditemukan.txt`, 403 for DTPR, 400 for invalid criterion, and `export` audit log entries; `get-export-overview.query.test.ts`), reference-volume performance benchmark (`export-performance.test.ts` — full export completed in ~2.0 s, well under the 10 s NFR), and E2E (`tests/e2e/export.spec.ts`). Exclusive full `pnpm verify` passed (274 test files, 1694 tests); full Playwright E2E (`pnpm db:reset` + `playwright test --workers=1`) passed (28/28 tests).
+- Deviations from the phase file (and why):
+  - **Toast copy uses DESIGN §9.3 (`"Menyiapkan berkas ekspor…"`)** rather than Phase 16's shorter `"Menyiapkan ekspor…"`, following `CLAUDE.md` §2 document precedence.
+  - **`archiver` v8.0.0 is an ESM rewrite exporting `ZipArchive`**, not a callable default `archiver('zip', ...)` function; `build-evidence-zip.ts` instantiates `new ZipArchive({ zlib: { level: 6 } })` directly.
+  - **`--volume=reference` seed support implemented early** (`src/backend/db/seed/seed-reference-volume.ts`, wired into `run-seed.ts`): Phase 16's Tests section references `seed script flag --volume=reference`, which Phase 18 formally lists as a deliverable. Built now so Phase 16's <10 s benchmark runs against the real flag and Phase 18 inherits it.
+  - **`tests/e2e/under-construction.spec.ts` retired its two `Segera`/`plannedPages` assertions:** `/ekspor` was the last remaining entry in `planned-pages.ts`, so once built no unbuilt route remains; kept the 404 and built-page assertions and kept `UnderConstructionScreen` + catch-all intact.
+  - **Manual Excel + LibreOffice open check left unticked:** generated `biblio/scratchpad/phase-16-excel-export/sample-lkps-export.xlsx` (48,348 bytes) and verified round-trip parsing via ExcelJS, but automated Excel COM launch was blocked by the shell guard and LibreOffice is not installed on this machine; awaiting user confirmation in Excel (v16.0.20625.20174 installed) / LibreOffice.
+- Extra files added (not listed in the phase deliverables):
+  - `src/frontend/shared/components/lkps/export-download-link.component.tsx` — thin `'use client'` wrapper rendering `<a href download>` + `"Menyiapkan berkas ekspor…"` toast so Server Component screens (`Kriteria1..6PratinjauScreen`, `ExportProgressCard`, `ExportCriterionList`, `CriterionPreviewAccordion`) share one download-link component.
+  - `src/backend/db/seed/seed-reference-volume.ts` — reference-volume seeder (50 Dosen, 1,000 Mahasiswa, 500 Penelitian/PkM, 500 Publikasi/HKI, 1,000 file rows) wired behind `--volume=reference` in `run-seed.ts`.
+  - `src/backend/features/export/handlers/export-performance.test.ts` — reference-volume <10 s full-export benchmark test.
+- Open questions for the user:
+  - Please open `biblio/scratchpad/phase-16-excel-export/sample-lkps-export.xlsx` in Microsoft Excel (and LibreOffice if available) to confirm it opens without repair prompts so we can tick the final manual checklist item and record the tested versions.

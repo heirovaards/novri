@@ -92,7 +92,7 @@ export const navItems: NavGroup[] = [
     label: 'LAPORAN',
     items: [
       { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all', 'evidence.view_own'] },
-      { label: 'Pratinjau & Ekspor', href: '/ekspor', icon: FileDown, capabilities: ['export.run'], soon: true },
+      { label: 'Pratinjau & Ekspor', href: appRoutes.ekspor, icon: FileDown, capabilities: ['export.run'] },
       { label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] },
     ],
   },

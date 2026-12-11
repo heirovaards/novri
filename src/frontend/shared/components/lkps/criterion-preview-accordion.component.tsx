@@ -2,6 +2,7 @@
 
 import type { TableModel } from '@shared/types/table-model.type';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { ExportDownloadLink } from './export-download-link.component';
 import { OfficialTable } from './official-table.component';
 import { StatusBadge } from './status-badge.component';
 
@@ -44,9 +45,9 @@ export function CriterionPreviewAccordion({ tables, issueHrefs, exportHrefs, def
             <AccordionContent className="flex flex-col gap-3">
               <OfficialTable model={table} issueHrefs={issueHrefs} />
               {exportHref ? (
-                <a href={exportHref} className="self-start text-[13px] leading-[19px] text-brand-600 underline underline-offset-2">
-                  Ekspor tabel ini
-                </a>
+                <ExportDownloadLink href={exportHref} ariaLabel={`Ekspor Tabel ${table.code}`} className="self-start">
+                  Ekspor Tabel
+                </ExportDownloadLink>
               ) : null}
             </AccordionContent>
           </AccordionItem>

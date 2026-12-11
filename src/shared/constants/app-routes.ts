@@ -7,6 +7,7 @@ export const appRoutes = {
   identitasTimPenyusun: '/identitas/tim-penyusun',
   adminPengguna: '/admin/pengguna',
   bukti: '/bukti',
+  ekspor: '/ekspor',
   verifikasi: '/verifikasi',
   periode: '/periode',
   pengaturanValidasi: '/pengaturan/validasi',
