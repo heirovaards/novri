@@ -42,7 +42,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 14 | [Kriteria 5 & 6](./phase-14-kriteria-5-dan-6.md) | S5 | 12 | done |
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | done |
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | done |
-| 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | todo |
+| 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | done |
 | 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | todo |
 | 19 | [Notifications & scoring](./phase-19-notifications-and-scoring.md) | S6 | 15, 16 | todo |
 
@@ -1062,3 +1062,27 @@ Dosen-link requirement), not a design the books described wrongly.
   - `src/backend/features/export/handlers/export-performance.test.ts` — reference-volume <10 s full-export benchmark test.
 - Open questions for the user:
   - Please open `biblio/scratchpad/phase-16-excel-export/sample-lkps-export.xlsx` in Microsoft Excel (and LibreOffice if available) to confirm it opens without repair prompts so we can tick the final manual checklist item and record the tested versions.
+
+
+### Phase 17 — Period Submission & Lock — 2026-12-12
+- Built (via 3-thinker `agy` workgroup `phase-17-period-lock`: `period-backend`, `snapshot-reads`, `period-ui`):
+  - **Shared contract & schemas:** `src/shared/types/period-snapshot.type.ts` (`PeriodSnapshotPayload` v1: `identitas`, `identitasStatus`, `tables`, `coverInfo`, `summary`), `src/shared/schemas/period/reopen-period.schema.ts`, `src/shared/schemas/period/submit-period.schema.ts`.
+  - **Period submission, lock, reopen & snapshot backend:** `lib/compute-period-submission-check.ts`, `lib/build-period-snapshot.ts` (compiles Identitas + 31 tables in `export` mode, builds full `.xlsx` workbook in URL mode, stores via `getStorage()` under `{prodiId}/snapshots/{periodId}/{seq}.xlsx`, inserts `file` row + immutable `period_snapshot` with `seq = prev + 1`), `queries/get-period-submission-check.query.ts`, extended `queries/list-periods.query.ts` (lock/reopen actor metadata + numbered snapshot list via JSONB summary extraction), `actions/submit-period.action.ts` (`period.submit`, gap acknowledgement enforcement, `period_lock` audit), `actions/reopen-period.action.ts` (`period.reopen`, reason ≥ 10 chars, snapshots preserved, `period_reopen` audit), `handlers/download-period-snapshot.handler.ts` (`period.view`) + `app/api/periode/[periodId]/snapshot/[seq]/route.ts`.
+  - **Evidence immutability guards:** updated `list-evidence-files.query.ts`, `search-evidence-options.query.ts`, and `delete-unlinked-file.action.ts` to exclude `period_snapshot.export_file_id` from `/bukti` and reject deletion with `IN_USE` (preventing snapshot `.xlsx` rows in `file` from appearing as deletable unlinked files or hitting FK errors). Updated `tests/helpers/clear-entry-tables.ts` to clear `period_snapshot` before `lkps_period`.
+  - **Snapshot-aware reads:** `src/backend/features/export/lib/load-latest-snapshot.ts`, updated `load-models-for-export.ts`, `export-full.handler.ts` (streams stored immutable snapshot `.xlsx` bytes directly when locked, logging `export` audit), `get-criterion-preview.query.ts`, `get-identitas-preview.query.ts`, and `get-export-overview.query.ts` to deserialize the latest `period_snapshot` when `period.status === 'locked'` (with safe fallback to live compile if a locked period has no snapshot).
+  - **Frontend & E2E:** `submit-period-dialog.component.tsx` ("Ajukan & Kunci LKPS"), `reopen-period-dialog.component.tsx` ("Buka Kembali Periode"), updated `period-management-panel.component.tsx` + `period-management.screen.tsx` (capability-gated submit/reopen/create buttons + numbered snapshot list with download links), updated `verification-queue.screen.tsx` (`LockedPeriodBanner` + `"Periode terkunci."` empty state when locked), audited all 31 work screens + Identitas/Dashboard/Export/Previews confirming `LockedPeriodBanner` and `readOnly` wiring, and added `tests/e2e/period-lock.spec.ts`.
+- Lock-enforcement allow-list justification (`src/backend/features/period/actions/lock-enforcement.test.ts` — 97 `*.action.ts` files discovered):
+  - **63 LKPS/period-gated actions:** every one invoked against a locked period with valid schema input and verified to return `PERIOD_LOCKED`.
+  - **34 allow-listed actions (all period-independent by PRD):** 8 `admin` actions (users & reference lists, FR-02/FR-06), 3 `auth` actions (`sign-in`, `sign-out`, `change-password`), 1 `evidence/delete-unlinked-file` (unlinked library cleanup, FR-10/FR-15 AC4), 2 `import` actions (master data import, FR-05/FR-15 AC4), 15 `master` actions (master data stays editable while locked without altering snapshots, FR-04/FR-15 AC4), 2 `period` lifecycle actions (`create-period` allowed when no open period exists per FR-03 AC2; `reopen-period` unlocks a locked period per FR-15 AC5), 1 `settings/update-validation-settings` (FR-06), and 2 read-only Kriteria 1 form prefill lookups (`get-dosen-prefill`, `get-suggested-sks-manajemen`).
+- Tests & Verification (exclusive runs):
+  - `pnpm verify` (lint, typecheck, conventions, full Vitest): **282/282 test files, 1714/1714 tests passed**.
+  - Production build (`next build --webpack`, 67 routes including `/api/periode/[periodId]/snapshot/[seq]`) + `pnpm db:reset` + full Playwright E2E (`--workers=1`): **29/29 tests passed**, including `tests/e2e/period-lock.spec.ts`.
+- Extra files added (not listed in TRD §7.3 / §7.16):
+  - `src/shared/types/period-snapshot.type.ts` — shared `PeriodSnapshotPayload` contract between snapshot writer and snapshot readers.
+  - `src/shared/schemas/period/submit-period.schema.ts` — Zod validation schema for `submitPeriodAction`.
+  - `src/backend/features/period/lib/compute-period-submission-check.ts` — transaction-aware submission readiness helper shared by `getPeriodSubmissionCheckQuery`, `submitPeriodAction`, and `buildPeriodSnapshot`.
+  - `src/backend/features/export/lib/load-latest-snapshot.ts` — shared loader for the latest `period_snapshot` row consumed by locked previews and exports.
+- Deviations from the phase file (and why):
+  - **Refresh uses `router.refresh()` rather than `revalidatePath`:** consistent with every other action in the codebase (`biblio/books/codebase_patterns/server_client_component_split.md`), keeping actions testable in Vitest without mocking `next/cache`.
+  - **Evidence library excludes snapshot `.xlsx` rows:** added as a required immutability safeguard because `period_snapshot.export_file_id` references `file`.
+- Open questions for the user: none.

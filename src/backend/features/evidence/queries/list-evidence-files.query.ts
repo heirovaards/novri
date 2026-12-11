@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, notExists, sql } from 'drizzle-orm';
 import { canPerform } from '@shared/permissions/can-perform';
 import { requireSessionUser } from '../../../auth/require-session-user';
 import { DomainError } from '../../../shared/domain-error';
@@ -7,6 +7,7 @@ import { db } from '../../../db/client';
 import { user } from '../../../db/auth-schema';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { periodAttachmentTable } from '../../../db/tables/period-attachment.table';
+import { periodSnapshotTable } from '../../../db/tables/period-snapshot.table';
 import { fileTable } from '../../../db/tables/file.table';
 
 export type EvidenceFileRow = {
@@ -36,7 +37,12 @@ export async function listEvidenceFilesQuery(filters: { unlinkedOnly?: boolean }
     + (select count(*) from ${periodAttachmentTable} where ${periodAttachmentTable.fileId} = ${fileTable.id})
   )::int`;
 
-  const scope = [eq(fileTable.prodiId, prodiId)];
+  // Snapshot workbooks live in `file` for storage/FK integrity, not as user evidence in `/bukti`.
+  const notSnapshotExport = notExists(
+    db.select({ id: periodSnapshotTable.id }).from(periodSnapshotTable).where(eq(periodSnapshotTable.exportFileId, fileTable.id)),
+  );
+
+  const scope = [eq(fileTable.prodiId, prodiId), notSnapshotExport];
   if (!seesEveryFile) scope.push(eq(fileTable.uploadedBy, actor.id));
   if (filters.unlinkedOnly) scope.push(sql`${linkCount} = 0`);
 

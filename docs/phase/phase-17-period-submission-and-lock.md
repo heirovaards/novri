@@ -49,10 +49,10 @@ Multiple simultaneous open periods. Editing a snapshot. Submission to LAM INFOKO
 - E2E (`period-lock.spec.ts`): Kaprodi submits and locks; Admin Prodi sees the banner and read-only forms; export still works; Admin Sistem reopens with a reason; Admin Prodi can edit again.
 
 ## Acceptance checklist
-- [ ] FR-15 AC1–AC6 pass.
-- [ ] FR-12 AC6 and FR-08 AC11 pass.
-- [ ] The "every action is lock-aware" test passes and its allow-list is justified in the phase log.
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] FR-15 AC1–AC6 pass.
+- [x] FR-12 AC6 and FR-08 AC11 pass.
+- [x] The "every action is lock-aware" test passes and its allow-list is justified in the phase log.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

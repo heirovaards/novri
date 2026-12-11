@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { requireCapability } from '@backend/auth/require-capability';
 import { getActivePeriodQuery } from '@backend/features/period/queries/get-active-period.query';
 import { listVerificationQueueQuery } from '@backend/features/verification/queries/list-verification-queue.query';
@@ -5,6 +6,8 @@ import type { VerificationQueueFilters } from '@backend/features/verification/qu
 import { getVerificationDetailQuery } from '@backend/features/verification/queries/get-verification-detail.query';
 import type { EntityType } from '@shared/types/entity-type.type';
 import type { ScreenProps } from '@shared/types/screen-props.type';
+import { EmptyState } from '../../../shared/components/data/empty-state.component';
+import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { VerificationQueuePanel } from '../components/verification-queue-panel.component';
@@ -31,6 +34,16 @@ export async function VerificationQueueScreen({ searchParams }: ScreenProps) {
       <div>
         <PageHeader title="Verifikasi" />
         <NoPeriodState />
+      </div>
+    );
+  }
+
+  if (period.status === 'locked') {
+    return (
+      <div>
+        <PageHeader title="Verifikasi" />
+        {period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
+        <EmptyState icon={Lock} message="Periode terkunci." />
       </div>
     );
   }

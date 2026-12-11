@@ -13,6 +13,7 @@ import { db } from '../../../db/client';
 import { fileTable } from '../../../db/tables/file.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { periodAttachmentTable } from '../../../db/tables/period-attachment.table';
+import { periodSnapshotTable } from '../../../db/tables/period-snapshot.table';
 import { getStorage } from '../../../storage/get-storage';
 
 export async function deleteUnlinkedFileAction(input: unknown): Promise<ActionResult<void>> {
@@ -31,7 +32,8 @@ export async function deleteUnlinkedFileAction(input: unknown): Promise<ActionRe
 
     const [link] = await db.select({ id: evidenceLinkTable.id }).from(evidenceLinkTable).where(eq(evidenceLinkTable.fileId, fileId)).limit(1);
     const [attachment] = await db.select({ id: periodAttachmentTable.id }).from(periodAttachmentTable).where(eq(periodAttachmentTable.fileId, fileId)).limit(1);
-    if (link || attachment) throw new DomainError('IN_USE', 'Berkas masih ditautkan dan tidak dapat dihapus.');
+    const [snapshot] = await db.select({ id: periodSnapshotTable.id }).from(periodSnapshotTable).where(eq(periodSnapshotTable.exportFileId, fileId)).limit(1);
+    if (link || attachment || snapshot) throw new DomainError('IN_USE', 'Berkas masih ditautkan dan tidak dapat dihapus.');
 
     await withActor(actor.id, async (tx) => {
       await tx.delete(fileTable).where(eq(fileTable.id, fileId));

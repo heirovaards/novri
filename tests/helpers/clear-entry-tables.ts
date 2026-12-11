@@ -1,6 +1,7 @@
 import { getTableConfig, type PgTable } from 'drizzle-orm/pg-core';
 import { entityRegistry } from '../../src/backend/lkps/workflow/entity-registry';
 import { periodAttachmentTable } from '../../src/backend/db/tables/period-attachment.table';
+import { periodSnapshotTable } from '../../src/backend/db/tables/period-snapshot.table';
 import { periodTableFlagTable } from '../../src/backend/db/tables/period-table-flag.table';
 import { lkpsPeriodTable } from '../../src/backend/db/tables/lkps-period.table';
 import { getTestDb } from './get-test-db';
@@ -60,5 +61,6 @@ export async function clearEntryTables(): Promise<void> {
 
   await db.delete(periodTableFlagTable);
   await db.delete(periodAttachmentTable);
+  await db.delete(periodSnapshotTable);
   await db.delete(lkpsPeriodTable);
 }
