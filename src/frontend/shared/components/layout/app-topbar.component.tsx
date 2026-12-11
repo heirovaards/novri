@@ -3,6 +3,7 @@ import type { SessionUser } from '@shared/types/session-user.type';
 import type { ResolvedPeriod } from '@shared/types/period.type';
 import type { NotificationCounts } from '@backend/features/notifications/queries/get-notification-counts.query';
 import { Button } from '../ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { AppLogo } from './app-logo.component';
 import { PeriodSwitcher } from './period-switcher.component';
 import { NotificationBell } from './notification-bell.component';
@@ -22,9 +23,16 @@ export function AppTopbar({
   return (
     <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Buka/tutup sidebar" onClick={onToggleSidebar}>
-          <PanelLeft className="size-4" />
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Buka/tutup sidebar" onClick={onToggleSidebar}>
+                <PanelLeft className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Buka/tutup sidebar</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <AppLogo className="hidden sm:block" priority />
         <span className="bg-border hidden h-7 w-px sm:block" />
         <span className="text-muted-foreground hidden text-sm md:inline">Prodi Sistem Informasi · FBTI</span>

@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { roleLabels } from '@shared/constants/role-labels';
 import { appRoutes } from '@shared/constants/app-routes';
 import type { SessionUser } from '@shared/types/session-user.type';
@@ -24,9 +25,13 @@ export function UserMenu({ user }: { user: SessionUser }) {
 
   function handleSignOut() {
     startTransition(async () => {
-      await signOutAction();
-      router.push(appRoutes.login);
-      router.refresh();
+      try {
+        await signOutAction();
+        router.push(appRoutes.login);
+        router.refresh();
+      } catch {
+        toast.error('Gagal keluar. Coba lagi.');
+      }
     });
   }
 

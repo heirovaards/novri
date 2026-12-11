@@ -5,6 +5,7 @@ import { ListChecks, MoreHorizontal, Plus } from 'lucide-react';
 import type { TableStatus } from '@shared/types/table-status.type';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Button } from '../ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { StatusBadge } from './status-badge.component';
 
 /**
@@ -56,11 +57,18 @@ export function TableWorkHeader({
           ) : null}
           {hasMenu ? (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label={`Tindakan tabel ${tableCode}`}>
-                  <MoreHorizontal aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="icon" aria-label={`Tindakan tabel ${tableCode}`}>
+                        <MoreHorizontal aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>{`Tindakan tabel ${tableCode}`}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <DropdownMenuContent align="end">
                 {onCheckAll ? (
                   <DropdownMenuItem onSelect={onCheckAll}>
