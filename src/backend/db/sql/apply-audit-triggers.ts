@@ -6,7 +6,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 
 type AuditedTable = { name: string; parent?: { fkColumn: string; parentTable: string } };
 
-// Every business table except audit_log, session, verification, import_job, period_snapshot (TRD §19.1).
+// Every business table except audit_log, session, verification, import_job, period_snapshot, push_subscription (TRD §19.1).
 // Workflow-entity child tables pass their parent so audit_log can record parent_entity_type/parent_entity_id.
 const AUDITED_TABLES: AuditedTable[] = [
   { name: 'fakultas' },
@@ -21,6 +21,7 @@ const AUDITED_TABLES: AuditedTable[] = [
   { name: 'account' },
   { name: 'user_role' },
   { name: 'user_dosen' },
+  { name: 'notification_preference' },
   { name: 'dosen' },
   { name: 'dosen_year' },
   { name: 'mahasiswa' },

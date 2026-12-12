@@ -8,6 +8,13 @@
       "when": 1794593419231,
       "tag": "0000_chilly_tigra",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797050702696,
+      "tag": "0001_smooth_wolfsbane",
+      "breakpoints": true
     }
   ]
 }

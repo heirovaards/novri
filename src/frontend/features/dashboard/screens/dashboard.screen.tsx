@@ -1,8 +1,10 @@
+import { canPerform } from '@shared/permissions/can-perform';
 import { requireCapability } from '@backend/auth/require-capability';
 import { getActivePeriodQuery } from '@backend/features/period/queries/get-active-period.query';
 import { getDashboardKpisQuery } from '@backend/features/dashboard/queries/get-dashboard-kpis.query';
 import { getCriterionCompletenessQuery } from '@backend/features/dashboard/queries/get-criterion-completeness.query';
 import { getIndicatorValuesQuery } from '@backend/features/dashboard/queries/get-indicator-values.query';
+import { getAccreditationScoreQuery } from '@backend/features/dashboard/queries/get-accreditation-score.query';
 import { getMyTasksQuery } from '@backend/features/dashboard/queries/get-my-tasks.query';
 import { getIdentitasPengusulQuery } from '@backend/features/identitas/queries/get-identitas-pengusul.query';
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
@@ -11,6 +13,7 @@ import { LockedPeriodBanner } from '../../../shared/components/layout/locked-per
 import { DashboardKpiRow } from '../components/dashboard-kpi-row.component';
 import { CriterionCompletenessCard } from '../components/criterion-completeness-card.component';
 import { IndicatorValuesCard } from '../components/indicator-values-card.component';
+import { AccreditationScoreCard } from '../components/accreditation-score-card.component';
 import { MyTasksCard } from '../components/my-tasks-card.component';
 
 /**
@@ -19,7 +22,7 @@ import { MyTasksCard } from '../components/my-tasks-card.component';
  * (`getMyTasksQuery` returns `null` when the caller has no linked Dosen).
  */
 export async function DashboardScreen() {
-  await requireCapability('dashboard.full');
+  const user = await requireCapability('dashboard.full');
 
   const period = await getActivePeriodQuery();
 
@@ -32,15 +35,17 @@ export async function DashboardScreen() {
     );
   }
 
-  const [kpis, completeness, indicators, myTasks, identitas] = await Promise.all([
+  const [kpis, completeness, indicators, accreditationScore, myTasks, identitas] = await Promise.all([
     getDashboardKpisQuery(),
     getCriterionCompletenessQuery(),
     getIndicatorValuesQuery(),
+    getAccreditationScoreQuery(),
     getMyTasksQuery(),
     getIdentitasPengusulQuery(),
   ]);
 
   const readOnly = period.status === 'locked';
+  const canConfigureWeights = canPerform(user, 'settings.validation');
 
   return (
     <div className="flex flex-col gap-4">
@@ -55,6 +60,9 @@ export async function DashboardScreen() {
         <div className="lg:col-span-2">{completeness ? <CriterionCompletenessCard rows={completeness} /> : null}</div>
         <div>{indicators ? <IndicatorValuesCard values={indicators} /> : null}</div>
       </div>
+      {accreditationScore ? (
+        <AccreditationScoreCard score={accreditationScore} canConfigureWeights={canConfigureWeights} />
+      ) : null}
       {myTasks ? <div id="tugas-saya" /> : null}
       {myTasks ? <MyTasksCard tasks={myTasks} /> : null}
     </div>

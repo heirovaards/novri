@@ -10,12 +10,14 @@ import { runAction } from '../../../shared/run-action';
 import { withActor } from '../../../shared/with-actor';
 import { DomainError } from '../../../shared/domain-error';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
+import { getTableDefinition } from '../../../lkps/registry/get-table-definition';
 import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { loadEntry } from '../../../lkps/workflow/load-entry';
 import { transitionEntryStatus } from '../../../lkps/workflow/transition-entry-status';
 import { revalidateTablePaths } from '../../../lkps/workflow/revalidate-table-paths';
 import { assertPeriodOpen } from '../../period/lib/assert-period-open';
 import { logAppEvent } from '../../audit/lib/log-app-event';
+import { dispatchWorkflowNotification } from '../../notifications/lib/dispatch-workflow-notification';
 
 /**
  * "Kembalikan" (FR-09.3): send one submitted entry back to its owner with a note.
@@ -35,7 +37,7 @@ export async function returnEntryAction(input: unknown): Promise<ActionResult<vo
     const data = returnEntrySchema.parse(input);
     const config = getEntityConfig(data.entityType);
 
-    await withActor(actor.id, async (tx) => {
+    const notificationMeta = await withActor(actor.id, async (tx) => {
       await assertPeriodOpen(tx, prodiId);
 
       const entry = await loadEntry(tx, { entityType: data.entityType, id: data.id, prodiId });
@@ -58,8 +60,29 @@ export async function returnEntryAction(input: unknown): Promise<ActionResult<vo
         .where(and(eq(idColumn, data.id), eq(prodiColumn, prodiId)));
 
       await logAppEvent(tx, { action: 'return', actorUserId: actor.id, entityType: data.entityType, entityId: data.id, prodiId });
+
+      const firstCode = config.tableCodes(entry.row)[0];
+      const tableDef = firstCode ? getTableDefinition(firstCode) : null;
+      return {
+        ownerDosenId: (entry.row.ownerDosenId as string | null | undefined) ?? null,
+        submittedBy: (entry.row.submittedBy as string | null | undefined) ?? null,
+        tableLabel: tableDef ? `Tabel ${tableDef.code} (${tableDef.title})` : undefined,
+      };
     });
 
     revalidateTablePaths(data.entityType);
+
+    await dispatchWorkflowNotification({
+      kind: 'returned',
+      prodiId,
+      entityType: data.entityType,
+      entityId: data.id,
+      ownerDosenId: notificationMeta.ownerDosenId,
+      submittedBy: notificationMeta.submittedBy,
+      actorUserId: actor.id,
+      actorName: actor.name,
+      note: data.note,
+      tableLabel: notificationMeta.tableLabel,
+    });
   });
 }

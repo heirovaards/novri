@@ -11,6 +11,7 @@ import { runAction } from '../../../shared/run-action';
 import { withActor } from '../../../shared/with-actor';
 import { DomainError } from '../../../shared/domain-error';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
+import { getTableDefinition } from '../../../lkps/registry/get-table-definition';
 import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { loadEntry } from '../../../lkps/workflow/load-entry';
 import { transitionEntryStatus } from '../../../lkps/workflow/transition-entry-status';
@@ -18,6 +19,7 @@ import { revalidateTablePaths } from '../../../lkps/workflow/revalidate-table-pa
 import { runEntryRules } from '../../../lkps/validation/run-entry-rules';
 import { assertPeriodOpen } from '../../period/lib/assert-period-open';
 import { logAppEvent } from '../../audit/lib/log-app-event';
+import { dispatchWorkflowNotification } from '../../notifications/lib/dispatch-workflow-notification';
 
 export type SubmitEntryResult = { id: string; status: EntryStatus; rowVersion: number; violations: RuleViolation[] };
 
@@ -41,7 +43,7 @@ export async function submitEntryAction(input: unknown): Promise<ActionResult<Su
     const data = submitEntrySchema.parse(input);
     const config = getEntityConfig(data.entityType);
 
-    const result = await withActor(actor.id, async (tx) => {
+    const { submitResult, tableLabel } = await withActor(actor.id, async (tx) => {
       const period = await assertPeriodOpen(tx, prodiId);
 
       const entry = await loadEntry(tx, { entityType: data.entityType, id: data.id, prodiId });
@@ -84,10 +86,28 @@ export async function submitEntryAction(input: unknown): Promise<ActionResult<Su
         await logAppEvent(tx, { action: 'verify', actorUserId: actor.id, entityType: data.entityType, entityId: data.id, prodiId, meta: { selfVerified: true } });
       }
 
-      return { id: data.id, status: patch.status, rowVersion: nextVersion, violations: warnings } satisfies SubmitEntryResult;
+      const firstCode = config.tableCodes(entry.row)[0];
+      const tableDef = firstCode ? getTableDefinition(firstCode) : null;
+      return {
+        submitResult: { id: data.id, status: patch.status, rowVersion: nextVersion, violations: warnings } satisfies SubmitEntryResult,
+        tableLabel: tableDef ? `Tabel ${tableDef.code} (${tableDef.title})` : undefined,
+      };
     });
 
     revalidateTablePaths(data.entityType);
-    return result;
+
+    if (submitResult.status === 'submitted') {
+      await dispatchWorkflowNotification({
+        kind: 'submitted',
+        prodiId,
+        entityType: data.entityType,
+        entityId: submitResult.id,
+        actorUserId: actor.id,
+        actorName: actor.name,
+        tableLabel,
+      });
+    }
+
+    return submitResult;
   });
 }

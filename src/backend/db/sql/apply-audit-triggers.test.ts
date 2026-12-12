@@ -48,9 +48,9 @@ describe('applyAuditTriggers', () => {
 
   it('exists on every business table, and on none of the tables excluded by TRD §19.1', async () => {
     const { rows } = await db.execute(sql`select count(*)::int as count from pg_trigger where tgname = 'trg_audit'`);
-    expect((rows[0] as { count: number }).count).toBe(60);
+    expect((rows[0] as { count: number }).count).toBe(61);
 
-    for (const excluded of ['audit_log', 'session', 'verification', 'import_job', 'period_snapshot']) {
+    for (const excluded of ['audit_log', 'session', 'verification', 'import_job', 'period_snapshot', 'push_subscription']) {
       const { rows: excludedRows } = await db.execute(
         sql`select count(*)::int as count from pg_trigger where tgname = 'trg_audit' and tgrelid = ${sql.raw(`'${excluded}'`)}::regclass`,
       );

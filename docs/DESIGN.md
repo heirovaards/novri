@@ -1,8 +1,8 @@
 # DESIGN — Sistem Informasi LKPS
 
-**Companion to:** `PRD.md` v1.1, `TRD.md` v1.1
+**Companion to:** `PRD.md` v1.2, `TRD.md` v1.2
 **Visual direction:** The design canvas's navy `#1E3A5F` on an AdminLTE-style admin layout, built with shadcn/ui and Tailwind CSS v4 (§13 — the earlier MyAtma-orange revision was reversed on 2026-11-17)
-**Status:** Built — phases 00–18 delivered
+**Status:** Built — phases 00–19
 
 ## Version History
 
@@ -11,6 +11,7 @@
 | 0.1 | 2026-11-08 | Satriya Wardhana | First draft: tokens, theme, layout, components, screen patterns, copy |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Aligned with PRD/TRD 1.0: component paths, status set without revisions, Nihil, form footer states, per-screen specifications, full UI copy deck, state catalogue |
 | 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Header corrected to the canvas navy palette §13 already made authoritative; §11.5 records what focus return can and cannot restore in the delivered build |
+| 1.2 | 2026-12-12 | Phase 19 | Added Accreditation Score Card (§7.2.1, distinct from raw `IndicatorValuesCard`), updated Pengaturan Validasi (§7.9), and added Notification Preferences screen (§7.10) |
 
 ---
 
@@ -21,7 +22,7 @@
 3. **Enter once, see everywhere.** Linked data (lecturers, students, partners, facilities) is picked from lists, never retyped. Computed values look different from inputs.
 4. **Dense but calm.** Compact tables and forms, generous space between sections, one primary action per screen.
 5. **Familiar.** AdminLTE's mental model: dark sidebar, white top bar, grey content area, white cards.
-6. **No scoring signals.** No gauges, traffic lights on indicator values, targets or rankings anywhere (PRD §1.3).
+6. **Raw indicators stay unscored.** No gauges, traffic lights, targets or rankings on raw §11 indicator values (`IndicatorValuesCard`). Under D-20 (Phase 19), internal accreditation scoring lives exclusively in its own separately-labelled `AccreditationScoreCard` (§7.2.1) with explicit `[CONFIRM]` disclaimer and inline raw inputs.
 
 ---
 
@@ -371,8 +372,15 @@ export function StatusBadge({ status }: { status: StatusKey }) {
 ### 7.2 Dashboard
 1. Row of five `KpiSmallBox`: Tabel Lengkap "18 / 31" (success) · Menunggu Verifikasi (info) · Dikembalikan (danger) · Bukti Belum Ada (danger) · Peringatan Validasi (warning).
 2. Card "Kelengkapan per Kriteria" (2/3 width): rows Identitas, 1 to 6; columns Bagian, Tabel ("4/6"), Progress (6 px bar; fill success at 100 %, brand-700 otherwise), "Buka" link.
-3. Card "Nilai Indikator" (1/3 width): subtitle "Angka mentah dari data terverifikasi · tanpa penilaian"; label/value rows; values in foreground colour only.
-4. Card "Tugas Saya" (full width; the only card for DTPR and Dosen): three sections Dikembalikan, Draf, Belum ada bukti; each row = table code, entry summary, `StatusBadge`, "Buka". Empty: "Tidak ada tugas. Semua entri Anda sudah diajukan."
+3. Card "Nilai Indikator" (1/3 width): subtitle "Angka mentah dari data terverifikasi · tanpa penilaian"; label/value rows; values in foreground colour only. Never altered or recoloured by scoring.
+4. Separate full-width section "Estimasi Skor Akreditasi" (`AccreditationScoreCard`, §7.2.1): rendered below the completeness/indicators grid, visually and textually distinct from `IndicatorValuesCard`.
+5. Card "Tugas Saya" (full width; shown whenever the user is linked to a Dosen): three sections Dikembalikan, Draf, Belum ada bukti; each row = table code, entry summary, `StatusBadge`, "Buka". Empty: "Tidak ada tugas. Semua entri Anda sudah diajukan."
+
+#### 7.2.1 Accreditation Score Card (`AccreditationScoreCard`)
+- **Visual distinction:** Full-width `Card` with a navy top accent border (`border-t-2 border-t-brand-700`), clearly separated below the `Kelengkapan per Kriteria` + `Nilai Indikator` row so no reader can confuse it with raw §11 indicators.
+- **Header & disclaimer:** Title "Estimasi Skor Akreditasi", badge `Estimasi Internal · [CONFIRM]` (and note when default weights are active), explicit disclaimer that the score is an internal simulation from verified LKPS data and not an official LAM INFOKOM rating, plus a subtle "Atur Bobot" link to `/pengaturan/validasi` when the viewer has `settings.validation` (Kaprodi).
+- **Summary block:** Hero weighted total (`xxx,xx / 400`) alongside average score on `0–4` (`x,xx / 4,00`), using `tabular-nums`.
+- **Per-criterion breakdown (6 criteria):** Each criterion displays its name, `0–4` score progress bar, weight (`%`), weighted contribution (`xx,xx / max`), and **inline raw inputs** (label, raw value, and source table) directly underneath for full auditability (PRD §12).
 
 ### 7.3 Work screen for entry tables (types E and D)
 ```
@@ -437,12 +445,24 @@ Two columns: list card (flex) and detail panel (480 px).
 | Pratinjau & Ekspor | `ExportProgressCard` (x / 31, bar, chips "n lengkap", "n belum lengkap"); buttons **Ekspor LKPS Lengkap (.xlsx)** and "Ekspor + Lampiran (.zip)"; `ExportCriterionList`: per criterion its tables with status, "Pratinjau" and "Ekspor" links |
 | Periode | Card for the active period (TS, the four derived years, status, created/locked info) with **Ajukan & Kunci LKPS** (Kaprodi) or "Buka Kembali Periode" (Admin Sistem, when locked); table of all periods with snapshot download links; "+ Buat Periode" when none is open |
 | Submit-period dialog | Lists incomplete tables (code, title, status) and "n peringatan belum beres"; checkbox "Saya memahami masih ada data yang belum lengkap" (only when there are gaps); **Ajukan & Kunci** |
-| Pengaturan Validasi | Small form: "Rentang wajar total SKS EWMP" with Minimum and Maksimum; **Simpan** |
+| Pengaturan Validasi | Three stacked/grid cards on `/pengaturan/validasi` (Kaprodi only): (1) "Rentang Wajar Total SKS EWMP" (`ValidationSettingsForm`), (2) "Bobot Penilaian Akreditasi" (`ScoringWeightsForm`: 6 criterion percentage inputs with live `Total: 100%` check and "Kembalikan Bobot Bawaan"), (3) "Pengaturan Notifikasi Prodi" (`NotificationSettingsForm`: email/push channel switches and `submitted`/`returned` event switches) |
+| Preferensi Notifikasi | `/notifikasi` (all roles, reached via UserMenu → "Preferensi Notifikasi", sidebar unchanged); see §7.10 |
 | Admin · Pengguna | `DataTable`: Nama, Email, Peran (badges), Dosen tertaut, Status; sheet form; row actions Ubah, Reset kata sandi, Nonaktifkan / Aktifkan |
 | Admin · Referensi | Left: list of reference types; right: `RefOptionList` (drag handle or up/down buttons, label, Aktif switch, Ubah); "+ Tambah opsi" |
 | Admin · Audit | `FilterBar` (date range, Aktor, Aksi, Jenis entitas) + `DataTable`: Waktu, Aktor, Aksi, Objek; row opens `HistoryDrawer` |
 | 403 | Centred: `ShieldAlert` icon, "Anda tidak memiliki akses ke halaman ini.", button "Kembali ke beranda" |
 | 404 / error | Centred message "Halaman tidak ditemukan." / "Terjadi kesalahan. Coba muat ulang halaman." with a retry button |
+
+### 7.10 Notification Preferences (`/notifikasi`)
+- **Entry point:** `UserMenu` dropdown adds "Preferensi Notifikasi" linking to `/notifikasi`, right alongside "Ganti Kata Sandi". Sidebar navigation (`nav-items.ts`) is untouched.
+- **Card 1 — Saluran Notifikasi Pribadi:** Two `Switch` rows with accessible `<Label>` associations:
+  - "Notifikasi Email" (with helper text noting when prodi-level email delivery is turned off by Kaprodi).
+  - "Notifikasi Push Browser" (with helper text noting when prodi-level push delivery is turned off by Kaprodi).
+  - Primary **Simpan Preferensi** button with loading state and Sonner confirmation toast.
+- **Card 2 — Langganan Web Push Perangkat Ini:**
+  - Displays current browser/device subscription state (number of active registered devices + whether this browser is subscribed, plus sandbox/live transport indicator).
+  - Action button **Aktifkan Push di Perangkat Ini** (registers `/sw.js`, requests browser notification permission, subscribes via `PushManager` using the server-provided `vapidPublicKey`, and saves via `savePushSubscriptionAction`) or **Nonaktifkan Push di Perangkat Ini** (unsubscribes and deletes via `deletePushSubscriptionAction`).
+  - Graceful Bahasa Indonesia status banners when the browser does not support Service Worker / PushManager, permission is denied, or VAPID public key is not yet configured (sandbox mode).
 
 ---
 

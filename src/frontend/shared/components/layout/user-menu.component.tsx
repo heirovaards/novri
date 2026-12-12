@@ -51,6 +51,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
           <span className="text-xs text-muted-foreground">{user.roles.map((role) => roleLabels[role]).join(', ')}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push(appRoutes.notifikasi)}>Preferensi Notifikasi</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push(appRoutes.changePassword)}>Ganti Kata Sandi</DropdownMenuItem>
         <DropdownMenuItem onSelect={handleSignOut} disabled={isPending}>
           Keluar

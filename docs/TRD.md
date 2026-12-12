@@ -1,7 +1,7 @@
 # TRD — Sistem Informasi LKPS
 
-**Companion to:** `PRD.md` v1.1 (FR, V, D, A IDs refer to it) and `DESIGN.md` v1.1
-**Status:** Built — phases 00–18 delivered
+**Companion to:** `PRD.md` v1.2 (FR, V, D, A IDs refer to it) and `DESIGN.md` v1.2
+**Status:** Built — phases 00–19
 
 ## Version History
 
@@ -11,6 +11,7 @@
 | 0.2 | 2026-11-08 | Satriya Wardhana | One file per page and per function; page map and function inventory |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Split into `src/frontend` / `src/backend` / `src/shared` by feature; shadow revision removed; generic `saveEntry` workflow; year-value child tables; Nihil flags; merged Data Lulusan; full column-level data model; entity registry; assumption isolation map |
 | 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Aligned with the delivered build: `@axe-core/playwright` and the two `pnpm.overrides` added to §2, `serverExternalPackages: ['exceljs']` recorded, PostgreSQL 18 noted as the version actually in use, UAT environment and `pnpm uat:start` added to §21, the action-guard convention check and the accessibility/performance/security reports added to §22 |
+| 1.2 | 2026-12-12 | Phase 19 | Added `nodemailer` and `web-push` in §2, `/notifikasi` in §5, scoring and notification delivery files in §7.2/§7.17, `notification_preference` and `push_subscription` tables in §10.11, SMTP/VAPID env vars in §21.1, and A-10 in §23 |
 
 ---
 
@@ -43,6 +44,7 @@ How the PRD is built: stack, architecture, folder and file names, page map, per-
 | T17 | Code layout | One exported function or component per file; unique file stems; feature folders mirrored on both sides | D-08 |
 | T18 | Accessibility testing | `@axe-core/playwright` | Added in Phase 18 (dev dependency). Runs inside the normal Playwright suite, WCAG 2.0/2.1 A + AA tags across the whole page map; `docs/reports/accessibility.md` records the run |
 | T19 | Dependency pins | `pnpm.overrides`: `cross-spawn >=7.1.1`, `unzipper >=0.12.4` | Version pins on existing transitive packages, added in Phase 18 to clear one critical and three high `pnpm audit` findings. `unzipper` 0.12.5 adds an optional `require('@aws-sdk/client-s3')` that Turbopack resolves statically through `exceljs`, which is why `next.config.ts` carries `serverExternalPackages: ['exceljs']` — `exceljs` is server-only, so keeping it external removes the bundler's static analysis without adding the AWS SDK |
+| T20 | Email & Web Push | `nodemailer` (`@types/nodemailer`), `web-push` (`@types/web-push`) | Added in Phase 19 (FR-17.3, D-20). Email uses SMTP via `nodemailer`; browser push uses VAPID via `web-push` + `public/sw.js`. Falls back to an observable in-memory `notificationSandbox` when SMTP/VAPID env vars are unset or `NOTIFICATION_TRANSPORT=sandbox` |
 
 **Adding any other runtime dependency requires the user's approval** (`CLAUDE.md` §10).
 
@@ -235,7 +237,7 @@ A feature has only the sub-folders it needs. Naming rules are in `CLAUDE.md` §5
 
 ---
 
-## 5. Page Map (56 pages)
+## 5. Page Map (57 pages)
 
 Route file rule: URL `/a/b` → `app/(app)/a/b/page.tsx` (login → `app/(auth)/login/page.tsx`). Each `page.tsx` only sets `metadata` and re-exports the screen as default.
 
@@ -301,6 +303,7 @@ Access: **AS** Admin Sistem · **KP** Kaprodi · **AP** Admin Prodi · **DT** DT
 | 54 | `/admin/pengguna` | admin | `admin-users.screen.tsx` | `AdminUsersScreen` | AS |
 | 55 | `/admin/referensi` | admin | `admin-reference-lists.screen.tsx` | `AdminReferenceListsScreen` | AS KP |
 | 56 | `/admin/audit` | admin | `admin-audit-log.screen.tsx` | `AdminAuditLogScreen` | AS KP |
+| 57 | `/notifikasi` | notifications | `notification-preferences.screen.tsx` | `NotificationPreferencesScreen` | all (via UserMenu) |
 
 Error pages (Phase 18): `app/not-found.tsx` → `NotFoundScreen` (`auth/screens/not-found.screen.tsx`); `app/error.tsx` and `app/(app)/error.tsx` → `AppErrorScreen` (`auth/screens/app-error.screen.tsx`).
 
@@ -378,14 +381,21 @@ frontend/features/dashboard/
   components/dashboard-kpi-row.component.tsx       DashboardKpiRow
   components/criterion-completeness-card.component.tsx  CriterionCompletenessCard
   components/indicator-values-card.component.tsx   IndicatorValuesCard
+  components/accreditation-score-card.component.tsx AccreditationScoreCard
   components/my-tasks-card.component.tsx           MyTasksCard
 
 backend/features/dashboard/
   queries/get-dashboard-kpis.query.ts              getDashboardKpisQuery
   queries/get-criterion-completeness.query.ts      getCriterionCompletenessQuery
   queries/get-indicator-values.query.ts            getIndicatorValuesQuery
+  queries/get-accreditation-score.query.ts         getAccreditationScoreQuery
   queries/get-my-tasks.query.ts                    getMyTasksQuery
   lib/compute-indicator-values.ts                  computeIndicatorValues
+  lib/compute-accreditation-score.ts               computeAccreditationScore
+
+shared/
+  types/accreditation-score.type.ts                (AccreditationScoreResult, ScoringWeights, …)
+  constants/default-scoring-weights.ts             defaultScoringWeights
 ```
 
 ### 7.3 `period`
@@ -889,11 +899,17 @@ backend/features/export/
 frontend/features/settings/
   screens/validation-settings.screen.tsx           ValidationSettingsScreen
   components/validation-settings-form.component.tsx ValidationSettingsForm
+  components/scoring-weights-form.component.tsx    ScoringWeightsForm
+  components/notification-settings-form.component.tsx NotificationSettingsForm
 backend/features/settings/
   actions/update-validation-settings.action.ts     updateValidationSettingsAction
+  actions/update-scoring-weights.action.ts         updateScoringWeightsAction
   queries/get-validation-settings.query.ts         getValidationSettingsQuery
+  queries/get-scoring-weights.query.ts             getScoringWeightsQuery
   lib/load-prodi-setting.ts                        loadProdiSetting
-shared/schemas/settings/validation-settings.schema.ts  validationSettingsSchema
+shared/schemas/settings/
+  validation-settings.schema.ts                    validationSettingsSchema
+  scoring-weights.schema.ts                        scoringWeightsSchema
 
 frontend/features/admin/
   screens/admin-users.screen.tsx                   AdminUsersScreen
@@ -927,8 +943,27 @@ backend/features/audit/
   queries/get-entry-history.query.ts               getEntryHistoryQuery
   lib/log-app-event.ts                             logAppEvent
 
+frontend/features/notifications/
+  screens/notification-preferences.screen.tsx      NotificationPreferencesScreen
+  components/notification-preferences-panel.component.tsx NotificationPreferencesPanel
 backend/features/notifications/
   queries/get-notification-counts.query.ts         getNotificationCountsQuery
+  queries/get-notification-settings.query.ts       getNotificationSettingsQuery
+  queries/get-my-notification-preferences.query.ts getMyNotificationPreferencesQuery
+  actions/update-notification-settings.action.ts   updateNotificationSettingsAction
+  actions/update-my-notification-preferences.action.ts updateMyNotificationPreferencesAction
+  actions/save-push-subscription.action.ts         savePushSubscriptionAction
+  actions/delete-push-subscription.action.ts       deletePushSubscriptionAction
+  lib/notification-sandbox.ts                      notificationSandbox
+  lib/send-notification-email.ts                   sendNotificationEmail
+  lib/send-notification-push.ts                    sendNotificationPush
+  lib/dispatch-workflow-notification.ts            dispatchWorkflowNotification
+shared/schemas/notifications/
+  notification-settings.schema.ts                  notificationSettingsSchema
+  notification-preference.schema.ts                notificationPreferenceSchema
+  push-subscription.schema.ts                      pushSubscriptionSchema
+public/
+  sw.js                                            (Web Push service worker: push & notificationclick)
 ```
 
 ### 7.18 Frontend shared (`src/frontend/shared/`)
@@ -1260,7 +1295,7 @@ Reference-list values (jenis hibah, jenis HKI, …) are **not** enums; they are 
 | `period_attachment` | id, period_id, kind `period_attachment_kind`, file_id → file, created_by, created_at | unique (period_id, kind) |
 | `period_table_flag` | id, period_id, table_code text, is_nihil boolean, note text null, updated_by, updated_at | unique (period_id, table_code) |
 | `ref_option` | id, prodi_id null, type text, label text, sort int, active boolean default true, meta jsonb null | unique (type, label); `meta.defaultSks` for `jabatan_struktural` |
-| `prodi_setting` | id, prodi_id, key text, value jsonb, updated_by, updated_at | unique (prodi_id, key). Keys: `ewmp_sks_range` → `{ "min": 12, "max": 16 }` |
+| `prodi_setting` | id, prodi_id, key text, value jsonb, updated_by, updated_at | unique (prodi_id, key). Keys: `ewmp_sks_range` → `{ "min": 12, "max": 16 }`, `accreditation_scoring_weights` → `{ "k1": 15, "k2": 30, "k3": 20, "k4": 15, "k5": 12, "k6": 8 }`, `notification_delivery` → `{ "emailEnabled": true, "pushEnabled": true, "notifyOnSubmitted": true, "notifyOnReturned": true }` |
 | `import_job` | id, prodi_id, entity text, payload jsonb, created_by, created_at, expires_at | deleted after commit or 24 h |
 
 ### 10.4 Access
@@ -1355,6 +1390,13 @@ Research and PkM share one model with `kind`.
 | `file` | id, prodi_id, storage_key, original_name, mime, size_bytes int, sha256, uploaded_by, created_at | unique (prodi_id, sha256) |
 | `evidence_link` | id, file_id, entity_type text, entity_id uuid, slot text default 'bukti', created_by, created_at | unique (entity_type, entity_id, slot, file_id); index (entity_type, entity_id) |
 | `audit_log` | id bigserial, at timestamptz, actor_user_id text null, action `audit_action`, entity_type text null, entity_id text null, parent_entity_type text null, parent_entity_id text null, prodi_id uuid null, before jsonb null, after jsonb null, meta jsonb null | indexes (entity_type, entity_id, at desc), (parent_entity_type, parent_entity_id, at desc), (at). Append-only |
+
+### 10.11 Notifications (Phase 19)
+
+| Table | Columns | Constraints / notes |
+|---|---|---|
+| `notification_preference` | id uuid PK, user_id text not null → user (onDelete cascade), email_enabled boolean default true, push_enabled boolean default true, updated_at timestamptz | unique (user_id); included in `AUDITED_TABLES` (61 audit triggers total) |
+| `push_subscription` | id uuid PK, user_id text not null → user (onDelete cascade), endpoint text not null, p256dh text not null, auth text not null, user_agent text null, created_at timestamptz, updated_at timestamptz | unique (endpoint); index (user_id); excluded from audit triggers alongside `session` (ephemeral device keys) |
 
 ---
 
@@ -1874,6 +1916,18 @@ UAT_ADMIN_PASSWORD=
 UAT_ADMIN_NAME=
 UAT_ADMIN_MUST_CHANGE_PASSWORD=true
 SEED_DEMO=false
+
+# Notifications (Phase 19 — defaults to sandbox when SMTP/VAPID are unset)
+NOTIFICATION_TRANSPORT=sandbox
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+SMTP_FROM=lkps@atmajaya.ac.id
+VAPID_SUBJECT=mailto:lkps@atmajaya.ac.id
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
 ```
 
 The UAT keys are read only by `pnpm uat:start` and `scripts/seed-uat.ts`; `docs/RUNBOOK.md` §3.1 is
@@ -1964,6 +2018,7 @@ Test helpers live in `tests/helpers/` (`create-test-user.ts`, `create-test-perio
 | A-05 reference seeds | `seed-reference-lists.ts` (and the admin screen at run time) |
 | A-08 2.A.1 year range | `get-ts-years.ts` and `yearRange: 'ts3_ts'` of `mhs_data` |
 | A-09 weighted waiting time | `helpers/weighted-average.ts` call in `table-2b4-masa-tunggu-lulusan.compiler.ts` |
+| A-10 accreditation scoring rubric & weights | `compute-accreditation-score.ts`, `default-scoring-weights.ts`, and `prodi_setting` key `accreditation_scoring_weights` (editable in `/pengaturan/validasi`) |
 
 ---
 

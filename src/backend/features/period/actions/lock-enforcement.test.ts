@@ -79,7 +79,14 @@ const ALLOWED_NON_LOCKED_ACTIONS: Record<string, string> = {
   'period/actions/create-period.action.ts': 'Creates a new period only when no period is open (FR-03 AC2)',
   'period/actions/reopen-period.action.ts': 'Reopens a locked period (FR-15 AC5)',
 
-  // Settings: validation thresholds are prodi settings, not period entries (FR-06).
+  // Notifications: delivery settings, user preferences, and push subscriptions (FR-17.3, period-independent).
+  'notifications/actions/delete-push-subscription.action.ts': 'User push subscription management (FR-17.3, period-independent)',
+  'notifications/actions/save-push-subscription.action.ts': 'User push subscription management (FR-17.3, period-independent)',
+  'notifications/actions/update-my-notification-preferences.action.ts': 'Per-user notification preferences (FR-17.3, period-independent)',
+  'notifications/actions/update-notification-settings.action.ts': 'Prodi notification delivery settings (FR-17.3, period-independent)',
+
+  // Settings: validation thresholds & scoring weights are prodi settings, not period entries (FR-06, D-20).
+  'settings/actions/update-scoring-weights.action.ts': 'Prodi accreditation scoring weights (D-20, period-independent)',
   'settings/actions/update-validation-settings.action.ts': 'Prodi validation settings (FR-06, period-independent)',
 
   // Read-only form prefill helpers (write nothing).

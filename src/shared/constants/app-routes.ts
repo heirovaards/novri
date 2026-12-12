@@ -11,6 +11,7 @@ export const appRoutes = {
   verifikasi: '/verifikasi',
   periode: '/periode',
   pengaturanValidasi: '/pengaturan/validasi',
+  notifikasi: '/notifikasi',
   adminReferensi: '/admin/referensi',
   adminAudit: '/admin/audit',
   masterDosen: '/master/dosen',
