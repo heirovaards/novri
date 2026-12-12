@@ -79,8 +79,11 @@ describe('getCplProfilLulusanMatrixQuery', () => {
     expect(result.mapped).toEqual([{ cplId: cpl!.id, profilLulusanId: pl!.id }]);
   });
 
-  it('turns a reader without entries.manage_all away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-gcplpl', ['dosen']));
+    await expect(getCplProfilLulusanMatrixQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getCplProfilLulusanMatrixQuery()).rejects.toThrow();
   });
 });

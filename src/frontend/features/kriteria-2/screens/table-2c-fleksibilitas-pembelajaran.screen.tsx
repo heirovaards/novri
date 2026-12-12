@@ -30,9 +30,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
  * addresses the sheet and `?riwayat=fleksibilitas:<id>` the history drawer, both surviving a
  * refresh.
  *
- * Only `entries.manage_all` (Kaprodi, Admin Prodi) reaches this page: `fleksibilitas`'s
- * `ownerMode` is `'prodi'`, so a DTPR's `entries.manage_own` could never write a row here even if
- * the route let them in.
+ * Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `fleksibilitas` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by.
  */
 export async function Table2cFleksibilitasPembelajaranScreen({ searchParams }: ScreenProps) {
   const user = await requireCapability('entries.manage_all');

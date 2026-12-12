@@ -14,8 +14,8 @@ import { revalidateTablePaths } from '../../../lkps/workflow/revalidate-table-pa
 export type ToggleCplProfilLulusanResult = { checked: boolean };
 
 /**
- * Tabel 2.B.2's cell toggle (PRD §8.15): `entries.manage_all` only, no Dosen/`curriculum.edit_own`
- * access at all, unlike 2.B.1/2.B.3. The `cpl_pl` join row carries no value column — presence is
+ * Tabel 2.B.2's cell toggle (PRD §8.15): gated on `entries.manage_all`, which every role holds
+ * under PRD §5 D-21. The `cpl_pl` join row carries no value column — presence is
  * the mapping — so this is an insert-or-delete, never a `saveEntry` call (PRD's "a cell toggle
  * never goes through `saveEntry`" design decision).
  */

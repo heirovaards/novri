@@ -122,17 +122,20 @@ describe('getDiseminasiPkmQuery', () => {
     expect(await getDiseminasiPkmQuery(id)).toBeNull();
   });
 
-  it("returns null for a DTPR reading another PkM's Diseminasi row", async () => {
+  it("lets a DTPR read the Diseminasi of a PkM they do not lead (D-21 removed per-owner filtering)", async () => {
     const id = await insertRow({ tridharmaId: otherPkmId, ownerDosenId: otherDosenId });
     getSessionUser.mockResolvedValue(actor('dtpr-other-dis-gq', ['dtpr'], ownDosenId));
 
-    expect(await getDiseminasiPkmQuery(id)).toBeNull();
+    expect(await getDiseminasiPkmQuery(id)).not.toBeNull();
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertRow();
     getSessionUser.mockResolvedValue(actor('adminsistem-dis-gq', ['admin_sistem']));
 
+    await expect(getDiseminasiPkmQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getDiseminasiPkmQuery(id)).rejects.toThrow();
   });
 });

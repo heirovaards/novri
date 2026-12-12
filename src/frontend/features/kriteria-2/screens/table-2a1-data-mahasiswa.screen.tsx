@@ -52,9 +52,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
  * card (defaulting to TS) and `?riwayat=mhs_data:<id>` the history drawer, both surviving a
  * refresh — the same `?tahun=` convention 2.A.3's own type-Y-card screen uses.
  *
- * Only `entries.manage_all` (Kaprodi, Admin Prodi) reaches this page: `mhs_data.ownerMode` is
- * `'prodi'`, so a DTPR's `entries.manage_own` could never write a row here even if the route let
- * them in.
+ * Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `mhs_data` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by.
  */
 export async function Table2a1DataMahasiswaScreen({ searchParams }: ScreenProps) {
   const user = await requireCapability('entries.manage_all');

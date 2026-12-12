@@ -13,31 +13,39 @@ export function AppTopbar({
   user,
   activePeriod,
   notifications,
+  sidebarExpanded,
   onToggleSidebar,
 }: {
   user: SessionUser;
   activePeriod: ResolvedPeriod | null;
   notifications: NotificationCounts;
+  sidebarExpanded?: boolean;
   onToggleSidebar: () => void;
 }) {
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
-      <div className="flex items-center gap-3">
+    <header className="flex h-14 min-w-0 items-center justify-between gap-2 border-b border-border bg-card px-4">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Buka/tutup sidebar" onClick={onToggleSidebar}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Buka/tutup sidebar"
+                aria-expanded={sidebarExpanded}
+                onClick={onToggleSidebar}
+              >
                 <PanelLeft className="size-4" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Buka/tutup sidebar</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <AppLogo className="hidden sm:block" priority />
-        <span className="bg-border hidden h-7 w-px sm:block" />
-        <span className="text-muted-foreground hidden text-sm md:inline">Prodi Sistem Informasi · FBTI</span>
+        <AppLogo className="hidden shrink-0 sm:block" priority />
+        <span className="bg-border hidden h-7 w-px shrink-0 sm:block" />
+        <span className="text-muted-foreground hidden truncate text-sm md:inline">Prodi Sistem Informasi · FBTI</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <PeriodSwitcher activePeriod={activePeriod} />
         <NotificationBell notifications={notifications} />
         <UserMenu user={user} />

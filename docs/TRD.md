@@ -1,7 +1,7 @@
 # TRD — Sistem Informasi LKPS
 
-**Companion to:** `PRD.md` v1.0 (FR, V, D, A IDs refer to it) and `DESIGN.md` v1.0
-**Status:** Baseline for build
+**Companion to:** `PRD.md` v1.1 (FR, V, D, A IDs refer to it) and `DESIGN.md` v1.1
+**Status:** Built — phases 00–18 delivered
 
 ## Version History
 
@@ -10,6 +10,7 @@
 | 0.1 | 2026-11-08 | Satriya Wardhana | First draft |
 | 0.2 | 2026-11-08 | Satriya Wardhana | One file per page and per function; page map and function inventory |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Split into `src/frontend` / `src/backend` / `src/shared` by feature; shadow revision removed; generic `saveEntry` workflow; year-value child tables; Nihil flags; merged Data Lulusan; full column-level data model; entity registry; assumption isolation map |
+| 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Aligned with the delivered build: `@axe-core/playwright` and the two `pnpm.overrides` added to §2, `serverExternalPackages: ['exceljs']` recorded, PostgreSQL 18 noted as the version actually in use, UAT environment and `pnpm uat:start` added to §21, the action-guard convention check and the accessibility/performance/security reports added to §22 |
 
 ---
 
@@ -25,7 +26,7 @@ How the PRD is built: stack, architecture, folder and file names, page map, per-
 |---|---|---|---|
 | T1 | Architecture | One Next.js app (modular monolith), code split into `src/frontend`, `src/backend`, `src/shared` | D-09 |
 | T2 | Framework | Next.js (App Router) + React + TypeScript `strict` | Use the latest stable major at setup (16.x at the time of writing) and pin exact versions |
-| T3 | Database | PostgreSQL 17 | |
+| T3 | Database | PostgreSQL 17 or newer | The development and UAT workstation runs 18.6; `docker-compose*.yml` pin `postgres:17`. Nothing in the schema depends on a version above 17 |
 | T4 | ORM | Drizzle ORM + drizzle-kit (SQL migrations committed in `drizzle/`), driver `pg` | Use the `latest` stable npm tag, not beta tags |
 | T5 | Auth | Better Auth: email/password, database sessions, Drizzle adapter, admin plugin, `nextCookies` plugin | D-10 |
 | T6 | UI | Tailwind CSS v4, shadcn/ui, lucide-react, TanStack Table, Sonner | |
@@ -40,6 +41,8 @@ How the PRD is built: stack, architecture, folder and file names, page map, per-
 | T15 | Tooling | pnpm, ESLint (+ `eslint-plugin-unicorn` filename-case), Prettier, tsx for scripts | |
 | T16 | Runtime | Node.js LTS (22 or newer), Docker Compose (db, app, backup) | |
 | T17 | Code layout | One exported function or component per file; unique file stems; feature folders mirrored on both sides | D-08 |
+| T18 | Accessibility testing | `@axe-core/playwright` | Added in Phase 18 (dev dependency). Runs inside the normal Playwright suite, WCAG 2.0/2.1 A + AA tags across the whole page map; `docs/reports/accessibility.md` records the run |
+| T19 | Dependency pins | `pnpm.overrides`: `cross-spawn >=7.1.1`, `unzipper >=0.12.4` | Version pins on existing transitive packages, added in Phase 18 to clear one critical and three high `pnpm audit` findings. `unzipper` 0.12.5 adds an optional `require('@aws-sdk/client-s3')` that Turbopack resolves statically through `exceljs`, which is why `next.config.ts` carries `serverExternalPackages: ['exceljs']` — `exceljs` is server-only, so keeping it external removes the bundler's static analysis without adding the AWS SDK |
 
 **Adding any other runtime dependency requires the user's approval** (`CLAUDE.md` §10).
 
@@ -564,7 +567,6 @@ backend/features/kriteria-2/
   lib/load-verified-mhs-data.ts                    loadVerifiedMhsData             (per-year totals for cross-table use)
   lib/load-verified-lulusan.ts                     loadVerifiedLulusan
   lib/touch-kurikulum-pemetaan.ts                  touchKurikulumPemetaan          (get-or-create set; apply PRD §7.2 rule 6)
-  lib/assert-mata-kuliah-pengampu.ts               assertMataKuliahPengampu        (Dosen may edit only own courses)
   lib/save-year-values.ts                          saveYearValues                  (generic child year rows: asal, fleksibilitas, rekognisi)
 
 shared/schemas/kriteria-2/
@@ -1001,7 +1003,6 @@ lkps/workflow/
   transition-entry-status.ts                       transitionEntryStatus
   resolve-submit-status.ts                         resolveSubmitStatus   (D-12)
   soft-delete-entry.ts                             softDeleteEntry
-  build-ownership-filter.ts                        buildOwnershipFilter  (SQL condition for list queries; same rule as assertEntryAccess)
   compute-table-status.ts                          computeTableStatus    (PRD §4.6)
   compute-all-table-statuses.ts                    computeAllTableStatuses
   revalidate-table-paths.ts                        revalidateTablePaths
@@ -1104,7 +1105,7 @@ scripts/run-convention-checks.ts                   runConventionChecks   (`pnpm 
 
 | Group | Item (label) | Target | Visible when |
 |---|---|---|---|
-| UMUM | Dashboard | `/dashboard` | `dashboard.full` or `dashboard.my_tasks` |
+| UMUM | Dashboard | `/dashboard` | `dashboard.full` |
 | IDENTITAS | Identitas Pengusul | `/identitas/pengusul` | `entries.manage_all` |
 | IDENTITAS | Tim Penyusun | `/identitas/tim-penyusun` | `entries.manage_all` |
 | DATA KINERJA | 1. Budaya Mutu | first accessible page of `kriteria-1` | any page of the criterion is accessible |
@@ -1115,7 +1116,7 @@ scripts/run-convention-checks.ts                   runConventionChecks   (`pnpm 
 | DATA KINERJA | 6. Diferensiasi Misi | first accessible page of `kriteria-6` | same |
 | VERIFIKASI | Verifikasi (count badge) | `/verifikasi` | `entries.verify` |
 | MASTER DATA | Dosen · Mahasiswa · Mitra · Mata Kuliah · Profil Lulusan · CPL & CPMK | `/master/*` | `master.manage` |
-| LAPORAN | Pustaka Bukti | `/bukti` | `evidence.view_all` or `evidence.view_own` |
+| LAPORAN | Pustaka Bukti | `/bukti` | `evidence.view_all` |
 | LAPORAN | Pratinjau & Ekspor | `/ekspor` | `export.run` |
 | LAPORAN | Periode | `/periode` | `period.view` |
 | PENGATURAN | Validasi | `/pengaturan/validasi` | `settings.validation` |
@@ -1123,10 +1124,9 @@ scripts/run-convention-checks.ts                   runConventionChecks   (`pnpm 
 | PENGATURAN | Referensi | `/admin/referensi` | `refs.manage` |
 | PENGATURAN | Audit | `/admin/audit` | `audit.view` |
 
-Page access inside a criterion:
-- `entries.manage_all` → every page of the criterion, including Pratinjau.
-- `entries.manage_own` → only pages of DTPR-owned tables (pages 10, 26–30, 33–36 in §5).
-- `curriculum.edit_own` → pages 17 and 19.
+Page access inside a criterion: `entries.manage_all` → every page of the criterion, including
+Pratinjau. Every role holds it (PRD §5 D-21), so no criterion page is hidden from a signed-in
+user.
 
 `CriterionTabs` shows the accessible sibling pages of the current criterion in instrument order, labelled `<code> <short name>` (for example "3.A.2 Penelitian"), plus "Pratinjau" at the end for users with `preview.view`. Tabs are links. The page lists per criterion are part of `navItems`, so the sidebar and the tabs cannot disagree.
 
@@ -1466,32 +1466,33 @@ export type Capability =
   | 'period.create' | 'period.submit' | 'period.reopen' | 'period.view'
   | 'settings.validation'
   | 'master.manage' | 'import.run'
-  | 'entries.manage_all' | 'entries.manage_own' | 'curriculum.edit_own'
+  | 'entries.manage_all'
   | 'entries.verify' | 'table.nihil'
   | 'preview.view' | 'export.run'
-  | 'dashboard.full' | 'dashboard.my_tasks'
-  | 'evidence.view_all' | 'evidence.view_own';
+  | 'dashboard.full'
+  | 'evidence.view_all';
 ```
+
+PRD §5 D-21 removed `entries.manage_own`, `curriculum.edit_own`, `dashboard.my_tasks` and
+`evidence.view_own`: every role now holds the `*_all` / `full` capability, so the per-owner half of
+each pair had nothing left to express.
 
 | Capability | Roles |
 |---|---|
 | `users.manage`, `period.reopen` | admin_sistem |
 | `refs.manage`, `audit.view` | admin_sistem, kaprodi |
 | `period.create`, `period.submit`, `settings.validation`, `entries.verify` | kaprodi |
-| `period.view` | admin_sistem, kaprodi, admin_prodi |
-| `master.manage`, `import.run`, `entries.manage_all`, `table.nihil`, `preview.view`, `export.run`, `dashboard.full`, `evidence.view_all` | kaprodi, admin_prodi |
-| `entries.manage_own` | kaprodi, admin_prodi, dtpr |
-| `evidence.view_own`, `dashboard.my_tasks` | kaprodi, admin_prodi, dtpr, dosen |
-| `curriculum.edit_own` | kaprodi, admin_prodi, dosen |
+| `period.view`, `master.manage`, `import.run`, `entries.manage_all`, `table.nihil`, `preview.view`, `export.run`, `dashboard.full`, `evidence.view_all` | all five roles |
 
 `canPerform(user, capability)` is a pure function over `user.roles`; it has one unit test per matrix cell.
 
 ### 13.3 Ownership (`assertEntryAccess`)
-- User has `entries.manage_all` → allowed.
-- Else user has `entries.manage_own`, the entity's `ownerMode` is `dosen` or `dosen_or_prodi`, and `row.owner_dosen_id === user.dosenId` → allowed. On create, the owner must equal `user.dosenId`.
+- User has `entries.manage_all` → allowed. Every role holds it (PRD §5 D-21).
 - Else → `FORBIDDEN`.
-- List queries apply the same rule as a SQL filter.
-- Curriculum cells: `assertMataKuliahPengampu` checks `mk_dosen` for users without `entries.manage_all`.
+- No per-owner narrowing any more: D-21 removed `buildOwnershipFilter` (list queries),
+  `assertMataKuliahPengampu` (curriculum cells) and the `ownerDosenId` comparison on create and
+  update. `ownerMode` itself stays — it decides whether a row has a Dosen owner at all, which the
+  forms, the compilers and `dosen_year` still read.
 
 ### 13.4 Generic workflow actions
 - `submitEntryAction({ entityType, id, rowVersion, warningNotes })`: loads the row, runs rules, transitions.
@@ -1862,7 +1863,21 @@ MAX_UPLOAD_MB=5
 SESSION_IDLE_MINUTES=60
 DEFAULT_PRODI_CODE=SI
 TZ=Asia/Jakarta
+
+# UAT instance (pnpm uat:start) — its own database and uploads, never the development ones
+UAT_DATABASE_URL=postgres://lkps:lkps@localhost:5432/lkps_uat
+UAT_STORAGE_LOCAL_PATH=./.data/uat-uploads
+UAT_PORT=3000
+UAT_BASE_URL=http://localhost:3000
+UAT_ADMIN_EMAIL=
+UAT_ADMIN_PASSWORD=
+UAT_ADMIN_NAME=
+UAT_ADMIN_MUST_CHANGE_PASSWORD=true
+SEED_DEMO=false
 ```
+
+The UAT keys are read only by `pnpm uat:start` and `scripts/seed-uat.ts`; `docs/RUNBOOK.md` §3.1 is
+their operator-facing description.
 
 ### 21.2 `docker-compose.yml`
 ```yaml
@@ -1891,8 +1906,17 @@ volumes: { pgdata: {}, uploads: {}, backups: {} }
 ```
 
 - Development: `docker compose up -d db` + `pnpm dev`.
-- UAT: `docker compose --profile full up -d --build`; the app container runs migrations on start.
-- `backup.sh`: daily `pg_dump -Fc` and a tar of uploads at 01:00 WIB, keep 14 days.
+- UAT, portable path: `docker compose -f docker-compose.uat.yml up -d --build`; the app container
+  runs migrations on start. **Authored to spec but never executed**, because Docker Desktop's engine
+  cannot start on the development workstation (GlobalProtect's network filter driver blocks the
+  Hyper-V/WSL2 virtual switch). Smoke-test it on the target host before handing out its URL.
+- UAT, primary path: `pnpm uat:start` on native PostgreSQL — one command for the database,
+  migrations, audit triggers, the UAT seed, a production build and the server, against its own
+  `lkps_uat` database and `./.data/uat-uploads`. Re-runnable without destroying UAT data; it never
+  drops anything and never calls `db:reset`. `docs/RUNBOOK.md` §3.1 is the operator's guide.
+- `scripts/backup.sh`: `pg_dump -Fc` plus a tar of `STORAGE_LOCAL_PATH` into
+  `./backups/YYYY-MM-DD/`, pruning folders older than 14 days; `scripts/restore.sh <date>` restores
+  both. The round trip was verified in Phase 18 against the native service.
 - The test database `lkps_test` is created by the Vitest global setup.
 
 ### 21.3 `package.json` scripts
@@ -1904,7 +1928,10 @@ db:generate        → drizzle-kit generate
 db:migrate         → drizzle-kit migrate && tsx src/backend/db/sql/apply-audit-triggers.ts
 db:seed            → tsx src/backend/db/seed/run-seed.ts
 db:reset           → drop schema, db:migrate, db:seed (refuses when NODE_ENV=production)
+uat:start          → tsx scripts/start-uat.ts (UAT database, migrations, UAT seed, build, server)
 ```
+
+`scripts/backup.sh` and `scripts/restore.sh <date>` are run with `bash`, not through pnpm.
 (`apply-audit-triggers.ts` exports `applyAuditTriggers`; it runs `audit-trigger.sql` and creates missing triggers idempotently.)
 
 ---
@@ -1918,7 +1945,9 @@ db:reset           → drop schema, db:migrate, db:seed (refuses when NODE_ENV=p
 | Compiler | Vitest + fixtures | Golden `TableModel` per compiler |
 | Export | Vitest | Build workbook, read back with ExcelJS: sheet names, merged headers, totals, verified-only rows, banner |
 | End-to-end | Playwright | One spec per feature phase, plus the seven journeys listed in Phase 18 |
-| Conventions | scripts | Single export, unique stems, import boundaries, routing files |
+| Conventions | scripts | Single export, unique stems, import boundaries, routing files, action guards (every `*.action.ts` starts with `requireActor` / `requireActorCapability`) |
+| Accessibility | Playwright + `@axe-core/playwright` | WCAG 2.1 AA scan of the whole page map per role, a keyboard pass over login, an entry sheet, the matrix editor, the verification queue and the submit dialog, and a responsive pass at 1280/1024/768 px |
+| Performance | `biblio/toolbox/perf-probe` | List pages, criterion previews, full export and dashboard timed on a production build at reference volume, with `EXPLAIN (ANALYZE, BUFFERS)` on the slowest queries |
 
 Test helpers live in `tests/helpers/` (`create-test-user.ts`, `create-test-period.ts`, `reset-test-database.ts`, …), one function per file.
 

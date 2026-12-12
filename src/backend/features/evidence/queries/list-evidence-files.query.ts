@@ -26,8 +26,7 @@ export async function listEvidenceFilesQuery(filters: { unlinkedOnly?: boolean }
   const actor = await requireSessionUser();
   const prodiId = await getCurrentProdiId();
 
-  const seesEveryFile = canPerform(actor, 'evidence.view_all');
-  if (!seesEveryFile && !canPerform(actor, 'evidence.view_own')) {
+  if (!canPerform(actor, 'evidence.view_all')) {
     throw new DomainError('FORBIDDEN', 'Anda tidak memiliki akses ke pustaka bukti.');
   }
 
@@ -43,7 +42,6 @@ export async function listEvidenceFilesQuery(filters: { unlinkedOnly?: boolean }
   );
 
   const scope = [eq(fileTable.prodiId, prodiId), notSnapshotExport];
-  if (!seesEveryFile) scope.push(eq(fileTable.uploadedBy, actor.id));
   if (filters.unlinkedOnly) scope.push(sql`${linkCount} = 0`);
 
   const rows = await db
@@ -62,10 +60,8 @@ export async function listEvidenceFilesQuery(filters: { unlinkedOnly?: boolean }
     .where(and(...scope))
     .orderBy(desc(fileTable.createdAt));
 
-  const mayDeleteAnyUnlinked = canPerform(actor, 'evidence.view_all');
-
   return rows.map((row) => ({
     ...row,
-    canDelete: row.linkCount === 0 && (mayDeleteAnyUnlinked || row.uploadedBy === actor.id),
+    canDelete: row.linkCount === 0,
   }));
 }

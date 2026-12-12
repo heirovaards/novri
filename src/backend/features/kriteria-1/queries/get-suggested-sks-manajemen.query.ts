@@ -11,7 +11,7 @@ import { resolveJabatanStrukturalDefaultSks } from '../lib/resolve-jabatan-struk
  * work screen is already showing its no-period state rather than this form.
  */
 export async function getSuggestedSksManajemenQuery(dosenId: string): Promise<number | null> {
-  await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
 
   const period = await getActivePeriodQuery();
   if (!period) return null;

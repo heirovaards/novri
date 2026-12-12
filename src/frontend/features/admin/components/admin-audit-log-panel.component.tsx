@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, usePathname } from 'next/navigation';
+import { ScrollText } from 'lucide-react';
 import type { AuditLogFilters, AuditLogRow } from '@backend/features/audit/queries/list-audit-logs.query';
 import type { AuditActorOption } from '@backend/features/audit/queries/list-audit-actors.query';
 import type { EntryHistoryRow } from '@backend/features/audit/queries/get-entry-history.query';
@@ -8,6 +9,7 @@ import { auditActionLabels } from '@shared/constants/audit-action-labels';
 import { formatDateTimeId } from '@shared/format/format-date-time-id';
 import { DataTable } from '../../../shared/components/data/data-table.component';
 import type { DataTableColumn } from '../../../shared/components/data/data-table.component';
+import { EmptyState } from '../../../shared/components/data/empty-state.component';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../shared/components/ui/select';
 import { Input } from '../../../shared/components/ui/input';
 import { Button } from '../../../shared/components/ui/button';
@@ -71,7 +73,7 @@ export function AdminAuditLogPanel({
           className="w-auto"
         />
         <Select value={filters.actorUserId ?? ALL} onValueChange={(value) => setParams({ actorUserId: value === ALL ? undefined : value, page: 1 })}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Filter aktor" className="w-[180px]">
             <SelectValue placeholder="Semua aktor" />
           </SelectTrigger>
           <SelectContent>
@@ -84,7 +86,7 @@ export function AdminAuditLogPanel({
           </SelectContent>
         </Select>
         <Select value={filters.action ?? ALL} onValueChange={(value) => setParams({ action: value === ALL ? undefined : value, page: 1 })}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Filter aksi" className="w-[180px]">
             <SelectValue placeholder="Semua aksi" />
           </SelectTrigger>
           <SelectContent>
@@ -97,7 +99,7 @@ export function AdminAuditLogPanel({
           </SelectContent>
         </Select>
         <Select value={filters.entityType ?? ALL} onValueChange={(value) => setParams({ entityType: value === ALL ? undefined : value, page: 1 })}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Filter jenis entitas" className="w-[180px]">
             <SelectValue placeholder="Semua jenis entitas" />
           </SelectTrigger>
           <SelectContent>
@@ -120,16 +122,20 @@ export function AdminAuditLogPanel({
           </Button>
         ) : null}
       </div>
-      <DataTable
-        columns={columns}
-        rows={rows.map((row) => ({ ...row, id: String(row.id) }))}
-        total={total}
-        page={filters.page}
-        pageSize={filters.pageSize}
-        onPageChange={(page) => setParams({ page })}
-        onPageSizeChange={(pageSize) => setParams({ pageSize, page: 1 })}
-        onRowClick={(row) => row.entityType && row.entityId && setParams({ riwayat: `${row.entityType}:${row.entityId}` })}
-      />
+      {rows.length === 0 ? (
+        <EmptyState icon={ScrollText} message="Belum ada catatan audit yang cocok dengan filter." />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={rows.map((row) => ({ ...row, id: String(row.id) }))}
+          total={total}
+          page={filters.page}
+          pageSize={filters.pageSize}
+          onPageChange={(page) => setParams({ page })}
+          onPageSizeChange={(pageSize) => setParams({ pageSize, page: 1 })}
+          onRowClick={(row) => row.entityType && row.entityId && setParams({ riwayat: `${row.entityType}:${row.entityId}` })}
+        />
+      )}
       <HistoryDrawer open={historyOpen} onOpenChange={(open) => !open && setParams({ riwayat: null })} entries={historyEntries ?? []} />
     </div>
   );

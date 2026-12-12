@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import type { ImportPreview } from '@shared/types/import-preview.type';
 import { requireActorCapability } from '../../../auth/require-actor-capability';
+import { assertSameOrigin } from '../../../auth/assert-same-origin';
 import { jsonErrorResponse } from '../../../shared/json-error-response';
 import { DomainError } from '../../../shared/domain-error';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
@@ -14,6 +15,7 @@ import { saveImportJob } from '../lib/save-import-job';
 
 export async function previewMahasiswaImportHandler(request: Request): Promise<Response> {
   try {
+    assertSameOrigin(request);
     const actor = await requireActorCapability('import.run');
     const prodiId = await getCurrentProdiId();
 

@@ -51,6 +51,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'adminprodi-dis-cda', email: 'adminprodi-dis-cda@test.local', name: 'Admin Prodi Diseminasi CDA' });
   await createTestUserRow({ id: 'dtpr-dis-cda', email: 'dtpr-dis-cda@test.local', name: 'DTPR Diseminasi CDA' });
   await createTestUserRow({ id: 'dtpr-other-dis-cda', email: 'dtpr-other-dis-cda@test.local', name: 'DTPR Other Diseminasi CDA' });
+  await createTestUserRow({ id: 'dosen-only-dis-cda', email: 'dosen-only-dis-cda@test.local', name: 'Test dosen-only-dis-cda' });
 
   const [ketua] = await db.insert(dosenTable).values({ prodiId, nidn: '0403019050', nama: 'Dr. Ketua Diseminasi' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0403019051', nama: 'Dr. Lain Diseminasi' }).returning({ id: dosenTable.id });
@@ -102,11 +103,11 @@ describe('createDiseminasiPkmAction', () => {
     expect(result).toMatchObject({ ok: true });
   });
 
-  it('refuses a DTPR who is not the linked PkM’s Ketua, even if they force the id through', async () => {
+  it('lets a DTPR add Diseminasi to a PkM they do not lead', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-other-dis-cda', ['dtpr'], otherDosenId));
 
     const result = await createDiseminasiPkmAction({ intent: 'draft', tridharmaId: pkmWithKetuaId, academicYearId: tsYearId });
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('submits once Diseminasi Hasil PkM and Link Bukti are present', async () => {
@@ -118,9 +119,9 @@ describe('createDiseminasiPkmAction', () => {
     expect(result.violations).toContainEqual(expect.objectContaining({ ruleId: 'V-02', severity: 'error' }));
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-dis-cda', ['dosen']));
-    expect(await createDiseminasiPkmAction({ intent: 'draft', tridharmaId: pkmWithKetuaId, academicYearId: tsYearId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createDiseminasiPkmAction({ intent: 'draft', tridharmaId: pkmWithKetuaId, academicYearId: tsYearId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createDiseminasiPkmAction({ intent: 'draft', tridharmaId: pkmWithKetuaId, academicYearId: tsYearId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

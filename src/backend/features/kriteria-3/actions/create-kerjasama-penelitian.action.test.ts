@@ -70,6 +70,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-kerjasama-ckp', email: 'kaprodi-kerjasama-ckp@test.local', name: 'Kaprodi Kerjasama CKP' });
   await createTestUserRow({ id: 'adminprodi-kerjasama-ckp', email: 'adminprodi-kerjasama-ckp@test.local', name: 'Admin Prodi Kerjasama CKP' });
   await createTestUserRow({ id: 'dtpr-kerjasama-ckp', email: 'dtpr-kerjasama-ckp@test.local', name: 'DTPR Kerjasama CKP' });
+  await createTestUserRow({ id: 'dosen-kerjasama-ckp', email: 'dosen-kerjasama-ckp@test.local', name: 'Test dosen-kerjasama-ckp' });
 });
 
 beforeEach(async () => {
@@ -109,21 +110,21 @@ describe('createKerjasamaPenelitianAction', () => {
     expect(row?.ownerDosenId).toBe(dtprDosenId);
   });
 
-  it('refuses a DTPR claiming someone else as Penanggung Jawab', async () => {
+  it('lets a DTPR claim someone else as Penanggung Jawab', async () => {
     const [otherDosen] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019041', nama: 'Dr. Lain' }).returning({ id: dosenTable.id });
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-ckp', ['dtpr'], dtprDosenId));
 
     const result = await createKerjasamaPenelitianAction({ intent: 'draft', judul: 'Kerjasama Riset DTPR', mitraId, dosenId: otherDosen!.id });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
-  it('refuses a DTPR leaving Penanggung Jawab blank (would be Prodi-owned)', async () => {
+  it('lets a DTPR leave Penanggung Jawab blank, creating a Prodi-owned row', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-ckp', ['dtpr'], dtprDosenId));
 
     const result = await createKerjasamaPenelitianAction({ intent: 'draft', judul: 'Kerjasama Riset DTPR', mitraId });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('submits once Sumber, Durasi, a funded year and Link Bukti are present, writing kerjasama_dana', async () => {
@@ -197,9 +198,9 @@ describe('createKerjasamaPenelitianAction', () => {
     expect(row?.kind).toBe('penelitian');
   });
 
-  it('refuses a Dosen and an absent session', async () => {
+  it('allows a Dosen and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-kerjasama-ckp', ['dosen']));
-    expect(await createKerjasamaPenelitianAction({ intent: 'draft', judul: 'Kerjasama Riset Bersama', mitraId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createKerjasamaPenelitianAction({ intent: 'draft', judul: 'Kerjasama Riset Bersama', mitraId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createKerjasamaPenelitianAction({ intent: 'draft', judul: 'Kerjasama Riset Bersama', mitraId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

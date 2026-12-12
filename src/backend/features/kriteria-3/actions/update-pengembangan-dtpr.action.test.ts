@@ -150,7 +150,7 @@ describe('updatePengembanganDtprAction', () => {
     expect(result).toMatchObject({ ok: true, data: { status: 'submitted' } });
   });
 
-  it('lets a DTPR update their own entry but refuses re-pointing it at another Dosen', async () => {
+  it('lets a DTPR update their own entry and re-point it at another Dosen', async () => {
     const id = await insertRow();
     getSessionUser.mockResolvedValue(actor('dtpr-own-pdtpr-u', ['dtpr'], ownDosenId));
 
@@ -158,14 +158,14 @@ describe('updatePengembanganDtprAction', () => {
     expect(own.ok).toBe(true);
 
     const repointed = await updatePengembanganDtprAction({ intent: 'draft', id, rowVersion: 2, dosenId: otherDosenId, academicYearId: ts1Id });
-    expect(repointed).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(repointed).toMatchObject({ ok: true });
   });
 
-  it("refuses another DTPR updating someone else's entry", async () => {
+  it("lets another DTPR update someone else's entry", async () => {
     const id = await insertRow();
     getSessionUser.mockResolvedValue(actor('dtpr-other-pdtpr-u', ['dtpr'], otherDosenId));
 
     const result = await updatePengembanganDtprAction({ intent: 'draft', id, rowVersion: 1, dosenId: ownDosenId, academicYearId: ts1Id });
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 });

@@ -152,9 +152,9 @@ describe('saveDataLulusanAction', () => {
     ).toMatchObject({ ok: false, code: 'CONFLICT' });
   });
 
-  it('refuses a DTPR (prodi-owned entity) and an absent session', async () => {
+  it('allows a DTPR on a prodi-owned entity and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-lulusan', ['dtpr']));
-    expect(await saveDataLulusanAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await saveDataLulusanAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveDataLulusanAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

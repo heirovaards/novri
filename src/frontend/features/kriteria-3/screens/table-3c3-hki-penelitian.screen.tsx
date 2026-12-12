@@ -41,12 +41,12 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 3.C.3 Perolehan HKI (Granted), `kind: 'penelitian'` (PRD §8.26). Same ownership shape as
- * `Table3c2PublikasiScreen` — `hki.ownerMode` is `'dosen'`. `?entri=<id>` / `?entri=baru`
- * addresses the sheet and `?riwayat=hki:<id>` the history drawer, both surviving a refresh.
+ * Tabel 3.C.3 Perolehan HKI (Granted), `kind: 'penelitian'` (PRD §8.26, §5 D-21). `?entri=<id>` /
+ * `?entri=baru` addresses the sheet and `?riwayat=hki:<id>` the history drawer, both surviving a
+ * refresh.
  */
 export async function Table3c3HkiPenelitianScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

@@ -101,12 +101,12 @@ describe('toggleCplProfilLulusanAction', () => {
     expect(kp).toMatchObject({ status: 'submitted' });
   });
 
-  it('refuses a Dosen (PRD §8.15: entries.manage_all only, no curriculum.edit_own access)', async () => {
+  it('allows a Dosen too under PRD §5 D-21', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-tcplpl', ['dosen']));
 
     const result = await toggleCplProfilLulusanAction({ cplId, profilLulusanId, checked: true });
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-    expect(await db.select().from(cplPlTable)).toHaveLength(0);
+    expect(result).toMatchObject({ ok: true });
+    expect(await db.select().from(cplPlTable)).toHaveLength(1);
   });
 
   it('throws PERIOD_LOCKED when the period is locked', async () => {

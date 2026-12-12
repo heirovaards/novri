@@ -41,13 +41,11 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 4.C.3 Perolehan HKI PkM, `kind: 'pkm'` (PRD §8.31, "identical to §8.26"). Same ownership
- * shape as `Table3c3HkiPenelitianScreen` — `hki.ownerMode` is `'dosen'`. `?entri=<id>` /
- * `?entri=baru` addresses the sheet and `?riwayat=hki:<id>` the history drawer, both surviving a
- * refresh.
+ * Tabel 4.C.3 Perolehan HKI PkM, `kind: 'pkm'` (PRD §8.31, §5 D-21). `?entri=<id>` / `?entri=baru`
+ * addresses the sheet and `?riwayat=hki:<id>` the history drawer, both surviving a refresh.
  */
 export async function Table4c3HkiPkmScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

@@ -60,9 +60,8 @@ async function replaceKepuasanItems(tx: Tx, surveyId: string, items: KepuasanIte
  * `saveIdentitasPengusulAction`'s upsert-by-key shape: `academicYearId` is pinned here to
  * `period.ts.id`, never taken from the client, the same treatment `periodId` gets there.
  *
- * Gated on `entries.manage_all`: `kepuasan_survey.ownerMode` is `'prodi'`, so a DTPR's
- * `entries.manage_own` could never satisfy `assertEntryAccess` inside `saveEntry` anyway —
- * checking it here turns a DTPR away before any row is read, matching
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21; `kepuasan_survey.ownerMode`
+ * is `'prodi'`, so there is no personal owner to narrow by, matching
  * `saveDataMahasiswaAction`'s precedent for a prodi-owned year-anchored entity.
  */
 export async function saveKepuasanPenggunaAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {

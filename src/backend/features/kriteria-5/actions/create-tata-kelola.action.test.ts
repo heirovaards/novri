@@ -122,9 +122,9 @@ describe('createTataKelolaAction', () => {
     expect(await createTataKelolaAction({ intent: 'draft' })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a Dosen and an absent session', async () => {
+  it('allows a Dosen and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-tk-cc', ['dosen']));
-    expect(await createTataKelolaAction({ intent: 'draft', jenisId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createTataKelolaAction({ intent: 'draft', jenisId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createTataKelolaAction({ intent: 'draft', jenisId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

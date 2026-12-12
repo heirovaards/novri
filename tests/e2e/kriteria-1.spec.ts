@@ -21,8 +21,8 @@ async function fillSks(page: Page, values: { sksPsSendiri: string; sksPsLainPtSe
 }
 
 // EWMP (1.A.4) is the one table of this criterion owned by DTPR rather than Prodi, so its
-// lifecycle is scripted through an actual DTPR login rather than Admin Prodi — this exercises
-// `entries.manage_own`/`assertEntryAccess`'s ownership branch end to end, not just `manage_all`'s.
+// lifecycle is scripted through an actual DTPR login rather than Admin Prodi — the role that
+// uses it in practice, even though PRD §5 D-21 lets every role write every table.
 // The seed deliberately leaves dtpr1's own Dosen (`DOSEN_SEED[1]`, "[Nama Dosen 2]") with no EWMP
 // row for TS yet (see `seed-demo-data.ts`'s own comment), so this test's "Tambah EWMP" is a real
 // create, not an edit of an already-verified row.
@@ -33,8 +33,12 @@ test('EWMP: DTPR submits with a warning, Kaprodi returns it, DTPR resubmits, Kap
 
   // Two buttons share this name while the list is empty (the header's and `EmptyState`'s own).
   await page.getByRole('button', { name: 'Tambah EWMP' }).first().click();
-  // DTPR is fixed to themselves — no picker, just their own name as a read-only label.
-  await expect(page.getByText('[Nama Dosen 2]')).toBeVisible();
+  // Every role gets the searchable owner picker under PRD §5 D-21 — nothing is preselected, so a
+  // DTPR picks their own Dosen. The options render in a portal, hence the page-level locator.
+  await page.getByRole('dialog').getByRole('button', { name: 'Cari nama atau NIDN…' }).first().click();
+  await page.getByPlaceholder('Cari nama atau NIDN…').fill('Dosen 2');
+  await page.getByRole('option', { name: /\[Nama Dosen 2\]/ }).click();
+  await expect(page.getByRole('dialog').getByText('[Nama Dosen 2]')).toBeVisible();
 
   // Sums to 18, outside the default 12–16 range (V-06) — `sksManPtSendiri` departing from its
   // pre-filled 0 never triggers V-07 either, since this Dosen holds no Jabatan Struktural.
@@ -91,7 +95,7 @@ test('EWMP: DTPR submits with a warning, Kaprodi returns it, DTPR resubmits, Kap
   await verifyPage.getByRole('button', { name: 'Verifikasi', exact: true }).click();
   await expect(verifyPage.getByText('1 entri terverifikasi.')).toBeVisible();
 
-  // The 1.A.4 preview (Kaprodi/Admin Prodi only) shows the row, its Total SKS, and both footers.
+  // The 1.A.4 preview shows the row, its Total SKS, and both footers.
   // 1.A.4 is not the first table in instrument order, so its accordion item starts collapsed.
   await verifyPage.goto('/kriteria-1/pratinjau');
   await verifyPage.getByRole('button', { name: /1\.A\.4/ }).click();

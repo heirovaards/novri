@@ -38,7 +38,10 @@ export function UserMenu({ user }: { user: SessionUser }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="flex items-center gap-2 px-2" aria-label="Menu pengguna">
+        {/* The label carries the visible initials: axe's label-content-name-mismatch compares the
+            accessible name against the visible text, and an avatar whose initials appear nowhere in
+            the name is a serious violation. */}
+        <Button variant="ghost" className="flex items-center gap-2 px-2" aria-label={`Menu pengguna: ${initials(user.name)}`}>
           <span className="flex size-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">{initials(user.name)}</span>
         </Button>
       </DropdownMenuTrigger>

@@ -119,17 +119,20 @@ describe('getPengembanganDtprQuery', () => {
     expect(await getPengembanganDtprQuery(id)).toBeNull();
   });
 
-  it("returns null for a DTPR reading another Dosen's row", async () => {
+  it("lets a DTPR read another Dosen's row (D-21 removed per-owner filtering)", async () => {
     const id = await insertRow({ dosenId: otherDosenId });
     getSessionUser.mockResolvedValue(actor('dtpr-other-pdtpr-gq', ['dtpr'], ownDosenId));
 
-    expect(await getPengembanganDtprQuery(id)).toBeNull();
+    expect(await getPengembanganDtprQuery(id)).not.toBeNull();
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertRow();
     getSessionUser.mockResolvedValue(actor('adminsistem-pdtpr-gq', ['admin_sistem']));
 
+    await expect(getPengembanganDtprQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getPengembanganDtprQuery(id)).rejects.toThrow();
   });
 });

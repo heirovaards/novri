@@ -42,9 +42,11 @@ test('Criterion preview page exposes criterion and per-table export links', asyn
   await expect(page.getByRole('link', { name: 'Ekspor Tabel 1.A.1' })).toBeVisible();
 });
 
-test('DTPR cannot access /ekspor', async ({ page }) => {
+test('DTPR reaches /ekspor and may export (PRD §5 D-21)', async ({ page }) => {
   await signIn(page, DTPR.email, DTPR.password);
   await page.goto('/ekspor');
 
-  await expect(page).toHaveURL(/\/forbidden$/);
+  await expect(page).toHaveURL(/\/ekspor$/);
+  await expect(page.getByRole('heading', { name: 'Pratinjau & Ekspor LKPS' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ekspor LKPS Lengkap (.xlsx)' })).toBeVisible();
 });

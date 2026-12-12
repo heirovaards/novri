@@ -45,8 +45,11 @@ test('Kriteria 4: DTPR adds a PkM and a linked Diseminasi, submits both; Kaprodi
 
   // Two buttons share this name while the list is non-empty from the seed, so scope to the header's.
   await page.getByRole('button', { name: 'Tambah PkM' }).first().click();
-  // DTPR is fixed as Ketua — no picker, just their own name as a read-only label. Scoped to the
-  // sheet: the seed already has dtpr1 as Ketua of another PkM row in the list behind it.
+  // Every role gets the searchable owner picker under PRD §5 D-21 — nothing is preselected, so a
+  // DTPR picks themselves as Ketua. The options render in a portal, hence the page-level locator.
+  await page.getByRole('dialog').getByRole('button', { name: 'Cari nama atau NIDN…' }).first().click();
+  await page.getByPlaceholder('Cari nama atau NIDN…').fill('Dosen 2');
+  await page.getByRole('option', { name: /\[Nama Dosen 2\]/ }).click();
   await expect(page.getByRole('dialog').getByText('[Nama Dosen 2]')).toBeVisible();
 
   await page.locator('#judul').fill(judulPkm);
@@ -74,7 +77,7 @@ test('Kriteria 4: DTPR adds a PkM and a linked Diseminasi, submits both; Kaprodi
   await page.getByPlaceholder('Cari judul PkM…').fill(judulPkm);
   await page.getByRole('option', { name: judulPkm }).click();
 
-  // The derived fields fill from the picked PkM — Ketua is dtpr1 (fixed as Ketua when creating).
+  // The derived fields fill from the picked PkM — Ketua is the dtpr1 Dosen picked above.
   // `judulPkm` appears twice in the dialog once picked: the OptionPicker's own selected-option
   // chip, then the "Judul" `DerivedField` below it — `.last()` is the latter. Scoped to the
   // dialog throughout: the PkM list behind it also has dtpr1's own name in its own rows.
@@ -94,10 +97,10 @@ test('Kriteria 4: DTPR adds a PkM and a linked Diseminasi, submits both; Kaprodi
   await page.getByRole('button', { name: 'Ajukan', exact: true }).click();
   await expect(page.getByText('Diajukan ke Kaprodi.')).toBeVisible();
 
-  // DTPR cannot reach the Kriteria 4 preview at all (D-18) — redirected to the forbidden page.
+  // A DTPR reaches the Kriteria 4 preview too (PRD §5 D-21 reversed D-18's preview restriction).
   await page.goto('/kriteria-4/pratinjau');
-  await expect(page).toHaveURL(/\/forbidden$/);
-  await expect(page.getByText('Anda tidak memiliki akses ke halaman ini.')).toBeVisible();
+  await expect(page).toHaveURL(/\/kriteria-4\/pratinjau$/);
+  await expect(page.getByRole('heading', { name: 'Pratinjau Tabel Resmi — 4. Relevansi PkM' })).toBeVisible();
 
   // Kaprodi bulk-verifies both from the verification queue, in a separate context — a second
   // signIn on the same page would hit /login while already authenticated as DTPR.
@@ -119,7 +122,7 @@ test('Kriteria 4: DTPR adds a PkM and a linked Diseminasi, submits both; Kaprodi
   await kaprodiPage.getByRole('button', { name: 'Verifikasi Semua' }).click();
   await expect(kaprodiPage.getByText('2 entri terverifikasi.')).toBeVisible();
 
-  // The 4.A.2 and 4.C.2 previews (Kaprodi/Admin Prodi only) show the two new rows and their own
+  // The 4.A.2 and 4.C.2 previews show the two new rows and their own
   // footers. Neither is the first table in instrument order, so both accordion items start
   // collapsed.
   await kaprodiPage.goto('/kriteria-4/pratinjau');

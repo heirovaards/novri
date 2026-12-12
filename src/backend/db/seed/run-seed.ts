@@ -10,6 +10,7 @@ import { seedReferenceVolume } from './seed-reference-volume';
 
 export type SeedOptions = {
   volume?: 'demo' | 'reference';
+  baseOnly?: boolean;
 };
 
 export async function runSeed(db: NodePgDatabase, options: SeedOptions = {}): Promise<void> {
@@ -17,6 +18,7 @@ export async function runSeed(db: NodePgDatabase, options: SeedOptions = {}): Pr
   await seedAcademicYears(db);
   await seedReferenceLists(db);
   await seedUsers(db);
+  if (options.baseOnly) return;
   await seedPeriod(db);
   await seedDemoData(db);
   if (options.volume === 'reference') {
@@ -26,9 +28,10 @@ export async function runSeed(db: NodePgDatabase, options: SeedOptions = {}): Pr
 
 async function runDirectly() {
   const { db } = await import('../client');
+  const baseOnly = process.argv.includes('--base-only');
   const volume = process.argv.includes('--volume=reference') ? 'reference' : 'demo';
-  await runSeed(db, { volume });
-  console.log(`Seed complete (volume=${volume}).`);
+  await runSeed(db, { volume, baseOnly });
+  console.log(`Seed complete (${baseOnly ? 'baseOnly' : `volume=${volume}`}).`);
   process.exit(0);
 }
 

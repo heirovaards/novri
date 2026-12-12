@@ -208,11 +208,14 @@ describe('saveEntry — concurrency, ownership and status', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
-  it('refuses a DTPR creating an entry owned by another Dosen', async () => {
+  it('lets a DTPR create an entry owned by another Dosen and refuses a roleless caller (PRD §5 D-21)', async () => {
     const dtpr = actor('dtpr-se', ['dtpr'], ownDosenId);
+    const created = await saveEntry({ user: dtpr, entityType: 'ewmp', intent: 'draft', ownerDosenId: otherDosenId, values: { dosenId: otherDosenId, academicYearId: tsYearId, ...completeSks } });
+    expect(created.status).toBe('draft');
 
+    const roleless = actor('dtpr-se', [], ownDosenId);
     await expect(
-      saveEntry({ user: dtpr, entityType: 'ewmp', intent: 'draft', ownerDosenId: otherDosenId, values: { dosenId: otherDosenId, academicYearId: tsYearId, ...completeSks } }),
+      saveEntry({ user: roleless, entityType: 'ewmp', intent: 'draft', ownerDosenId: ownDosenId, values: { dosenId: ownDosenId, academicYearId: tsYearId, ...completeSks } }),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 

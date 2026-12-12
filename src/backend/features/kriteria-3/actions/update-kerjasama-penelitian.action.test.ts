@@ -104,20 +104,14 @@ describe('updateKerjasamaPenelitianAction', () => {
     expect(row?.ownerDosenId).toBeNull();
   });
 
-  it('lets a DTPR update their own row but refuses another’s', async () => {
+  it('lets a DTPR update their own row and another’s', async () => {
     const ownId = await insertKerjasama(ownDosenId);
     const otherId = await insertKerjasama(otherDosenId);
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-ukp', ['dtpr'], ownDosenId));
 
     expect(await updateKerjasamaPenelitianAction({ intent: 'draft', id: ownId, rowVersion: 1, judul: 'Kerjasama Milikku', mitraId, dosenId: ownDosenId })).toMatchObject({ ok: true });
-    // `assertEntryAccess` checks the owner being *claimed*, same as on a create — it has no
-    // notion of "the existing owner" to compare against on an update. Still refused here because
-    // the DTPR correctly keeps the other dosen's row pointed at them, not at themselves; a DTPR
-    // re-pointing someone else's row to their own `dosenId` is a pre-existing gap in that shared
-    // check, out of this task's scope, flagged to the leader separately.
     expect(await updateKerjasamaPenelitianAction({ intent: 'draft', id: otherId, rowVersion: 1, judul: 'Kerjasama Orang Lain', mitraId, dosenId: otherDosenId })).toMatchObject({
-      ok: false,
-      code: 'FORBIDDEN',
+      ok: true,
     });
   });
 

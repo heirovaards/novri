@@ -73,13 +73,16 @@ describe('searchPkmOptionsQuery', () => {
     ]);
   });
 
-  it('restricts a DTPR without entries.manage_all to PkM they own (are Ketua of)', async () => {
+  it('returns every PkM to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertPkm({ ownerDosenId: dosenAId, kind: 'pkm', judul: 'PkM Milik A' });
     await insertPkm({ ownerDosenId: dosenBId, kind: 'pkm', judul: 'PkM Milik B' });
 
     getSessionUser.mockResolvedValue(actor('dtpr-pkm-opt', ['dtpr'], dosenAId));
     const options = await searchPkmOptionsQuery('PkM');
-    expect(options).toEqual([{ id: expect.any(String), label: 'PkM Milik A', ketuaNama: 'Dr. PkM Opt A' }]);
+    expect(options).toEqual([
+      { id: expect.any(String), label: 'PkM Milik A', ketuaNama: 'Dr. PkM Opt A' },
+      { id: expect.any(String), label: 'PkM Milik B', ketuaNama: 'Dr. PkM Opt B' },
+    ]);
   });
 
   it('never returns a kind: penelitian row', async () => {

@@ -67,6 +67,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-hki-cpa', email: 'kaprodi-hki-cpa@test.local', name: 'Kaprodi Hki CPA' });
   await createTestUserRow({ id: 'adminprodi-hki-cpa', email: 'adminprodi-hki-cpa@test.local', name: 'Admin Prodi Hki CPA' });
   await createTestUserRow({ id: 'dtpr-hki-cpa', email: 'dtpr-hki-cpa@test.local', name: 'DTPR Hki CPA' });
+  await createTestUserRow({ id: 'dosen-only-hki-cpa', email: 'dosen-only-hki-cpa@test.local', name: 'Test dosen-only-hki-cpa' });
 
   const [own] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019060', nama: 'Dr. Own Hki' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019061', nama: 'Dr. Other Hki' }).returning({ id: dosenTable.id });
@@ -145,19 +146,19 @@ describe('createHkiPenelitianAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('lets a DTPR create their own entry, and refuses one for another Dosen', async () => {
+  it('lets a DTPR create an entry for their own Dosen and for another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-hki-cpa', ['dtpr'], ownDosenId));
 
     const own = await createHkiPenelitianAction({ intent: 'draft', judul: 'Paten Deteksi Anomali', dosenId: ownDosenId, academicYearId: ts1YearId });
     expect(own).toMatchObject({ ok: true, data: { status: 'draft' } });
 
     const forOther = await createHkiPenelitianAction({ intent: 'draft', judul: 'Paten Lain', dosenId: otherDosenId, academicYearId: ts1YearId });
-    expect(forOther).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(forOther).toMatchObject({ ok: true });
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-hki-cpa', ['dosen']));
-    expect(await createHkiPenelitianAction({ intent: 'draft', judul: 'Paten Deteksi Anomali', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createHkiPenelitianAction({ intent: 'draft', judul: 'Paten Deteksi Anomali', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createHkiPenelitianAction({ intent: 'draft', judul: 'Paten Deteksi Anomali', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

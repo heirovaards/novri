@@ -99,12 +99,12 @@ describe('getKerjasamaPkmQuery', () => {
     expect(await getKerjasamaPkmQuery(penelitian!.id)).toBeNull();
   });
 
-  it("narrows a DTPR to nothing when the row isn't theirs, Prodi-owned included", async () => {
+  it("lets a DTPR read a row that is not theirs, Prodi-owned included (D-21 removed per-owner filtering)", async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-other-pkm-gq', ['dtpr'], 'ffffffff-ffff-4fff-8fff-ffffffffffff'));
-    expect(await getKerjasamaPkmQuery(kerjasamaId)).toBeNull();
+    expect(await getKerjasamaPkmQuery(kerjasamaId)).not.toBeNull();
 
     const [prodiOwned] = await db.insert(kerjasamaTable).values({ prodiId, kind: 'pkm', judul: 'Kerjasama PkM Prodi', mitraId, status: 'draft' }).returning({ id: kerjasamaTable.id });
-    expect(await getKerjasamaPkmQuery(prodiOwned!.id)).toBeNull();
+    expect(await getKerjasamaPkmQuery(prodiOwned!.id)).not.toBeNull();
   });
 
   it('lets the owning DTPR read their own row', async () => {

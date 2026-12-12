@@ -4,9 +4,11 @@ import { admin } from 'better-auth/plugins';
 import { nextCookies } from 'better-auth/next-js';
 import { db } from '@backend/db/client';
 import * as authSchema from '@backend/db/auth-schema';
+import { resolveAuthCookieOptions } from './resolve-auth-cookie-options';
 
 export const authInstance = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema: authSchema }),
+  advanced: resolveAuthCookieOptions(),
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,

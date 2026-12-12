@@ -17,8 +17,8 @@ export type CplProfilLulusanMatrixData = {
 
 /**
  * Tabel 2.B.2's editor data (PRD §8.15): active CPL (rows) and active PL (columns), both ordered
- * by Kode, plus every currently-mapped pair. `entries.manage_all` only — this table has no
- * Dosen/`curriculum.edit_own` access at all, unlike 2.B.1/2.B.3.
+ * by Kode, plus every currently-mapped pair. Gated on `entries.manage_all`, which every role
+ * holds under PRD §5 D-21.
  */
 export async function getCplProfilLulusanMatrixQuery(): Promise<CplProfilLulusanMatrixData> {
   await requireCapability('entries.manage_all');

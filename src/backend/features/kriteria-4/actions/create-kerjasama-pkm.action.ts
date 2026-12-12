@@ -20,7 +20,7 @@ import { saveKerjasamaDana } from '../../tridharma/lib/save-kerjasama-dana';
  */
 export async function createKerjasamaPkmAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = kerjasamaPkmSchema.parse(input);
 
     return saveEntry({

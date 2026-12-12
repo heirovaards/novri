@@ -24,9 +24,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 6 Kesesuaian Visi, Misi (PRD §8.34, DESIGN §7.5). Only `entries.manage_all` (Kaprodi,
- * Admin Prodi) reaches this page — `visi_misi`'s `ownerMode` is `'prodi'`, so a DTPR could never
- * write this row even if the route let them in. `?riwayat=visi_misi:<id>` addresses the history
+ * Tabel 6 Kesesuaian Visi, Misi (PRD §8.34, DESIGN §7.5). Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `visi_misi` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by. `?riwayat=visi_misi:<id>` addresses the history
  * drawer, surviving a refresh.
  */
 export async function Table6VisiMisiScreen({ searchParams }: ScreenProps) {

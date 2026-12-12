@@ -151,9 +151,9 @@ describe('saveKondisiMahasiswaAction', () => {
     expect(result).toMatchObject({ ok: true, data: { status: 'submitted' } });
   });
 
-  it('refuses a DTPR (mhs_kondisi is owner Prodi) and an absent session', async () => {
+  it('allows a DTPR on mhs_kondisi (owner Prodi) and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-kondisi-s', ['dtpr']));
-    expect(await saveKondisiMahasiswaAction({ intent: 'draft', cohortYearId: tsYearId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await saveKondisiMahasiswaAction({ intent: 'draft', cohortYearId: tsYearId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveKondisiMahasiswaAction({ intent: 'draft', cohortYearId: tsYearId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

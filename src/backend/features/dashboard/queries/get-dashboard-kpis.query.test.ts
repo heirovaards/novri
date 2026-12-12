@@ -120,9 +120,11 @@ describe('getDashboardKpisQuery', () => {
     expect(kpis.find((kpi) => kpi.key === 'peringatan_validasi')).toMatchObject({ value: '0', href: null });
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows dosen and turns a caller with no roles away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-kpi', ['dosen']));
+    expect(await getDashboardKpisQuery()).toHaveLength(5);
 
+    getSessionUser.mockResolvedValue(actor('dosen-kpi', []));
     await expect(getDashboardKpisQuery()).rejects.toThrow();
   });
 });

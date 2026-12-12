@@ -153,9 +153,9 @@ describe('saveKepuasanPenggunaAction', () => {
     expect(await saveKepuasanPenggunaAction({ intent: 'draft', id: created.data.id, rowVersion: 7, jumlahResponden: 99 })).toMatchObject({ ok: false, code: 'CONFLICT' });
   });
 
-  it('refuses a DTPR (prodi-owned entity) and an absent session', async () => {
+  it('allows a DTPR on a prodi-owned entity and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-kpg-save', ['dtpr']));
-    expect(await saveKepuasanPenggunaAction({ intent: 'draft' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await saveKepuasanPenggunaAction({ intent: 'draft' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveKepuasanPenggunaAction({ intent: 'draft' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

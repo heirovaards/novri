@@ -2,8 +2,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import type { FileRef } from '@shared/types/file-ref.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
@@ -26,25 +24,16 @@ export type PengembanganDtprDetail = {
   bukti: FileRef[];
 };
 
-/**
- * One row of Tabel 3.A.3 for its form, or `null` when the id is unknown, belongs to another
- * prodi, has been deleted, or — for a DTPR — belongs to another Dosen (`buildOwnershipFilter`
- * narrows this exactly the way it narrows `getEwmpQuery`, since `pengembangan_dtpr.ownerMode` is
- * `'dosen'`).
- */
+/** One row of Tabel 3.A.3 for its form, or `null` when unknown, another prodi, or deleted. */
 export async function getPengembanganDtprQuery(id: string): Promise<PengembanganDtprDetail | null> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('pengembangan_dtpr'));
-
-  const conditions = [eq(pengembanganDtprTable.id, id), eq(pengembanganDtprTable.prodiId, prodiId), isNull(pengembanganDtprTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const [row] = await db
     .select({ entry: pengembanganDtprTable, dosenNama: dosenTable.nama, dosenNidn: dosenTable.nidn })
     .from(pengembanganDtprTable)
     .innerJoin(dosenTable, eq(dosenTable.id, pengembanganDtprTable.dosenId))
-    .where(and(...conditions))
+    .where(and(eq(pengembanganDtprTable.id, id), eq(pengembanganDtprTable.prodiId, prodiId), isNull(pengembanganDtprTable.deletedAt)))
     .limit(1);
   if (!row) return null;
 

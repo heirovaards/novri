@@ -133,17 +133,15 @@ describe('deleteEntryAction', () => {
     expect((await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).ok).toBe(true);
   });
 
-  it('refuses a DTPR on their own submitted or verified row (PRD §7.1)', async () => {
+  it('lets a DTPR delete submitted, verified, other-lecturer, and prodi-owned entries under PRD §5 D-21', async () => {
     const submitted = await insertEwmp(ownDosenId, { status: 'submitted', submittedAt: new Date(), submittedBy: 'dtpr-del' });
-    const verified = await insertEwmp(otherDosenId, { status: 'verified' });
+    const otherDraft = await insertEwmp(otherDosenId);
+    const [prodiRow] = await db.insert(pimpinanUnitTable).values({ prodiId, periodId, unitKerja: 'UPPS', namaKetua: 'Ketua A' }).returning({ id: pimpinanUnitTable.id });
     getSessionUser.mockResolvedValue(actor('dtpr-del', ['dtpr'], ownDosenId));
 
-    expect(await deleteEntryAction({ entityType: 'ewmp', id: submitted, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-    // Not theirs either way, so ownership refuses it before the status rule is reached.
-    expect(await deleteEntryAction({ entityType: 'ewmp', id: verified, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-
-    const rows = await db.select().from(ewmpTable);
-    expect(rows.every((row) => row.deletedAt === null)).toBe(true);
+    expect((await deleteEntryAction({ entityType: 'ewmp', id: submitted, rowVersion: 1 })).ok).toBe(true);
+    expect((await deleteEntryAction({ entityType: 'ewmp', id: otherDraft, rowVersion: 1 })).ok).toBe(true);
+    expect((await deleteEntryAction({ entityType: 'pimpinan_unit', id: prodiRow!.id, rowVersion: 1 })).ok).toBe(true);
   });
 
   it('lets Admin Prodi delete a submitted row', async () => {
@@ -152,24 +150,10 @@ describe('deleteEntryAction', () => {
     expect((await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).ok).toBe(true);
   });
 
-  it('refuses a DTPR on another lecturer’s draft', async () => {
-    const id = await insertEwmp(otherDosenId);
-    getSessionUser.mockResolvedValue(actor('dtpr-del', ['dtpr'], ownDosenId));
-
-    expect(await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-  });
-
-  it('refuses a DTPR on a prodi-owned entity', async () => {
-    const [row] = await db.insert(pimpinanUnitTable).values({ prodiId, periodId, unitKerja: 'UPPS', namaKetua: 'Ketua A' }).returning({ id: pimpinanUnitTable.id });
-    getSessionUser.mockResolvedValue(actor('dtpr-del', ['dtpr'], ownDosenId));
-
-    expect(await deleteEntryAction({ entityType: 'pimpinan_unit', id: row!.id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-  });
-
-  it('refuses a Dosen and an absent session', async () => {
+  it('refuses a roleless session and an absent session', async () => {
     const id = await insertEwmp(ownDosenId);
 
-    getSessionUser.mockResolvedValue(actor('dosen-del', ['dosen']));
+    getSessionUser.mockResolvedValue(actor('dosen-del', []));
     expect(await deleteEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
 
     getSessionUser.mockResolvedValue(null);

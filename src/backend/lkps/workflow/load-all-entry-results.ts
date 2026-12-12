@@ -41,13 +41,22 @@ type LoadAllEntryResultsArgs = { prodiId: string; period: ResolvedPeriod };
  * hits. **Do not call this from inside a write-path transaction** (a future Phase 17 submission
  * check, say) without re-checking this note first — `cache()` is scoped to one React render, not
  * one request, and its behaviour outside a Server Component render path (e.g. inside a Server
- * Action) is not the same guarantee.
+ * Action) is not the same guarantee. The entity loads below also run concurrently, which only
+ * works on the pool: two concurrent queries on one transaction client collide on the same pg
+ * connection. The write path has its own sequential copy for that reason
+ * (`compute-period-submission-check.ts`).
  */
 export const loadAllEntryResults = cache(async (tx: typeof db | Tx, args: LoadAllEntryResultsArgs): Promise<Map<EntityType, TableRuleResult[]>> => {
-  const resultsByEntity = new Map<EntityType, TableRuleResult[]>();
-  for (const entityType of new Set(entityRegistry.map((config) => config.entityType))) {
-    const rows = await listPeriodEntries(tx, { prodiId: args.prodiId, period: args.period, entityType });
-    resultsByEntity.set(entityType, await runEntryRulesForRows(tx, { prodiId: args.prodiId, period: args.period, entityType, entries: rows }));
-  }
-  return resultsByEntity;
+  // One entity at a time was the dashboard's whole cost at reference volume: around 25 sequential
+  // round trips, each a sub-millisecond query (Phase 18's EXPLAIN ANALYZE evidence), so the page
+  // spent its time waiting rather than querying. The entities are independent reads, so they run
+  // together on the pool instead.
+  const entityTypes = [...new Set(entityRegistry.map((config) => config.entityType))];
+  const results = await Promise.all(
+    entityTypes.map(async (entityType) => {
+      const rows = await listPeriodEntries(tx, { prodiId: args.prodiId, period: args.period, entityType });
+      return [entityType, await runEntryRulesForRows(tx, { prodiId: args.prodiId, period: args.period, entityType, entries: rows })] as const;
+    }),
+  );
+  return new Map(results);
 });

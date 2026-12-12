@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, Lock, LockOpen, Plus } from 'lucide-react';
 import type { ResolvedPeriod } from '@shared/types/period.type';
@@ -16,6 +16,7 @@ import { ExportDownloadLink } from '../../../shared/components/lkps/export-downl
 import { StatusBadge } from '../../../shared/components/lkps/status-badge.component';
 import { TsChip } from '../../../shared/components/lkps/ts-chip.component';
 import { EmptyState } from '../../../shared/components/data/empty-state.component';
+import { returnFocusTo } from '../../../shared/lib/return-focus-to';
 import { CreatePeriodDialog } from './create-period-dialog.component';
 import { ReopenPeriodDialog } from './reopen-period-dialog.component';
 import { SubmitPeriodDialog } from './submit-period-dialog.component';
@@ -43,6 +44,9 @@ export function PeriodManagementPanel({
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
+  // The two dialogs' triggers, so closing one puts focus back where it came from (`returnFocusTo`).
+  const submitTriggerRef = useRef<HTMLButtonElement>(null);
+  const reopenTriggerRef = useRef<HTMLButtonElement>(null);
 
   const hasOpenPeriod = activePeriod?.status === 'open';
   const activeRow = activePeriod ? (periods.find((period) => period.id === activePeriod.id) ?? null) : null;
@@ -72,13 +76,13 @@ export function PeriodManagementPanel({
 
             <div className="flex flex-wrap items-center gap-2">
               {canSubmit && activePeriod.status === 'open' && submissionCheck ? (
-                <Button onClick={() => setSubmitDialogOpen(true)}>
+                <Button ref={submitTriggerRef} onClick={() => setSubmitDialogOpen(true)}>
                   <Lock aria-hidden className="size-4" />
                   Ajukan &amp; Kunci LKPS
                 </Button>
               ) : null}
               {canReopen && activePeriod.status === 'locked' ? (
-                <Button variant="outline" onClick={() => setReopenDialogOpen(true)}>
+                <Button ref={reopenTriggerRef} variant="outline" onClick={() => setReopenDialogOpen(true)}>
                   <LockOpen aria-hidden className="size-4" />
                   Buka Kembali Periode
                 </Button>
@@ -220,7 +224,10 @@ export function PeriodManagementPanel({
       <CreatePeriodDialog years={availableYears} open={createDialogOpen} onOpenChange={setCreateDialogOpen} onCreated={() => router.refresh()} />
 
       {activePeriod && submissionCheck ? (
-        <SubmitPeriodDialog tsLabel={activeTsTitle} check={submissionCheck} open={submitDialogOpen} onOpenChange={setSubmitDialogOpen} />
+        <SubmitPeriodDialog tsLabel={activeTsTitle} check={submissionCheck} open={submitDialogOpen} onOpenChange={(open) => {
+            setSubmitDialogOpen(open);
+            if (!open) returnFocusTo(submitTriggerRef.current);
+          }} />
       ) : null}
 
       {activePeriod && canReopen ? (
@@ -229,7 +236,10 @@ export function PeriodManagementPanel({
           periodId={activePeriod.id}
           tsLabel={activeTsTitle}
           open={reopenDialogOpen}
-          onOpenChange={setReopenDialogOpen}
+          onOpenChange={(open) => {
+            setReopenDialogOpen(open);
+            if (!open) returnFocusTo(reopenTriggerRef.current);
+          }}
         />
       ) : null}
     </div>

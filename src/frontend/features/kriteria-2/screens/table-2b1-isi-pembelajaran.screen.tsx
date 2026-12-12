@@ -33,16 +33,11 @@ const ALL_KRITERIA_2_TABLES: CriterionTab[] = [
 ];
 
 /**
- * Tabel 2.B.1 Isi Pembelajaran (PRD §8.14), the first of the three "type M" curriculum-mapping
- * tables sharing one "Pemetaan Kurikulum" workflow record (PRD §7.2 rule 6).
- *
- * `curriculum.edit_own` is held by exactly kaprodi/admin_prodi/dosen (TRD §13.2), the same three
- * roles this table must reach, so one `requireCapability` call covers all of them — identical in
- * shape to `table-1a4-ewmp.screen.tsx`'s `entries.manage_own` gate. `canPerform(user,
- * 'entries.manage_all')` then decides, inside the matrix query, which rows a Dosen may edit.
+ * Tabel 2.B.1 Isi Pembelajaran (PRD §8.14, §5 D-21), the first of the three "type M"
+ * curriculum-mapping tables sharing one "Pemetaan Kurikulum" workflow record (PRD §7.2 rule 6).
  */
 export async function Table2b1IsiPembelajaranScreen() {
-  const user = await requireCapability('curriculum.edit_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

@@ -16,7 +16,7 @@ import { saveKerjasamaDana } from '../../tridharma/lib/save-kerjasama-dana';
  */
 export async function updateKerjasamaPkmAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = kerjasamaPkmSchema.parse(input);
     if (!data.id || data.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Entri yang diubah wajib menyertakan id dan versi.');
 

@@ -2,8 +2,6 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import type { FileRef } from '@shared/types/file-ref.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { mahasiswaTable } from '../../../db/tables/mahasiswa.table';
@@ -33,24 +31,15 @@ export type PkmDetail = {
   returnNote: string | null;
 };
 
-/**
- * One row of Tabel 4.A.2 for its form, or `null` when the id is unknown, belongs to another
- * prodi, is the other `kind` (Penelitian), has been deleted, or — for a DTPR — belongs to another
- * Ketua (`buildOwnershipFilter` narrows this exactly the way it narrows `listPkmQuery`, since
- * `tridharma.ownerMode` is `'dosen'`). The `kind: 'pkm'` twin of `getPenelitianQuery`.
- */
+/** One row of Tabel 4.A.2 for its form, or `null` when unknown, another prodi/kind, or deleted. */
 export async function getPkmQuery(id: string): Promise<PkmDetail | null> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('tridharma'));
-
-  const conditions = [eq(tridharmaTable.id, id), eq(tridharmaTable.prodiId, prodiId), eq(tridharmaTable.kind, 'pkm'), isNull(tridharmaTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const [row] = await db
     .select()
     .from(tridharmaTable)
-    .where(and(...conditions))
+    .where(and(eq(tridharmaTable.id, id), eq(tridharmaTable.prodiId, prodiId), eq(tridharmaTable.kind, 'pkm'), isNull(tridharmaTable.deletedAt)))
     .limit(1);
   if (!row) return null;
 

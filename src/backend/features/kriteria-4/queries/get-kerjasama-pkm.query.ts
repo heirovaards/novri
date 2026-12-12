@@ -2,8 +2,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import type { FileRef } from '@shared/types/file-ref.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { kerjasamaDanaTable } from '../../../db/tables/kerjasama-dana.table';
@@ -31,26 +29,17 @@ export type KerjasamaPkmDetail = {
   returnNote: string | null;
 };
 
-/**
- * One row of Tabel 4.C.1 for its form, or `null` when the id is unknown, belongs to another
- * prodi, is the other `kind` (Penelitian), has been deleted, or — for a DTPR — belongs to
- * another Penanggung Jawab, or is Prodi-owned — the `kind: 'pkm'` twin of
- * `getKerjasamaPenelitianQuery`.
- */
+/** One row of Tabel 4.C.1 for its form, or `null` when unknown, another prodi/kind, or deleted. */
 export async function getKerjasamaPkmQuery(id: string): Promise<KerjasamaPkmDetail | null> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('kerjasama'));
-
-  const conditions = [eq(kerjasamaTable.id, id), eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'pkm'), isNull(kerjasamaTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const [row] = await db
     .select({ entry: kerjasamaTable, mitraNama: mitraTable.nama, dosenNama: dosenTable.nama, dosenNidn: dosenTable.nidn })
     .from(kerjasamaTable)
     .leftJoin(mitraTable, eq(mitraTable.id, kerjasamaTable.mitraId))
     .leftJoin(dosenTable, eq(dosenTable.id, kerjasamaTable.ownerDosenId))
-    .where(and(...conditions))
+    .where(and(eq(kerjasamaTable.id, id), eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'pkm'), isNull(kerjasamaTable.deletedAt)))
     .limit(1);
   if (!row) return null;
 

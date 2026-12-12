@@ -159,19 +159,19 @@ describe('createPengembanganDtprAction', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('lets a DTPR create their own entry but refuses one owned by another Dosen', async () => {
+  it('lets a DTPR create an entry owned by their own Dosen and by another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-own-pdtpr-c', ['dtpr'], ownDosenId));
 
     const own = await createPengembanganDtprAction({ intent: 'draft', dosenId: ownDosenId, academicYearId: ts1Id });
     expect(own.ok).toBe(true);
 
     const other = await createPengembanganDtprAction({ intent: 'draft', dosenId: otherDosenId, academicYearId: ts1Id });
-    expect(other).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(other).toMatchObject({ ok: true });
   });
 
-  it('refuses a role with no entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('adminsistem-pdtpr-c', ['admin_sistem']));
-    expect(await createPengembanganDtprAction({ intent: 'draft', dosenId: ownDosenId, academicYearId: ts1Id })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPengembanganDtprAction({ intent: 'draft', dosenId: ownDosenId, academicYearId: ts1Id })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPengembanganDtprAction({ intent: 'draft', dosenId: ownDosenId, academicYearId: ts1Id })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

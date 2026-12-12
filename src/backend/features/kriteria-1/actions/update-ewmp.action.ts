@@ -16,13 +16,12 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  *
  * `id` and `rowVersion` are both required: without them `saveEntry` would insert a second row
  * rather than update this one, and without the version an update cannot be made safe (PRD §7.2
- * rule 5). Gated on `entries.manage_own`, the same reasoning as `createEwmpAction` — `saveEntry`'s
- * `assertEntryAccess` refuses a DTPR who is not this row's own owner, and refuses anyone trying to
- * re-point `ownerDosenId` at a Dosen they do not hold `entries.manage_all` over.
+ * rule 5). Gated on `entries.manage_all`, the same reasoning as `createEwmpAction`: every role
+ * holds it under PRD §5 D-21, and `assertEntryAccess` no longer narrows by owner.
  */
 export async function updateEwmpAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = ewmpSchema.parse(input);
     if (!data.id || data.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Entri yang diubah wajib menyertakan id dan versi.');

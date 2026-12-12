@@ -27,8 +27,7 @@ const KRITERIA_4_TABLES: CriterionTab[] = [
 /**
  * Pratinjau Kriteria 4 (PRD Expectation), same shape as `kriteria-3-pratinjau.screen.tsx`:
  * `getCriterionPreviewQuery(4)` → `CriterionPreviewAccordion`, nothing table-specific. Gated on
- * `preview.view` (Kaprodi, Admin Prodi only) — a DTPR (`entries.manage_own` only) is redirected
- * before reaching this screen at all (D-18).
+ * `preview.view`, which every role holds under PRD §5 D-21 (reversing D-18's preview restriction).
  */
 export async function Kriteria4PratinjauScreen() {
   await requireCapability('preview.view');

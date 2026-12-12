@@ -379,9 +379,11 @@ describe('Excel export handlers integration', () => {
     expect(auditRow!.meta).toEqual({ scope: 'full_zip' });
   });
 
-  it('rejects DTPR with 403 and invalid criterion with 400', async () => {
+  it('allows DTPR to export (PRD §5 D-21), rejects a roleless session with 403 and invalid criterion with 400', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-export-int', ['dtpr']));
+    expect((await exportFullHandler()).status).toBe(200);
 
+    getSessionUser.mockResolvedValue(actor('dtpr-export-int', []));
     const resFull = await exportFullHandler();
     expect(resFull.status).toBe(403);
 

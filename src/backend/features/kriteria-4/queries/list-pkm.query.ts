@@ -1,8 +1,6 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
@@ -34,26 +32,15 @@ export type PkmRow = {
 };
 
 /**
- * Every live row of Tabel 4.A.2 PkM DTPR, Hibah dan Pembiayaan PkM, for the work screen's list —
- * the `kind: 'pkm'` twin of `listPenelitianQuery`. `tridharma` is `year_values`-anchored (TRD
- * §11): the parent row carries no period or year column of its own, so this reads every live
- * `kind: 'pkm'` row of the prodi and resolves TS-2/TS-1/TS from the active period's
- * `tridharma_dana` children instead of filtering the parent query by it.
- *
- * Gated on `entries.manage_own` — the lower bar every submitting role holds (Kaprodi, Admin
- * Prodi, DTPR) — then narrowed by `buildOwnershipFilter`: a DTPR sees only rows they are Ketua
- * of, since `tridharma.ownerMode` is `'dosen'`. Order per PRD §8.28: Ketua A–Z, then Judul.
+ * Every live row of Tabel 4.A.2 PkM DTPR, Hibah dan Pembiayaan PkM, for the work screen's list.
+ * Order per PRD §8.28: Ketua A–Z, then Judul.
  */
 export async function listPkmQuery(): Promise<PkmRow[]> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('tridharma'));
-
-  const conditions = [eq(tridharmaTable.prodiId, prodiId), eq(tridharmaTable.kind, 'pkm'), isNull(tridharmaTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const records = await db
     .select({
@@ -73,7 +60,7 @@ export async function listPkmQuery(): Promise<PkmRow[]> {
     .innerJoin(tridharmaDosenTable, and(eq(tridharmaDosenTable.tridharmaId, tridharmaTable.id), eq(tridharmaDosenTable.peran, 'ketua')))
     .innerJoin(dosenTable, eq(dosenTable.id, tridharmaDosenTable.dosenId))
     .leftJoin(refOptionTable, eq(refOptionTable.id, tridharmaTable.jenisHibahId))
-    .where(and(...conditions))
+    .where(and(eq(tridharmaTable.prodiId, prodiId), eq(tridharmaTable.kind, 'pkm'), isNull(tridharmaTable.deletedAt)))
     .orderBy(asc(dosenTable.nama), asc(tridharmaTable.judul));
 
   const ids = records.map((record) => record.id);

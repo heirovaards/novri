@@ -121,9 +121,12 @@ describe('getIdentitasPengusulQuery', () => {
     expect(await getIdentitasPengusulQuery()).toBeNull();
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-idp-gip', ['dosen']));
 
+    await expect(getIdentitasPengusulQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getIdentitasPengusulQuery()).rejects.toThrow();
   });
 });

@@ -16,6 +16,7 @@ build/
 
 # data
 .data/
+backups/
 
 # testing
 coverage/
@@ -29,6 +30,9 @@ pnpm-debug.log*
 
 # ai collaboration workspace
 biblio/
+
+# agent skills pnpm installs from dependencies (see pnpm-workspace.yaml permissions)
+.agents/
 
 # editors / OS
 .vscode/*

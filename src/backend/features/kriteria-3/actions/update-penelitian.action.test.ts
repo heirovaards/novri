@@ -100,14 +100,14 @@ describe('updatePenelitianAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'CONFLICT' });
   });
 
-  it('lets a DTPR update their own entry, and refuses re-pointing it to another Dosen', async () => {
+  it('lets a DTPR update their own entry and re-point it to another Dosen', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-penelitian-upa', ['dtpr'], ownDosenId));
 
     const ownUpdate = await updatePenelitianAction({ intent: 'draft', id: penelitianId, rowVersion: 1, judul: 'Riset Milik Sendiri', ketuaDosenId: ownDosenId });
     expect(ownUpdate).toMatchObject({ ok: true });
 
     const reassign = await updatePenelitianAction({ intent: 'draft', id: penelitianId, rowVersion: 2, judul: 'Riset Dialihkan', ketuaDosenId: otherDosenId });
-    expect(reassign).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(reassign).toMatchObject({ ok: true });
   });
 
   it('refuses a locked period', async () => {

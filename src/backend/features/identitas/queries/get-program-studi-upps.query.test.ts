@@ -112,10 +112,13 @@ describe('getProgramStudiUppsQuery', () => {
     expect(await getProgramStudiUppsQuery(id)).toMatchObject({ id });
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertProgram({ namaPs: 'Teknik Informatika' });
     getSessionUser.mockResolvedValue(actor('dosen-idp-gps', ['dosen']));
 
+    await expect(getProgramStudiUppsQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getProgramStudiUppsQuery(id)).rejects.toThrow();
   });
 });

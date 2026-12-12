@@ -66,10 +66,10 @@ describe('getDosenPrefillAction', () => {
     expect(await getDosenPrefillAction('not-a-uuid')).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a DTPR, who holds entries.manage_own but never entries.manage_all', async () => {
+  it('allows a DTPR, who now holds entries.manage_all', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-pu1a1-pf', ['dtpr']));
 
-    expect(await getDosenPrefillAction(dosenId)).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await getDosenPrefillAction(dosenId)).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(actor('kaprodi-pu1a1-pf', ['kaprodi']));
   });

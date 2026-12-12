@@ -4,7 +4,7 @@
 **Owner:** Satriya Wardhana (supervisor) · **Developer:** Novriani Ambarita with AI coding agents
 **Context:** Thesis project "Rancang Bangun Sistem Informasi Laporan Kinerja Program Studi Menggunakan Pendekatan Scrum", Prodi Sistem Informasi, Fakultas Biosains, Teknologi, dan Inovasi (FBTI), Universitas Katolik Indonesia Atma Jaya
 **Reference instrument:** LAM INFOKOM, Instrumen APS 2.1 Program Sarjana, Panduan Penyusunan LKPS (Lampiran 4, Peraturan No. 11/PERLAM/MA/LAM-INFOKOM/X/2025)
-**PRD type:** Main PRD (source of truth) · **Status:** Baseline for build
+**PRD type:** Main PRD (source of truth) · **Status:** Built — phases 00–18 delivered
 
 ## Version History
 
@@ -12,6 +12,7 @@
 |---|---|---|---|
 | 0.1 | 2026-11-08 | Satriya Wardhana | First draft from proposal, instrument, canvas review |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Re-baselined for AI-agent execution: field-level spec for all 31 tables, decision log, simplified edit rule (no shadow revision), Kaprodi auto-verify, "Nihil" marking, merged 2.B.4/2.B.5 input, evidence rule aligned to Link Bukti columns, assumptions marked `[CONFIRM]` |
+| 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Aligned with the delivered build: D-21's three-tier permission model carried through §3, §8's field notes and the affected acceptance criteria; D-22 records how FR-16 AC5 is proven; §12's NFR row points at the three Phase 18 reports |
 
 ---
 
@@ -73,46 +74,60 @@ D-02 in §5) but are now in scope, built in Phase 19 — see FR-17 and the Scope
 
 | Role | Code | Who | Summary |
 |---|---|---|---|
-| Admin Sistem | `admin_sistem` | IT / system owner | Manages user accounts and reference lists, reopens locked periods, views the audit log. Has no access to LKPS data screens. |
-| Kaprodi | `kaprodi` | Head of Prodi SI | The only verifier. Verifies or returns entries, manages periods, submits and locks, exports. Can create and edit any entry. |
-| Admin Prodi | `admin_prodi` | Prodi operator | Enters and edits data in every section, including on behalf of lecturers. Manages master data, runs imports and exports. Cannot verify. |
-| DTPR | `dtpr` | Dosen Tetap Penghitung Rasio | Enters own records in the DTPR-owned tables (§3.3). |
-| Dosen | `dosen` | Any lecturer | Edits curriculum mappings for the courses they teach (2.B.1, 2.B.3). |
+| Admin Sistem | `admin_sistem` | IT / system owner | Additionally manages user accounts and reopens locked periods; shares reference lists and the audit log with Kaprodi. |
+| Kaprodi | `kaprodi` | Head of Prodi SI | The only verifier. Additionally verifies or returns entries, manages periods, submits and locks, edits validation settings; shares reference lists and the audit log with Admin Sistem. |
+| Admin Prodi | `admin_prodi` | Prodi operator | The universal tier: data entry, master data, imports, Nihil, previews, exports, dashboard, evidence library, period history. Cannot verify. |
+| DTPR | `dtpr` | Dosen Tetap Penghitung Rasio | Same universal tier as Admin Prodi. The DTPR *data* flag (`dosen_year`) is separate from this account role. |
+| Dosen | `dosen` | Any lecturer | Same universal tier as Admin Prodi. |
 
 - A user can hold several roles. Permissions are the union of the roles.
-- DTPR and Dosen accounts must be linked to one Dosen master record. That link defines "own".
+- DTPR and Dosen accounts must be linked to one Dosen master record. That link no longer restricts
+  what they may read or write (D-21); it is what "Tugas Saya" and the owner pickers default to.
+- Under D-21 every role holds the universal tier above; the three tiers are **input** (all five),
+  **verify** (Kaprodi) and **admin** (Admin Sistem), with reference lists and the audit log held by
+  both Kaprodi and Admin Sistem. The five labels stay so the split can be restored later.
 
 ### 3.2 Permission matrix
+
+Three tiers (D-21). "All" below means all five roles.
 
 | Capability | Admin Sistem | Kaprodi | Admin Prodi | DTPR | Dosen |
 |---|---|---|---|---|---|
 | Manage user accounts | ✓ | – | – | – | – |
+| Reopen a locked period | ✓ | – | – | – | – |
 | Manage reference lists | ✓ | ✓ | – | – | – |
 | View audit log | ✓ | ✓ | – | – | – |
-| Reopen a locked period | ✓ | – | – | – | – |
 | Create a period; submit and lock it | – | ✓ | – | – | – |
 | Edit validation settings | – | ✓ | – | – | – |
-| Manage master data and run imports | – | ✓ | ✓ | – | – |
-| Create, edit, submit, delete entries in any table | – | ✓ | ✓ | – | – |
-| Create, edit, submit, delete **own** entries in DTPR-owned tables | – | ✓ | ✓ | ✓ | – |
-| Edit curriculum mappings for own courses | – | ✓ | ✓ | – | ✓ |
-| Verify or return entries; mark a table "Nihil" | – | ✓ | – (Nihil: ✓) | – | – |
-| View criterion previews and export | – | ✓ | ✓ | – | – |
-| View dashboard | – | Full | Full | "Tugas Saya" only | "Tugas Saya" only |
-| View evidence library | – | All files | All files | Own uploads | Own uploads |
+| Verify or return entries | – | ✓ | – | – | – |
+| Manage master data and run imports | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Create, edit, submit, delete entries in any table | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Edit curriculum mappings in any row | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Mark a table "Nihil" | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View criterion previews and export | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View the full dashboard | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View the evidence library (every file of the prodi) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View period history | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Change own password | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+"Tugas Saya" is not a capability: the dashboard shows it to anyone whose account is linked to a
+Dosen, alongside the full breakdown.
 
 Admin Sistem landing page is `/admin/pengguna`. Everyone else lands on `/dashboard`.
 
 ### 3.3 Table ownership
 
-| Owner | Tables | "Own" means |
-|---|---|---|
-| DTPR | 1.A.4 EWMP; 3.A.2 Penelitian; 3.A.3 Pengembangan DTPR; 3.C.1 Kerjasama Penelitian; 3.C.2 Publikasi; 3.C.3 HKI; 4.A.2 PkM; 4.C.1 Kerjasama PkM; 4.C.2 Diseminasi PkM; 4.C.3 HKI PkM | `owner_dosen_id` equals the user's linked Dosen. For 3.A.2 / 4.A.2 the owner is the Ketua. For 4.C.2 the owner is the Ketua of the linked PkM. |
-| Dosen | 2.B.1 and 2.B.3 mapping cells | The course (Mata Kuliah) lists the user's Dosen as a pengampu. |
-| Prodi (Kaprodi, Admin Prodi) | Everything else | No personal owner (`owner_dosen_id` is null). |
+Ownership is a property of the row, not a permission (D-21): it decides which Dosen a row belongs
+to for the official tables, the owner pickers and "Tugas Saya" — never who may read or write it.
 
-A DTPR sees only their own rows in DTPR-owned work screens. Kaprodi and Admin Prodi see all rows and can pick the owner when they enter data on a lecturer's behalf.
+| Owner | Tables | The owner is |
+|---|---|---|
+| DTPR | 1.A.4 EWMP; 3.A.2 Penelitian; 3.A.3 Pengembangan DTPR; 3.C.1 Kerjasama Penelitian; 3.C.2 Publikasi; 3.C.3 HKI; 4.A.2 PkM; 4.C.1 Kerjasama PkM; 4.C.2 Diseminasi PkM; 4.C.3 HKI PkM | `owner_dosen_id`. For 3.A.2 / 4.A.2 it is the Ketua. For 4.C.2 it is the Ketua of the linked PkM. |
+| Dosen | 2.B.1 and 2.B.3 mapping cells | The course's pengampu (`mk_dosen`), for display and defaults only. |
+| Prodi | Everything else | Nobody personally (`owner_dosen_id` is null). |
+
+Every role sees every row of every work screen and may pick any Dosen as the owner when entering
+data on a lecturer's behalf.
 
 ---
 
@@ -179,9 +194,11 @@ Required data per input type: E and D need at least 1 entry (or Nihil); Y needs 
 | D-15 | 2026-11-13 | Phases carry order, dependencies and a sprint label; no dates. Dates are managed in Jira. |
 | D-16 | 2026-11-13 | Evidence is mandatory only for tables whose official layout has a Link Bukti (or equivalent document) column. Other tables accept optional internal attachments that are never exported. |
 | D-17 | 2026-11-13 | Tables 2.B.4 and 2.B.5 are fed by one input form ("Data Lulusan") per graduation year. |
-| D-18 | 2026-11-13 | DTPR and Dosen have no access to previews or exports. |
+| D-18 | 2026-11-13 | DTPR and Dosen have no access to previews or exports. Superseded by D-21. |
 | D-19 | 2026-11-13 | A table with nothing to report can be marked "Nihil" and then counts as complete. |
 | D-20 | 2026-12-06 | Reverses D-01/D-02's scoring exclusion and FR-17.3's "no email, no push": accreditation scoring and email/push notifications are now in scope, built in Phase 19. "No LED" and "one prodi" (the rest of D-01) still stand. |
+| D-21 | 2026-12-12 | Reverses D-18 and flattens §3.2/§3.3's five-role permission split into three tiers while keeping all five account-role labels (`admin_sistem`, `kaprodi`, `admin_prodi`, `dtpr`, `dosen`) and the Pengguna Dosen-link rule intact for potential future reversal. Every role gets full input, master data, import, Nihil, preview, export, full dashboard, full evidence library, and read-only period history (removing per-owner row filtering); `kaprodi` additionally holds verification, period creation/submission, and validation settings; `admin_sistem` additionally holds user management and period reopen. Reference-list management (`refs.manage`) and audit-log visibility (`audit.view`) are held by **both** `admin_sistem` and `kaprodi`, unchanged from before this decision: "admin" here means user administration and period reopening, not everything under the Pengaturan group, and the head of prodi keeps reference lists and the audit log. The per-Dosen-per-year DTPR data flag (`dosen_year`) is unaffected. |
+| D-22 | 2026-12-12 | FR-16 AC5 is proven in two parts, because the development workstation has no PostgreSQL superuser password and the `lkps` user lacks CREATEROLE. The **control** — no non-owner role holds UPDATE, DELETE or TRUNCATE on `audit_log` — is asserted on every run (an unconditional REVOKE from PUBLIC plus a `role_table_grants` check). The **demonstration** that PostgreSQL rejects such a write with SQLSTATE 42501 needs a separate `lkps_app` role, so it runs in CI, where the `postgres:17` container connects as superuser, and skips loudly here. `docs/reports/security-checklist.md` states which is which, so a local skip can never read as a pass. |
 
 ---
 
@@ -494,7 +511,7 @@ Notes: "Keterangan: Data ditulis dalam jutaan rupiah"
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| Nama DTPR | pick(Dosen flagged DTPR at TS) | ✓ ID | One entry per Dosen for the TS year. DTPR users: fixed to themselves |
+| Nama DTPR | pick(Dosen flagged DTPR at TS) | ✓ ID | One entry per Dosen for the TS year. Every role picks the Dosen (D-21) |
 | SKS Pengajaran pada PS Sendiri | dec | ✓ | |
 | SKS Pengajaran pada PS Lain, PT Sendiri | dec | ✓ | |
 | SKS Pengajaran pada PT Lain | dec | ✓ | |
@@ -715,7 +732,7 @@ The work screen for 3.A.1 lists those Prasarana; "Tambah" opens the shared form 
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | Judul Penelitian | text (≤ 500) | ✓ ID | V-19 |
-| Ketua | pick(Dosen) | ✓ ID | Becomes the owner. DTPR users: fixed to themselves. V-17 |
+| Ketua | pick(Dosen) | ✓ ID | Becomes the owner; every role picks it (D-21). V-17 |
 | Anggota Dosen | multi-pick(Dosen) | | Excludes the Ketua |
 | Mahasiswa yang Terlibat | multi-pick(Mahasiswa) | | The count is derived |
 | Jenis Hibah Penelitian | select(ref `jenis_hibah`) | ✓ | |
@@ -738,7 +755,7 @@ The side sheet also shows read-only "Publikasi terkait" and "HKI terkait" (entri
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| Nama DTPR | pick(Dosen) | ✓ ID | DTPR users: fixed to themselves |
+| Nama DTPR | pick(Dosen) | ✓ ID | Becomes the owner; every role picks it (D-21) |
 | Jenis Pengembangan DTPR | select(ref `jenis_pengembangan_dtpr`) | ✓ ID | |
 | Tahun Akademik | year (TS-2..TS) | ✓ ID | V-20 |
 | Keterangan | text | | Internal, e.g. name of the programme |
@@ -760,7 +777,7 @@ Section 3.B of the instrument is covered by Tabel 3.A.2 (print nothing).
 |---|---|---|---|
 | Judul Kerjasama | text (≤ 500) | ✓ ID | |
 | Mitra Kerja Sama | pick(Mitra) | ✓ ID | "Tambah mitra baru" available to Kaprodi/Admin Prodi inside the picker |
-| Penanggung Jawab (DTPR) | pick(Dosen) | ✓ for DTPR users (fixed to themselves); optional for Prodi | Sets the owner |
+| Penanggung Jawab (DTPR) | pick(Dosen) | optional | Sets the owner; blank means a Prodi-owned row (D-21) |
 | Sumber | select(L, N, I) | ✓ | |
 | Durasi (Tahun) | int ≥ 1 | ✓ | |
 | Pendanaan TS-2 / TS-1 / TS | money ×3 | ✓ at least one year entered | |
@@ -831,7 +848,7 @@ Notes: "L: Lokal/Wilayah, N: Nasional, I : Internasional"
 
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| PkM | pick(PkM of 4.A.2) | ✓ ID | DTPR users: only PkM they lead. Provides Nama DTPR (Ketua) and Judul |
+| PkM | pick(PkM of 4.A.2) | ✓ ID | Every role picks any PkM (D-21). Provides Nama DTPR (Ketua) and Judul |
 | Diseminasi Hasil PkM | select(L, N, I) | ✓ | Scope of the dissemination |
 | Tahun Akademik | year (TS-2..TS) | ✓ | |
 | Bentuk Diseminasi | text | | Internal, e.g. "Seminar nasional" |
@@ -1011,11 +1028,11 @@ thresholds or targets" rule stands for every row in the table that follows.
 |---|---|
 | Language | UI in Bahasa Indonesia; code, docs and commits in English |
 | Devices | Desktop-first (≥ 1280 px); usable on tablets (≥ 768 px); latest Chrome, Edge, Firefox |
-| Performance | At reference volume (50 Dosen, 1,000 Mahasiswa, 500 Penelitian/PkM, 500 publications/HKI, 1,000 files): list pages < 1 s server time; criterion preview < 2 s; full export < 10 s |
+| Performance | At reference volume (50 Dosen, 1,000 Mahasiswa, 500 Penelitian/PkM, 500 publications/HKI, 1,000 files): list pages < 1 s server time; criterion preview < 2 s; full export < 10 s. Measured in `docs/reports/performance.md` on a production build at reference volume; every target in this row passes |
 | Security | Hashed passwords; server-side authorisation on every request; private file storage; content-based file-type check; rate-limited login; HTTPS when hosted |
-| Accessibility | WCAG 2.1 AA contrast; labelled inputs; keyboard-operable; status never by colour alone |
+| Accessibility | WCAG 2.1 AA contrast; labelled inputs; keyboard-operable; status never by colour alone. Measured in `docs/reports/accessibility.md` (58 page scans, zero serious or critical findings) |
 | Data integrity | Money as integer rupiah; soft delete for entries; foreign keys enforced; optimistic concurrency on entries |
-| Auditability | Append-only audit log covering all business writes |
+| Auditability | Append-only audit log covering all business writes. Evidence for every control in `docs/reports/security-checklist.md` |
 | Backup | Daily database dump and file archive, 14-day retention (local/UAT) |
 | Deployment | Docker Compose for local and UAT. Production hosting open (OI-01); no code change may be required to move to a hosted setup with S3-compatible storage |
 | Time | All timestamps stored in UTC and displayed in WIB (UTC+7) |

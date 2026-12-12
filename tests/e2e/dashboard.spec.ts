@@ -59,8 +59,10 @@ test('DTPR sees a returned entry in Tugas Saya, opens it from there, and the bel
   const taskRow = page.locator('.justify-between').filter({ hasText: '[Judul Penelitian 5] · Ketua: [Nama Dosen 2]' }).first();
   await expect(taskRow).toBeVisible();
 
-  // The bell shows this DTPR's own single returned row before resubmission.
-  await expect(page.getByRole('link', { name: 'Notifikasi (1)' })).toBeVisible();
+  // The bell shows this DTPR's own single returned row before resubmission. The label is
+  // `Notifikasi: 1`, not `Notifikasi (1)`: axe strips parentheticals from an accessible name
+  // before comparing it with the visible badge text (see `notification-bell.component.tsx`).
+  await expect(page.getByRole('link', { name: 'Notifikasi: 1' })).toBeVisible();
 
   await taskRow.getByRole('link', { name: 'Buka' }).click();
   await expect(page).toHaveURL(/\/kriteria-3\/penelitian\?entri=/);
@@ -76,5 +78,6 @@ test('DTPR sees a returned entry in Tugas Saya, opens it from there, and the bel
 
   await page.goto('/dashboard');
   await expect(page.getByText('[Judul Penelitian 5] · Ketua: [Nama Dosen 2]')).not.toBeVisible();
-  await expect(page.getByRole('link', { name: 'Notifikasi (0)' })).toBeVisible();
+  // At zero the count leaves the label entirely, so the name is the bare word.
+  await expect(page.getByRole('link', { name: 'Notifikasi', exact: true })).toBeVisible();
 });

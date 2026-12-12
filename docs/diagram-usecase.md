@@ -192,19 +192,19 @@ flowchart LR
 
 ## Notes not drawable as edges
 
-- **Ownership scoping** (PRD §3.3): "Entri Data Tabel DTPR Milik Sendiri" is the same use case for
-  DTPR, Admin Prodi and Kaprodi, but DTPR only ever sees/affects rows where
-  `owner_dosen_id` equals their own linked Dosen — Admin Prodi and Kaprodi see every row and pick
-  the owner on an entry's behalf (FR-09.6). Not a separate use case, a server-enforced data filter.
-- **Admin Sistem has no LKPS data access at all** (PRD §3.2) — deliberately absent from every
-  `UC_ENTRY`/`UC_VERIFY`/`UC_PREVIEW`/`UC_DASH` subgraph, not an omission.
-- **"Lihat Dashboard Lengkap" vs "Lihat Tugas Saya"** are mutually exclusive by capability
-  (`dashboard.full` vs `dashboard.my_tasks`), except a Kaprodi/Admin Prodi linked to a Dosen sees
-  both on one page (FR-14.2) — shown here as both associations existing for those two actors, not
-  as a third combined use case.
-- **"Lihat Pustaka Bukti" is scoped by `evidence.view_all` vs `evidence.view_own`** (PRD §3.2):
-  Kaprodi/Admin Prodi see every file of the prodi; DTPR/Dosen see only their own uploads. One use
-  case for all four actors, same server-enforced-filter treatment as ownership scoping above.
+- **Ownership scoping is gone** (PRD §5 D-21): "Entri Data Tabel DTPR Milik Sendiri" is the same use
+  case for every role, and every role sees every row and may pick any Dosen as the owner
+  (FR-09.6). `owner_dosen_id` still records who owns a row; it no longer restricts who may read or
+  write it.
+- **Admin Sistem reaches LKPS data too** under PRD §5 D-21, which granted the universal input,
+  preview, export and dashboard capabilities to all five roles; the `UC_ENTRY`/`UC_PREVIEW`/`UC_DASH`
+  subgraphs draw the roles that use them in practice, not an access boundary.
+- **"Lihat Dashboard Lengkap" and "Lihat Tugas Saya"** are no longer mutually exclusive: D-21 left
+  only `dashboard.full`, so every role gets the full dashboard, and anyone linked to a Dosen also
+  gets their own task list on the same page (FR-14.2) — shown here as both associations existing,
+  not as a third combined use case.
+- **"Lihat Pustaka Bukti" is not scoped by role** since D-21 left only `evidence.view_all`: every
+  role sees every file of the prodi. One use case for every actor.
 - **"Unggah Berkas Bukti" has no direct actor association** — it is only reachable as an
   `<<extend>>` of "Ajukan Entri" (FR-10.1: required only for evidence-required tables), the same
   UML convention "Validasi Entri" already follows as an `<<include>>`.

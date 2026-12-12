@@ -127,6 +127,18 @@ describe('uploadFileHandler', () => {
     expect(response.status).toBe(401);
   });
 
+  it('rejects a cross-origin POST with 403', async () => {
+    const form = new FormData();
+    form.append('file', new File([new Uint8Array(samplePdfBytes())], 'bukti.pdf', { type: 'application/pdf' }));
+    const request = new Request('http://localhost:3000/api/files', {
+      method: 'POST',
+      headers: { origin: 'https://evil.example' },
+      body: form,
+    });
+    const response = await uploadFileHandler(request);
+    expect(response.status).toBe(403);
+  });
+
   // The evidence library is deliberately period-independent: PRD FR-15.4 exempts non-LKPS data
   // from the lock and FR-03.5 keeps it usable with no period at all. These two pin that, so a
   // later phase cannot quietly add assertPeriodOpen here. See the Objective note in

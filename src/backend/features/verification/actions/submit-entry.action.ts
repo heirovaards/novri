@@ -29,16 +29,14 @@ const minimumWarningNote = 5;
  * The form's own path is `saveEntry`, which validates the values being written; this one submits
  * the row as stored.
  *
- * Gated on `entries.manage_own`, the only capability every submitting role holds — Kaprodi,
- * Admin Prodi and DTPR. A Dosen holds neither entry capability and is refused here, before any
- * row is read. `assertEntryAccess` then decides whether this actor owns this particular row.
+ * Gated on `entries.manage_all` (PRD §5 D-21).
  *
  * D-12: a Kaprodi's submit lands on `verified` with `self_verified`, so the result carries the
  * status that was actually reached rather than assuming `submitted`.
  */
 export async function submitEntryAction(input: unknown): Promise<ActionResult<SubmitEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = submitEntrySchema.parse(input);
     const config = getEntityConfig(data.entityType);

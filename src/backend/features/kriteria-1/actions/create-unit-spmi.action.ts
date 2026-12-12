@@ -16,8 +16,8 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  * `id` and `rowVersion` are ignored even when the client sends them: creating is an insert, and
  * `updateUnitSpmiAction` is the only path that may touch an existing row.
  *
- * Gated on `entries.manage_all`: `spmi_unit`'s `ownerMode` is `'prodi'`, so there is no personal
- * owner for `entries.manage_own` to match against — only Admin Prodi and Kaprodi may write here.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21; `spmi_unit`'s
+ * `ownerMode` is `'prodi'`, so there is no personal owner to narrow by.
  */
 export async function createUnitSpmiAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {

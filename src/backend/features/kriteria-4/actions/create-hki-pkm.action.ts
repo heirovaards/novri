@@ -13,11 +13,11 @@ import { runAction } from '../../../shared/run-action';
  * the client: this action is this screen's only write path, and `hki`'s Penelitian side (3.C.3)
  * is `createHkiPenelitianAction`'s own.
  *
- * Gated on `entries.manage_own`, the same reasoning `createHkiPenelitianAction` documents.
+ * Gated on `entries.manage_all`, the same reasoning `createHkiPenelitianAction` documents.
  */
 export async function createHkiPkmAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = hkiPkmSchema.parse(input);
 
     return saveEntry({

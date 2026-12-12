@@ -44,13 +44,11 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 3.C.2 Publikasi Penelitian (PRD §8.25). `publikasi.ownerMode` is `'dosen'`, so this
- * screen is reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR),
- * the same reasoning `Table1a4EwmpScreen` documents. `?entri=<id>` / `?entri=baru` addresses the
- * sheet and `?riwayat=publikasi:<id>` the history drawer, both surviving a refresh.
+ * Tabel 3.C.2 Publikasi Penelitian (PRD §8.25, §5 D-21). `?entri=<id>` / `?entri=baru` addresses
+ * the sheet and `?riwayat=publikasi:<id>` the history drawer, both surviving a refresh.
  */
 export async function Table3c2PublikasiScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

@@ -43,7 +43,7 @@ Statuses: `todo` · `in progress` · `done` · `blocked`.
 | 15 | [Dashboard & notifications](./phase-15-dashboard-and-notifications.md) | S5 | 11, 13, 14 | done |
 | 16 | [Excel export](./phase-16-excel-export.md) | S6 | 11, 13, 14 | done |
 | 17 | [Period submission & lock](./phase-17-period-submission-and-lock.md) | S6 | 16 | done |
-| 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | todo |
+| 18 | [Hardening & UAT readiness](./phase-18-hardening-and-uat.md) | S6 | 15, 17 | done |
 | 19 | [Notifications & scoring](./phase-19-notifications-and-scoring.md) | S6 | 15, 16 | todo |
 
 ## Dependency sketch
@@ -1086,3 +1086,33 @@ Dosen-link requirement), not a design the books described wrongly.
   - **Refresh uses `router.refresh()` rather than `revalidatePath`:** consistent with every other action in the codebase (`biblio/books/codebase_patterns/server_client_component_split.md`), keeping actions testable in Vitest without mocking `next/cache`.
   - **Evidence library excludes snapshot `.xlsx` rows:** added as a required immutability safeguard because `period_snapshot.export_file_id` references `file`.
 - Open questions for the user: none.
+### Phase 18 — Hardening & UAT readiness — 2026-12-12
+- Built (started as a 4-thinker `agy` workgroup `phase-18-hardening`, finished solo after the leader and thinker tabs went cold):
+  - **Seven end-to-end journeys** in `tests/e2e/journeys/`, each independent and starting from a truncate-and-reseed under a PostgreSQL advisory lock (`tests/helpers/prepare-journey-database.ts`): setup, Identitas, the DTPR cycle, one table of each input type, preview + export, lock/reopen, and access control for all five roles. They run in their own serial Playwright project after a new `period-lock` stage.
+  - **Reference-volume seed:** `--volume=reference` (50+ Dosen, 1,020 Mahasiswa, 507 tridharma, 252 Publikasi, 252 HKI, 1,000 file rows over one stored blob), asserted by `seed-reference-volume.test.ts`, which also fixed a real seed bug: the `jenis_hibah_id` lookup used `ref_option.type` values that do not exist, leaving all 500 tridharma rows null.
+  - **Security & robustness:** CSP and the three other headers in `next.config.ts` (`scripts/security-headers.test.ts`), `resolve-auth-cookie-options.ts` (`HttpOnly`, `SameSite=Lax`, `Secure` only on https), `assert-same-origin.ts`, upload limits at the handler, `log-unexpected-error.ts` with a reference id, error pages `app/not-found.tsx` / `app/error.tsx` / `app/(app)/error.tsx`, and `scripts/check-action-guards.ts` as the fifth convention check.
+  - **Ops & UAT kit:** `scripts/backup.sh` / `scripts/restore.sh` (round trip verified against the native service), `scripts/seed-uat.ts`, `scripts/start-uat.ts` wired as `pnpm uat:start`, `docker-compose.uat.yml`, `docs/RUNBOOK.md`, `docs/UAT.md`, `docs/CONFIRM-LIST.md`, `docs/BACKLOG.md`.
+  - **Reports:** `docs/reports/accessibility.md`, `docs/reports/performance.md`, `docs/reports/security-checklist.md`.
+- Defects found and fixed here (this phase's own rule — defects are fixed, ideas go to `docs/BACKLOG.md`):
+  - **`label-content-name-mismatch` (serious, 114 nodes over 57 pages):** the notification bell's bracketed count label and the user menu's unnamed avatar initials. axe strips parentheticals from an accessible name before comparing it with the visible text, and hiding the visible text with `aria-hidden` does **not** clear the rule — the name itself has to carry it.
+  - **`nested-interactive` (serious) on `/master/cpl-cpmk`:** the per-CPL "Ubah" button sat inside the accordion trigger's own `<button>`. Lifted out beside the trigger.
+  - **Focus was never returned to the opener on close (DESIGN §11.5):** Radix's restoration does not fire in this stack (radix-ui 1.8.1 + React 19.3), and for entry sheets the opener element does not survive the close, because clearing `?entri=` is a router navigation whose `loading.tsx` skeleton replaces the DOM. `EntitySheet` now waits for the re-rendered screen and focuses its add button by a stable id, with a focusable `<main>` as the fallback; the Periode dialogs restore their triggers through the new `returnFocusTo`.
+  - **A late async prefill silently overwrote typed input:** `ewmp-form` and `pimpinan-unit-form` applied their prefill result unconditionally after the await. Both now apply it only if the field still holds what it did when the request started. This is what made the EWMP spec fail only under load: SKS Manajemen fell back to 0, the total dropped to 16, inside the 12–16 range, so V-06 never fired.
+  - **`period-lock.spec.ts` raced the whole parallel pool:** it locks the one shared period, so four Kriteria specs were failing `assertPeriodOpen` instead of the rule they were testing. It now runs in its own stage between the parallel pool and the journeys.
+  - **Two pre-existing actions lacked a direct actor guard** (`get-suggested-sks-manajemen.action.ts` and its query), found by the new action-guard check.
+- Deviations from the phase file (and why):
+  - **`checkActionGuards` enforces `requireActor` / `requireActorCapability`, not the `requireSessionUser` the phase file names.** `runAction` swallows a `redirect()` into a generic `UNEXPECTED`, so mandating `requireSessionUser` in an action would have mandated a defect. CLAUDE.md §7 rule 4 now states both pairs.
+  - **No index migration was added.** The phase file expects indexes where needed; at reference volume no query needs one — the slowest statement behind the slowest page runs in 0.64 ms, and migration `0000`'s 54 indexes already cover every lookup path. The one performance change was loading the entity types concurrently in `loadAllEntryResults`.
+  - **The dashboard misses the phase file's extra "< 1 s" target at ~1.18 s.** Not a PRD §12 failure (§12 names list pages, previews and the export, all of which pass); the cause is measured and the fix is BL-22.
+  - **`docker-compose.uat.yml` ships unverified** and `pnpm uat:start` on native PostgreSQL is the primary one-command UAT path, because Docker Desktop's engine cannot start on the development workstation. `docs/RUNBOOK.md` documents both and says which is which.
+  - **FR-16 AC5 is proven in two parts** (new decision D-22): the control is asserted on every run, the live 42501 demonstration is CI-only because this machine has no superuser password and `lkps` cannot create roles.
+  - **The permission flattening is its own task,** not part of this phase: D-21's three-tier model landed first because journey-07 and this documentation pass assert the final model.
+- Verification (exclusive runs, one unbroken sequence on 2026-12-12):
+  - `pnpm db:reset && pnpm verify && pnpm build && pnpm test:e2e` — exit 0: lint (0 errors), typecheck, all five convention checks, **287 test files / 1,709 passed / 1 skipped**, a clean production build, and **45 Playwright tests** (34 phase specs, the `period-lock` stage, 10 journey tests, plus the axe, keyboard and responsive passes).
+  - The one skipped test is FR-16 AC5's live `SET LOCAL ROLE lkps_app` demonstration (D-22).
+  - `pnpm audit --audit-level=high` exits 0 after pinning `cross-spawn` and `unzipper` through `pnpm.overrides`; 5 moderate findings remain.
+  - `pnpm uat:start` verified end to end: migrations and 60 audit triggers, one seeded admin with no demo data, `/login` 200 with every security header, sign-in working, a second run leaving all data intact, and a third run refusing because the port was taken.
+- Open questions for the user:
+  - **BL-24: "Ajukan Pemetaan" reports a false conflict** when a cell toggle is followed quickly by a submit — the user is told their own change was made "oleh pengguna lain". Fixing it changes Phase 10 behaviour, so it was left for the user's decision; the recommendation is to read the current row version server-side in `submit-kurikulum-pemetaan.action.ts`.
+  - The remaining review remarks are collected in `biblio/scratchpad/phase-18-hardening-and-uat/review-remarks.md` (R-01…R-08) and in `docs/BACKLOG.md` (BL-21…BL-24), to be worked after all phases by the user's instruction.
+  - `docs/CONFIRM-LIST.md` A-01…A-10, C-01…C-06 and OI-01…OI-06 are still unanswered — they are questions for the Kaprodi at UAT, not blockers for this phase.

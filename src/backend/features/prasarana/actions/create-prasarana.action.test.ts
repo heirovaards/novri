@@ -157,9 +157,9 @@ describe('createPrasaranaAction', () => {
     expect(second.violations).toContainEqual(expect.objectContaining({ ruleId: 'V-22', severity: 'error', message: 'laboratorium jaringan sudah ada di tabel ini.' }));
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-prasarana-csp', ['dtpr']));
-    expect(await createPrasaranaAction({ intent: 'draft', nama: 'Laboratorium Jaringan' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPrasaranaAction({ intent: 'draft', nama: 'Laboratorium Jaringan' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPrasaranaAction({ intent: 'draft', nama: 'Laboratorium Jaringan' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

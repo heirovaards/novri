@@ -17,10 +17,9 @@ import { runAction } from '../../../shared/run-action';
  * academic_year)`, so this one action both creates and updates it, mirroring
  * `saveIdentitasPengusulAction`'s upsert-by-key shape.
  *
- * `mhs_data.ownerMode` is `'prodi'`, so only `entries.manage_all` (Kaprodi, Admin Prodi) may
- * write it, matching `createKualifikasiTendikAction`'s precedent for a prodi-owned year-anchored
- * entity — a DTPR's `entries.manage_own` can never satisfy `assertEntryAccess` for a prodi-owned
- * row anyway.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21; `mhs_data.ownerMode` is
+ * `'prodi'`, so there is no personal owner to narrow by, matching
+ * `createKualifikasiTendikAction`'s precedent for a prodi-owned year-anchored entity.
  *
  * Unlike `saveIdentitasPengusulAction`, this needs no `assertPeriodOpen` call of its own: the
  * race-guard lookup below is keyed on `academicYearId` directly (`mhs_data`'s unique index), not

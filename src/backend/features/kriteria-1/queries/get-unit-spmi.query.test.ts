@@ -105,10 +105,13 @@ describe('getUnitSpmiQuery', () => {
     expect(await getUnitSpmiQuery(id)).toBeNull();
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertUnit({});
     getSessionUser.mockResolvedValue(actor('dosen-spmi-gq', ['dosen']));
 
+    await expect(getUnitSpmiQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getUnitSpmiQuery(id)).rejects.toThrow();
   });
 });

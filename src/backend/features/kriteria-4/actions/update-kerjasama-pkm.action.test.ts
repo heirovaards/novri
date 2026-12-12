@@ -104,15 +104,14 @@ describe('updateKerjasamaPkmAction', () => {
     expect(row?.ownerDosenId).toBeNull();
   });
 
-  it('lets a DTPR update their own row but refuses another’s', async () => {
+  it('lets a DTPR update their own row and another’s', async () => {
     const ownId = await insertKerjasama(ownDosenId);
     const otherId = await insertKerjasama(otherDosenId);
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-pkm-u', ['dtpr'], ownDosenId));
 
     expect(await updateKerjasamaPkmAction({ intent: 'draft', id: ownId, rowVersion: 1, judul: 'Kerjasama PkM Milikku', mitraId, dosenId: ownDosenId })).toMatchObject({ ok: true });
     expect(await updateKerjasamaPkmAction({ intent: 'draft', id: otherId, rowVersion: 1, judul: 'Kerjasama PkM Orang Lain', mitraId, dosenId: otherDosenId })).toMatchObject({
-      ok: false,
-      code: 'FORBIDDEN',
+      ok: true,
     });
   });
 

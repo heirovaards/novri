@@ -88,7 +88,7 @@ describe('getPetaPemenuhanCplQuery', () => {
     expect(result.canManageAll).toBe(true);
   });
 
-  it('flags only the caller\'s own courses editable for curriculum.edit_own alone', async () => {
+  it('flags every course editable for a Dosen too (D-21 removed per-owner filtering)', async () => {
     const [dosen] = await db.insert(dosenTable).values({ prodiId, nidn: 'nidn-gppc', nama: 'Dosen GPPC' }).returning({ id: dosenTable.id });
     const [mkOwn] = await db.insert(mataKuliahTable).values({ prodiId, kode: 'MK01', nama: 'MK Sendiri', sks: 3, semester: 1 }).returning({ id: mataKuliahTable.id });
     const [mkOther] = await db.insert(mataKuliahTable).values({ prodiId, kode: 'MK02', nama: 'MK Lain', sks: 3, semester: 2 }).returning({ id: mataKuliahTable.id });
@@ -97,17 +97,17 @@ describe('getPetaPemenuhanCplQuery', () => {
 
     const result = await getPetaPemenuhanCplQuery();
 
-    expect(result.canManageAll).toBe(false);
+    expect(result.canManageAll).toBe(true);
     expect(result.mataKuliahOptions).toEqual(
       expect.arrayContaining([
         { id: mkOwn!.id, kode: 'MK01', nama: 'MK Sendiri', semester: 1, canEdit: true },
-        { id: mkOther!.id, kode: 'MK02', nama: 'MK Lain', semester: 2, canEdit: false },
+        { id: mkOther!.id, kode: 'MK02', nama: 'MK Lain', semester: 2, canEdit: true },
       ]),
     );
   });
 
-  it('is reachable by curriculum.edit_own alone, with no entries.manage_all', async () => {
+  it('is reachable by a Dosen with no linked courses', async () => {
     getSessionUser.mockResolvedValue(actor(['dosen'], '00000000-0000-0000-0000-000000000001'));
-    await expect(getPetaPemenuhanCplQuery()).resolves.toMatchObject({ canManageAll: false });
+    await expect(getPetaPemenuhanCplQuery()).resolves.toMatchObject({ canManageAll: true });
   });
 });

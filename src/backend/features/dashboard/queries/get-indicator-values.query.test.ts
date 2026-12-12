@@ -55,9 +55,11 @@ describe('getIndicatorValuesQuery', () => {
     expect(values).toHaveLength(10);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows dosen and turns a caller with no roles away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-ivq', ['dosen']));
+    expect(await getIndicatorValuesQuery()).toBeNull();
 
+    getSessionUser.mockResolvedValue(actor('dosen-ivq', []));
     await expect(getIndicatorValuesQuery()).rejects.toThrow();
   });
 });

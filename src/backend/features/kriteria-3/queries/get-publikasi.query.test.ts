@@ -93,9 +93,9 @@ describe('getPublikasiQuery', () => {
     expect(await getPublikasiQuery('11111111-1111-4111-8111-111111111111')).toBeNull();
   });
 
-  it("narrows a DTPR to nothing when the row isn't theirs", async () => {
+  it("lets a DTPR read a row that is not theirs (D-21 removed per-owner filtering)", async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-other-publikasi', ['dtpr'], otherDosenId));
-    expect(await getPublikasiQuery(publikasiId)).toBeNull();
+    expect(await getPublikasiQuery(publikasiId)).not.toBeNull();
   });
 
   it('lets the owning DTPR read their own row', async () => {

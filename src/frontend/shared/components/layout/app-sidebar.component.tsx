@@ -10,6 +10,7 @@ export function AppSidebar({
   groups,
   collapsed,
   notifications,
+  onNavigate,
 }: {
   groups: NavGroup[];
   collapsed: boolean;
@@ -17,11 +18,15 @@ export function AppSidebar({
    * ever the Verifikasi item, since the Tugas Saya notification href carries a `#` fragment that
    * never equals a plain nav href. */
   notifications: NotificationCounts;
+  onNavigate?: () => void;
 }) {
   const pathname = usePathname();
 
   return (
-    <aside className={cn('flex shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all', collapsed ? 'w-16' : 'w-[250px]')}>
+    <aside
+      aria-label="Sidebar navigasi"
+      className={cn('flex shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all', collapsed ? 'w-16' : 'w-[250px]')}
+    >
       <div className="flex h-14 items-center gap-2 border-b border-sidebar-border px-4">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand-500 text-sm font-bold text-white">LK</span>
         {collapsed ? null : (
@@ -31,7 +36,7 @@ export function AppSidebar({
           </div>
         )}
       </div>
-      <nav className="flex-1 overflow-y-auto py-2">
+      <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto py-2">
         {groups.map((group) => (
           <div key={group.label} className="mb-2">
             {collapsed ? null : <p className="px-4 py-1 text-[12px] font-semibold tracking-wide text-sidebar-muted uppercase">{group.label}</p>}
@@ -39,14 +44,23 @@ export function AppSidebar({
               const Icon = item.icon;
               const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
               const badgeCount = item.href === notifications.href && notifications.count > 0 ? notifications.count : null;
+              const tooltipText = item.soon ? `${item.label} — sedang dibangun` : collapsed ? item.label : undefined;
+              const ariaLabel = collapsed
+                ? badgeCount !== null
+                  ? `${item.label} (${badgeCount})`
+                  : item.label
+                : undefined;
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={onNavigate}
                   aria-current={active ? 'page' : undefined}
-                  title={item.soon ? `${item.label} — sedang dibangun` : undefined}
+                  aria-label={ariaLabel}
+                  title={tooltipText}
                   className={cn(
-                    'hover:bg-sidebar-accent relative flex h-[38px] items-center gap-3 border-l-[3px] pr-3 pl-[13px] text-sm',
+                    'hover:bg-sidebar-accent focus-visible:outline-white relative flex h-[38px] items-center gap-3 border-l-[3px] pr-3 pl-[13px] text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px]',
                     active ? 'border-sidebar-primary bg-white/10 font-semibold text-white' : 'border-transparent text-sidebar-foreground',
                     item.soon && !active && 'text-sidebar-foreground/60',
                   )}
@@ -55,6 +69,7 @@ export function AppSidebar({
                   {collapsed ? (
                     badgeCount !== null ? (
                       <span
+                        aria-hidden
                         className={cn(
                           'absolute top-1 left-7 rounded-full px-1 text-[10px] font-semibold',
                           active ? 'bg-brand-700 text-white' : 'text-brand-100',

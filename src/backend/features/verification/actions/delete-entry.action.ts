@@ -1,6 +1,5 @@
 'use server';
 
-import { canPerform } from '@shared/permissions/can-perform';
 import type { ActionResult } from '@shared/types/action-result.type';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { entryRefSchema } from '@shared/schemas/verification/entry-ref.schema';
@@ -17,27 +16,17 @@ import { revalidateTablePaths } from '../../../lkps/workflow/revalidate-table-pa
 import { assertPeriodOpen } from '../../period/lib/assert-period-open';
 import { logAppEvent } from '../../audit/lib/log-app-event';
 
-/** PRD §7.1: a submitted or verified entry is only Admin Prodi's and Kaprodi's to delete. */
-const needsManageAll = new Set<EntryStatus>(['submitted', 'verified']);
-
 /**
- * "Hapus" (PRD §7.1's two delete rows), as a soft delete.
- *
- * Two permission tiers, not one: a `draft` or `returned` entry may be deleted by its owner, so a
- * DTPR can clear up their own work, while a `submitted` or `verified` one needs
- * `entries.manage_all` — a DTPR is refused on their own row once it has left their hands, which
- * is the point of the second row in that table.
- *
- * PRD §7.2 rule 4 is `blocksDeleteWhenLinked` on the entity's config, undefined everywhere in
- * this phase because nothing can create a linking row before phases 09–11. The call is written
- * now so the phase that adds a link only has to fill the hook in.
+ * "Hapus" (PRD §7.1, §5 D-21), as a soft delete. Under D-21 every role holds `entries.manage_all`,
+ * so any role may soft-delete entries of any status while the period is open, unless linked by
+ * another entry (`blocksDeleteWhenLinked`, PRD §7.2 rule 4).
  *
  * `softDeleteEntry` stamps `deleted_at` and drops the evidence links; the files stay in the
  * library (FR-10.10) and the children stay with the parent, hidden by it.
  */
 export async function deleteEntryAction(input: unknown): Promise<ActionResult<void>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = entryRefSchema.parse(input);
     const config = getEntityConfig(data.entityType);
@@ -51,9 +40,6 @@ export async function deleteEntryAction(input: unknown): Promise<ActionResult<vo
       assertEntryAccess(actor, config, (entry.row.ownerDosenId as string | null) ?? null);
 
       const status = entry.row.status as EntryStatus;
-      if (needsManageAll.has(status) && !canPerform(actor, 'entries.manage_all')) {
-        throw new DomainError('FORBIDDEN', 'Entri yang sudah diajukan hanya dapat dihapus oleh Admin Prodi atau Kaprodi.');
-      }
 
       if (Number(entry.row.rowVersion ?? 1) !== data.rowVersion) {
         throw new DomainError('CONFLICT', 'Data telah diubah oleh pengguna lain. Muat ulang untuk melihat versi terbaru.');

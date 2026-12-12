@@ -46,16 +46,11 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 4.C.2 Diseminasi Hasil PkM (PRD §8.30). `?entri=<id>` / `?entri=baru` addresses the sheet
- * and `?riwayat=diseminasi:<id>` the history drawer, both surviving a refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR) —
- * `diseminasi.ownerMode` is `'dosen'`. Unlike every other Kriteria 4 screen, there is no
- * `canPickDosen`/`fixedDosen` split to compute here: the owner is the linked PkM's current Ketua,
- * resolved server-side on every save, never a form choice for any role.
+ * Tabel 4.C.2 Diseminasi Hasil PkM (PRD §8.30, §5 D-21). `?entri=<id>` / `?entri=baru` addresses
+ * the sheet and `?riwayat=diseminasi:<id>` the history drawer, both surviving a refresh.
  */
 export async function Table4c2DiseminasiPkmScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

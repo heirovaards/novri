@@ -55,9 +55,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
  * `Table2a1DataMahasiswaScreen` there is no `?tahun=` year switcher — only the history drawer
  * (`?riwayat=kepuasan_survey:<id>`) survives a refresh.
  *
- * Only `entries.manage_all` (Kaprodi, Admin Prodi) reaches this page: `kepuasan_survey.ownerMode`
- * is `'prodi'`, so a DTPR's `entries.manage_own` could never write a row here even if the route
- * let them in.
+ * Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `kepuasan_survey` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by.
  */
 export async function Table2b6KepuasanPenggunaScreen({ searchParams }: ScreenProps) {
   const user = await requireCapability('entries.manage_all');

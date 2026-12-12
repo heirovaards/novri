@@ -1,8 +1,8 @@
 # DESIGN — Sistem Informasi LKPS
 
-**Companion to:** `PRD.md` v1.0, `TRD.md` v1.0
-**Visual direction:** MyAtma orange on an AdminLTE-style admin layout, built with shadcn/ui and Tailwind CSS v4
-**Status:** Baseline for build
+**Companion to:** `PRD.md` v1.1, `TRD.md` v1.1
+**Visual direction:** The design canvas's navy `#1E3A5F` on an AdminLTE-style admin layout, built with shadcn/ui and Tailwind CSS v4 (§13 — the earlier MyAtma-orange revision was reversed on 2026-11-17)
+**Status:** Built — phases 00–18 delivered
 
 ## Version History
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 0.1 | 2026-11-08 | Satriya Wardhana | First draft: tokens, theme, layout, components, screen patterns, copy |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Aligned with PRD/TRD 1.0: component paths, status set without revisions, Nihil, form footer states, per-screen specifications, full UI copy deck, state catalogue |
+| 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Header corrected to the canvas navy palette §13 already made authoritative; §11.5 records what focus return can and cannot restore in the delivered build |
 
 ---
 
@@ -565,7 +566,14 @@ Validation messages follow the templates in PRD §10.
 2. Focus ring: 2 px `--ring` with 2 px offset on every interactive element; never removed.
 3. Status is never colour-only: icon + text everywhere.
 4. Semantic elements: `<button>`, `<a href>`, `<label for>`, `<th scope="col|row">`, `<caption>` (visually hidden) on official tables with the table title.
-5. Sheets and dialogs trap focus, close on Esc, return focus to the opener.
+5. Sheets and dialogs trap focus, close on Esc, return focus to the opener. Two limits in the
+   delivered build, measured in Phase 18 (`docs/reports/accessibility.md` §2.3): an entry sheet is
+   addressed by the `?entri=` search param, so closing it is a router navigation whose `loading.tsx`
+   skeleton replaces the opener element — focus therefore returns to the work screen's add button,
+   which is the opener itself when the sheet was opened from there and the nearest sensible landing
+   point when it was opened from a table row. And Radix's own restoration does not fire in this
+   stack, so every dialog that needs focus return wires it explicitly (`returnFocusTo`); the ones
+   that do not yet are tracked as BL-23.
 6. On a failed submit, focus moves to the validation summary; each message links to its field.
 7. Tabs that are links use `aria-current="page"`, not the ARIA tab pattern.
 8. The matrix grid is keyboard-operable: arrow keys move, Space toggles; each checkbox has an `aria-label` "<MK> – <PL>".

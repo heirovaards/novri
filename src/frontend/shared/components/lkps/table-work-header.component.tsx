@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { StatusBadge } from './status-badge.component';
+import { workScreenAddButtonId } from '../../lib/work-screen-add-button-id';
 
 /**
  * Takes the title and status as props rather than reading `lkpsTableRegistry`: the registry is
@@ -80,7 +81,9 @@ export function TableWorkHeader({
             </DropdownMenu>
           ) : null}
           {onAdd ? (
-            <Button onClick={onAdd}>
+            // `id`: the sheet this button opens closes through a router navigation that replaces
+            // this element, so `EntitySheet` finds the new one by id to return focus to it.
+            <Button id={workScreenAddButtonId} onClick={onAdd}>
               <Plus aria-hidden /> Tambah{addLabel ? ` ${addLabel}` : ''}
             </Button>
           ) : null}

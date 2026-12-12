@@ -48,18 +48,11 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 4.C.1 Kerjasama PkM (PRD §8.29, "identical to §8.24"). `?entri=<id>` / `?entri=baru`
- * addresses the sheet and `?riwayat=kerjasama:<id>` the history drawer, both surviving a refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR), unlike 4.A.1
- * (Prodi-owned, `entries.manage_all` only) — `kerjasama.ownerMode` is `'dosen_or_prodi'`.
- * `canManageAll` decides whether the form offers the full Penanggung Jawab picker (clearable to a
- * Prodi-owned row) or fixes it to the caller's own Dosen (`getOwnDosenQuery`). `canCreateMitra`
- * (`master.manage`) decides whether the Mitra picker offers "Tambah mitra baru" — the same shape
- * `Table3c1KerjasamaPenelitianScreen` documents.
+ * Tabel 4.C.1 Kerjasama PkM (PRD §8.29, §5 D-21). `?entri=<id>` / `?entri=baru` addresses the
+ * sheet and `?riwayat=kerjasama:<id>` the history drawer, both surviving a refresh.
  */
 export async function Table4c1KerjasamaPkmScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

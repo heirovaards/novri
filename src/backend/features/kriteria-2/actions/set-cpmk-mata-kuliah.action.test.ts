@@ -134,31 +134,31 @@ describe('setCpmkMataKuliahAction', () => {
     expect(await mappedIds()).toEqual([mkOtherId]);
   });
 
-  it("a Dosen's submission never drops another Dosen's course even if omitted from the request", async () => {
+  it("a Dosen's submission replaces the whole mapping, another Dosen's course included (D-21)", async () => {
     await db.insert(cpmkMkTable).values({ cpmkId, mataKuliahId: mkOtherId });
     getSessionUser.mockResolvedValue(actor('dosen-scm', ['dosen'], dosenId));
 
     const result = await setCpmkMataKuliahAction({ cpmkId, mataKuliahIds: [mkOwnId] });
 
     expect(result.ok).toBe(true);
-    expect(new Set(await mappedIds())).toEqual(new Set([mkOwnId, mkOtherId]));
+    expect(new Set(await mappedIds())).toEqual(new Set([mkOwnId]));
   });
 
-  it('refuses a Dosen adding a course they do not teach, leaving the mapping unchanged', async () => {
+  it('lets a Dosen add a course they do not teach (D-21 removed per-owner filtering)', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-scm', ['dosen'], dosenId));
 
     const result = await setCpmkMataKuliahAction({ cpmkId, mataKuliahIds: [mkOtherId] });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-    expect(await mappedIds()).toEqual([]);
+    expect(result).toMatchObject({ ok: true });
+    expect(await mappedIds()).toEqual([mkOtherId]);
   });
 
-  it('refuses a role with neither entries.manage_all nor curriculum.edit_own', async () => {
+  it('allows a DTPR, who now holds entries.manage_all', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-scm', ['dtpr']));
 
     const result = await setCpmkMataKuliahAction({ cpmkId, mataKuliahIds: [mkOwnId] });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('demotes a verified mapping to submitted when a non-Kaprodi makes a change (PRD §7.2 rule 6)', async () => {

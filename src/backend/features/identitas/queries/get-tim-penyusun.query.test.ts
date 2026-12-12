@@ -109,10 +109,13 @@ describe('getTimPenyusunQuery', () => {
     expect(await getTimPenyusunQuery(id)).toMatchObject({ id });
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertMember({ nama: '[Nama Dosen 1]' });
     getSessionUser.mockResolvedValue(actor('dosen-idp-gtp', ['dosen']));
 
+    await expect(getTimPenyusunQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getTimPenyusunQuery(id)).rejects.toThrow();
   });
 });

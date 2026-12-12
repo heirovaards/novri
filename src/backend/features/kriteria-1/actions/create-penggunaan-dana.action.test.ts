@@ -123,9 +123,9 @@ describe('createPenggunaanDanaAction', () => {
     expect(second.violations).toContainEqual({ ruleId: 'V-22', severity: 'error', field: 'kategoriId', message: 'Penggunaan dana ini sudah ada di tabel ini.' });
   });
 
-  it('refuses a DTPR', async () => {
+  it('allows a DTPR', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-dana-cpd', ['dtpr']));
-    expect(await createPenggunaanDanaAction({ intent: 'draft', kategoriId: belanjaId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPenggunaanDanaAction({ intent: 'draft', kategoriId: belanjaId })).toMatchObject({ ok: true });
   });
 
   it('refuses a locked period', async () => {

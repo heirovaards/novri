@@ -66,9 +66,14 @@ export async function seedReferenceVolume(db: NodePgDatabase): Promise<void> {
   const [kaprodi] = await db.select({ id: user.id }).from(user).where(eq(user.email, 'kaprodi@lkps.local')).limit(1);
   const kaprodiId = kaprodi?.id ?? null;
 
-  const [hibahPenelitian] = await db.select({ id: refOptionTable.id }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_hibah_penelitian')).limit(1);
-  const [hibahPkm] = await db.select({ id: refOptionTable.id }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_hibah_pkm')).limit(1);
-  const [jenisHki] = await db.select({ id: refOptionTable.id }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_hki')).limit(1);
+  const hibahOptions = await db
+    .select({ id: refOptionTable.id })
+    .from(refOptionTable)
+    .where(eq(refOptionTable.type, 'jenis_hibah'));
+  const hkiOptions = await db
+    .select({ id: refOptionTable.id })
+    .from(refOptionTable)
+    .where(eq(refOptionTable.type, 'jenis_hki'));
 
   // 1. 50 Dosen + dosen_year DTPR flags across TS-2..TS
   const insertedDosen = await db
@@ -148,7 +153,7 @@ export async function seedReferenceVolume(db: NodePgDatabase): Promise<void> {
         ownerDosenId: dosenId,
         kind,
         judul: `[${kind === 'penelitian' ? 'Penelitian' : 'PkM'} Ref ${idx + 1}]`,
-        jenisHibahId: (kind === 'penelitian' ? hibahPenelitian?.id : hibahPkm?.id) ?? null,
+        jenisHibahId: hibahOptions.length > 0 ? hibahOptions[idx % hibahOptions.length]!.id : null,
         sumberLingkup: idx % 3 === 0 ? ('N' as const) : idx % 3 === 1 ? ('L' as const) : ('I' as const),
         durasiTahun: 1,
         status: 'verified' as const,
@@ -227,7 +232,7 @@ export async function seedReferenceVolume(db: NodePgDatabase): Promise<void> {
       ownerDosenId: dosenId,
       kind,
       judul: `[HKI Ref ${idx + 1}]`,
-      jenisId: jenisHki?.id ?? null,
+      jenisId: hkiOptions.length > 0 ? hkiOptions[idx % hkiOptions.length]!.id : null,
       dosenId,
       academicYearId: yearIds[idx % yearIds.length]!,
       tridharmaId: insertedTridharma[kind === 'penelitian' ? idx : 250 + (idx - 125)]!.id,

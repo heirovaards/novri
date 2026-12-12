@@ -89,10 +89,12 @@ describe('getCriterionCompletenessQuery', () => {
     expect(kriteria1.percent).toBeGreaterThan(0);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('gives a dosen the full breakdown and turns a caller with no roles away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-ccq', ['dosen']));
     await createTestUserRow({ id: 'dosen-ccq', email: 'dosen-ccq@test.local', name: 'Dosen CCQ' });
+    expect(await getCriterionCompletenessQuery()).not.toBeNull();
 
+    getSessionUser.mockResolvedValue(actor('dosen-ccq', []));
     await expect(getCriterionCompletenessQuery()).rejects.toThrow();
   });
 });

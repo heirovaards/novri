@@ -189,9 +189,9 @@ describe('createRekognisiLulusanAction', () => {
     expect(rows).toHaveLength(2);
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-rek-csa', ['dtpr']));
-    expect(await createRekognisiLulusanAction({ intent: 'draft', sumberId, jenisPengakuan: 'Juara' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createRekognisiLulusanAction({ intent: 'draft', sumberId, jenisPengakuan: 'Juara' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createRekognisiLulusanAction({ intent: 'draft', sumberId, jenisPengakuan: 'Juara' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

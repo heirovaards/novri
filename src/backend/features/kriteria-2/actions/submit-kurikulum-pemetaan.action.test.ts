@@ -40,6 +40,7 @@ beforeAll(async () => {
   tsYearId = years[4]!.id;
   await createTestUserRow({ id: 'kaprodi-skp', email: 'kaprodi-skp@test.local', name: 'Kaprodi SKP' });
   await createTestUserRow({ id: 'adminprodi-skp', email: 'adminprodi-skp@test.local', name: 'Admin Prodi SKP' });
+  await createTestUserRow({ id: 'dosen-skp', email: 'dosen-skp@test.local', name: 'Test dosen-skp' });
 });
 
 beforeEach(async () => {
@@ -86,10 +87,10 @@ describe('submitKurikulumPemetaanAction', () => {
     expect(row?.warningNotes).toEqual({ 'V-23': 'Akan dilengkapi semester depan.' });
   });
 
-  it('refuses a Dosen, matching "Kaprodi and Admin Prodi only" (PRD §8.16)', async () => {
+  it('allows a Dosen too under PRD §5 D-21', async () => {
     const id = await insertKurikulumPemetaan('draft');
     getSessionUser.mockResolvedValue(actor('dosen-skp', ['dosen']));
 
-    expect(await submitKurikulumPemetaanAction({ id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await submitKurikulumPemetaanAction({ id, rowVersion: 1 })).toMatchObject({ ok: true });
   });
 });

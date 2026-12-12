@@ -51,22 +51,12 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 4.A.2 PkM DTPR, Hibah dan Pembiayaan PkM (PRD §8.28). `?entri=<id>` / `?entri=baru`
- * addresses the sheet and `?riwayat=tridharma:<id>` the history drawer, both surviving a refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR), unlike
- * 4.A.1 (Prodi-owned, `entries.manage_all` only) — `tridharma.ownerMode` is `'dosen'`.
- * `canManageAll` decides whether the form offers the full Ketua picker or fixes it to the
- * caller's own Dosen (`getOwnDosenQuery`), per PRD §8.28 (same as §8.22): "DTPR users: fixed to
- * themselves" — the real authorisation still lives server-side in
- * `assertEntryAccess`/`buildOwnershipFilter`.
- *
- * The Roadmap PkM period attachment renders above the table; only `entries.manage_all` may
- * actually save it (`savePeriodAttachmentAction`'s own gate), so the uploader is read-only for a
- * DTPR regardless of the period's lock state.
+ * Tabel 4.A.2 PkM DTPR, Hibah dan Pembiayaan PkM (PRD §8.28, §5 D-21). `?entri=<id>` /
+ * `?entri=baru` addresses the sheet and `?riwayat=tridharma:<id>` the history drawer, both
+ * surviving a refresh.
  */
 export async function Table4a2PkmScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

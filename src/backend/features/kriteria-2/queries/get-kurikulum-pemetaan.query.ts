@@ -1,9 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { redirect } from 'next/navigation';
-import { appRoutes } from '@shared/constants/app-routes';
 import type { EntryStatus } from '@shared/types/entry-status.type';
-import { canPerform } from '@shared/permissions/can-perform';
-import { requireSessionUser } from '../../../auth/require-session-user';
+import { requireCapability } from '../../../auth/require-capability';
 import { db } from '../../../db/client';
 import { kurikulumPemetaanTable } from '../../../db/tables/kurikulum-pemetaan.table';
 import { runEntryRules } from '../../../lkps/validation/run-entry-rules';
@@ -28,14 +25,11 @@ export type KurikulumPemetaanBarData = {
 };
 
 /**
- * TRD §7.6: the one query every one of 2.B.1/2.B.2/2.B.3's `KurikulumPemetaanBar` reads, so the
- * bar renders identically on all three screens. Reachable by either `entries.manage_all` or
- * `curriculum.edit_own` — the union of every screen that mounts the bar — rather than a single
- * capability, since no one capability covers both 2.B.2 (Prodi-only) and 2.B.1/2.B.3 (+ Dosen).
+ * TRD §7.6 / PRD §5 D-21: the one query every one of 2.B.1/2.B.2/2.B.3's `KurikulumPemetaanBar`
+ * reads, so the bar renders identically on all three screens.
  */
 export async function getKurikulumPemetaanQuery(): Promise<KurikulumPemetaanBarData | null> {
-  const user = await requireSessionUser();
-  if (!canPerform(user, 'entries.manage_all') && !canPerform(user, 'curriculum.edit_own')) redirect(appRoutes.forbidden);
+  await requireCapability('entries.manage_all');
 
   const prodiId = await getCurrentProdiId();
   const period = await getActivePeriodQuery();

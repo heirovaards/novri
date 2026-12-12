@@ -126,12 +126,13 @@ describe('listPkmQuery', () => {
     expect(await listPkmQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to their own rows as Ketua', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertPkm('Milik A', dosenAId, null);
     await insertPkm('Milik B', dosenBId, null);
 
     getSessionUser.mockResolvedValue(actor('dtpr-pkm-a', ['dtpr'], dosenAId));
     const rows = await listPkmQuery();
-    expect(rows.map((row) => row.judul)).toEqual(['Milik A']);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.judul)).toEqual(expect.arrayContaining(['Milik A', 'Milik B']));
   });
 });

@@ -166,9 +166,9 @@ describe('createAsalMahasiswaAction', () => {
     expect(repeat).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' });
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-asal-csa', ['dtpr']));
-    expect(await createAsalMahasiswaAction({ intent: 'draft', kategori: 'kota_sama' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createAsalMahasiswaAction({ intent: 'draft', kategori: 'kota_sama' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createAsalMahasiswaAction({ intent: 'draft', kategori: 'kota_sama' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

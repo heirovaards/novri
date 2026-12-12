@@ -74,7 +74,7 @@ describe('downloadPeriodSnapshotHandler', () => {
     }
   });
 
-  it('streams the stored snapshot workbook for roles with period.view (kaprodi, admin_sistem, admin_prodi)', async () => {
+  it('streams the stored snapshot workbook for all roles with period.view (PRD §5 D-21)', async () => {
     const [period] = await db
       .insert(lkpsPeriodTable)
       .values({ prodiId, tsYearId, status: 'open', createdBy: kaprodiId })
@@ -90,6 +90,7 @@ describe('downloadPeriodSnapshotHandler', () => {
       [kaprodiId, 'kaprodi'],
       [adminSistemId, 'admin_sistem'],
       [adminProdiId, 'admin_prodi'],
+      [dtprId, 'dtpr'],
     ] as const) {
       getSessionUser.mockResolvedValue(makeUser(id, prodiId, [role]));
       const res = await downloadPeriodSnapshotHandler(
@@ -107,7 +108,7 @@ describe('downloadPeriodSnapshotHandler', () => {
     }
   });
 
-  it('returns 401 when unauthenticated and 403 for roles without period.view (dtpr/dosen)', async () => {
+  it('returns 401 when unauthenticated and 403 for a session with no roles', async () => {
     const [period] = await db
       .insert(lkpsPeriodTable)
       .values({ prodiId, tsYearId, status: 'open', createdBy: kaprodiId })
@@ -120,7 +121,7 @@ describe('downloadPeriodSnapshotHandler', () => {
     );
     expect(unauth.status).toBe(401);
 
-    getSessionUser.mockResolvedValue(makeUser(dtprId, prodiId, ['dtpr']));
+    getSessionUser.mockResolvedValue(makeUser(dtprId, prodiId, []));
     const forbidden = await downloadPeriodSnapshotHandler(
       new Request(`http://localhost/api/periode/${period!.id}/snapshot/1`),
       { params: Promise.resolve({ periodId: period!.id, seq: '1' }) },

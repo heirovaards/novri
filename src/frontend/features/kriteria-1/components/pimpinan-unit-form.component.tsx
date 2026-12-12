@@ -96,13 +96,23 @@ export function PimpinanUnitForm({ open, record, initialBukti, isKaprodi, readOn
     form.setValue('dosenId', selected?.id ?? '', { shouldDirty: true });
     if (!selected) return;
 
+    const before = {
+      namaKetua: form.getValues('namaKetua'),
+      pendidikanTerakhir: form.getValues('pendidikanTerakhir'),
+      jabatanFungsional: form.getValues('jabatanFungsional'),
+    };
     const result = await getDosenPrefillAction(selected.id);
     if (!result.ok) return;
     // A one-time starting point, still editable afterward (PRD §8.5) — never re-applied once the
-    // user has changed these fields on their own.
-    form.setValue('namaKetua', result.data.namaKetua, { shouldDirty: true, shouldValidate: true });
-    form.setValue('pendidikanTerakhir', (result.data.pendidikanTerakhir ?? '') as PimpinanUnitFormValues['pendidikanTerakhir'], { shouldDirty: true, shouldValidate: true });
-    form.setValue('jabatanFungsional', (result.data.jabatanFungsional ?? '') as PimpinanUnitFormValues['jabatanFungsional'], { shouldDirty: true, shouldValidate: true });
+    // user has changed these fields on their own, which includes an edit made while this request
+    // was still in flight: each field is only filled if it still holds what it did before.
+    if (form.getValues('namaKetua') === before.namaKetua) form.setValue('namaKetua', result.data.namaKetua, { shouldDirty: true, shouldValidate: true });
+    if (form.getValues('pendidikanTerakhir') === before.pendidikanTerakhir) {
+      form.setValue('pendidikanTerakhir', (result.data.pendidikanTerakhir ?? '') as PimpinanUnitFormValues['pendidikanTerakhir'], { shouldDirty: true, shouldValidate: true });
+    }
+    if (form.getValues('jabatanFungsional') === before.jabatanFungsional) {
+      form.setValue('jabatanFungsional', (result.data.jabatanFungsional ?? '') as PimpinanUnitFormValues['jabatanFungsional'], { shouldDirty: true, shouldValidate: true });
+    }
   }
 
   const errors = form.formState.errors;

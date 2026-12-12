@@ -14,9 +14,8 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  * A new row of Tabel 1.A.1 Pimpinan dan Tupoksi UPPS dan PS (PRD §8.5) — type E, period-scoped,
  * owner Prodi.
  *
- * `pimpinan_unit.ownerMode` is `'prodi'`, so only `entries.manage_all` (Kaprodi, Admin Prodi) may
- * write it — a DTPR's `entries.manage_own` can never satisfy `assertEntryAccess` for a prodi-owned
- * entity, even though `saveEntry` would otherwise accept the call.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21;
+ * `pimpinan_unit.ownerMode` is `'prodi'`, so there is no personal owner to narrow by.
  *
  * `id` and `rowVersion` are ignored even when the client sends them: creating is an insert, and
  * `updatePimpinanUnitAction` is the only path that may touch an existing row.

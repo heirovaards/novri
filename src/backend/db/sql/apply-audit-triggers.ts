@@ -83,6 +83,38 @@ export async function applyAuditTriggers(db: NodePgDatabase): Promise<void> {
       : sql`audit_row()`;
     await db.execute(sql`create trigger trg_audit after insert or update or delete on ${quotedTable} for each row execute function ${args}`);
   }
+
+  // FR-16 AC5 / TRD §19.4: revoke UPDATE/DELETE/TRUNCATE on `audit_log` from PUBLIC unconditionally,
+  // and configure the non-superuser `lkps_app` role (SELECT + INSERT only on `audit_log`) whenever
+  // the current database user can create roles or `lkps_app` already exists.
+  await db.execute(sql`revoke update, delete, truncate on audit_log from public`);
+  const { rows: appRoleStatus } = await db.execute(sql`
+    do $$
+    declare
+      v_can_create boolean;
+    begin
+      select (rolsuper or rolcreaterole) into v_can_create from pg_roles where rolname = current_user;
+      if v_can_create and not exists (select 1 from pg_roles where rolname = 'lkps_app') then
+        begin
+          create role lkps_app nologin nosuperuser nocreatedb nocreaterole;
+        exception when insufficient_privilege then
+          raise notice 'Skipping CREATE ROLE lkps_app: insufficient privilege';
+        end;
+      end if;
+      if exists (select 1 from pg_roles where rolname = 'lkps_app') then
+        grant usage on schema public to lkps_app;
+        grant select, insert, update, delete on all tables in schema public to lkps_app;
+        grant usage, select on all sequences in schema public to lkps_app;
+        revoke update, delete, truncate on audit_log from lkps_app;
+        grant select, insert on audit_log to lkps_app;
+      end if;
+    end $$
+  `);
+  void appRoleStatus;
+  const { rows: roleCheck } = await db.execute(sql`select exists (select 1 from pg_roles where rolname = 'lkps_app') as has_role`);
+  if (!Boolean((roleCheck[0] as { has_role?: boolean } | undefined)?.has_role)) {
+    console.warn('[applyAuditTriggers] Role "lkps_app" does not exist and current DB user lacks CREATEROLE; audit_log grants for lkps_app skipped.');
+  }
 }
 
 async function runDirectly() {

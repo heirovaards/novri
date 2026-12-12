@@ -49,12 +49,12 @@ New features. Production hosting decisions (OI-01); the deployment must only sta
 All suites green: `pnpm verify`, the full Playwright suite (phase specs + journeys), the axe run, and the lock-awareness and compiler-coverage tests.
 
 ## Acceptance checklist
-- [ ] PRD §12 NFRs each have evidence in a report.
-- [ ] PRD §1.4 success metrics can be demonstrated with the UAT script.
-- [ ] Seven journeys pass from a clean database.
-- [ ] Backup and restore round trip verified.
-- [ ] `docs/UAT.md` and `docs/CONFIRM-LIST.md` are ready to hand to Novriani and the Kaprodi.
-- [ ] `docs/phase/README.md` shows all 19 phases 00–18 Done (Phase 19 is a separate, later addition — see D-20 — and is not required for this checklist).
+- [x] PRD §12 NFRs each have evidence in a report. Performance, accessibility and security each have their own report under `docs/reports/`; §12's rows now point at them.
+- [x] PRD §1.4 success metrics can be demonstrated with the UAT script — `docs/UAT.md` §6 scenario UAT-NFR-03 walks all five metrics and its sign-off sheet records them.
+- [x] Seven journeys pass from a clean database (ten tests, journey-07 included), each starting from its own truncate-and-reseed under an advisory lock.
+- [x] Backup and restore round trip verified against the native PostgreSQL service: pruning, two consecutive idempotent restores, byte-identical uploads, and 65 tables / 60 `trg_audit` triggers / 67 `ref_option` rows matching source and restored.
+- [x] `docs/UAT.md` and `docs/CONFIRM-LIST.md` are ready to hand to Novriani and the Kaprodi — scenarios per role mapped to FR IDs with a sign-off sheet, and A-01…A-10 / C-01…C-06 / OI-01…OI-06 each with its question and the place it changes in code.
+- [x] `docs/phase/README.md` shows all 19 phases 00–18 Done (Phase 19 is a separate, later addition — see D-20 — and is not required for this checklist).
 
 ## Verify
 ```bash

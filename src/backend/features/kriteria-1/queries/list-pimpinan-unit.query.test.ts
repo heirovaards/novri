@@ -90,9 +90,12 @@ describe('listPimpinanUnitQuery', () => {
     expect(await listPimpinanUnitQuery()).toEqual([]);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-pu1a1-l', ['dosen']));
 
+    await expect(listPimpinanUnitQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listPimpinanUnitQuery()).rejects.toThrow();
   });
 });
