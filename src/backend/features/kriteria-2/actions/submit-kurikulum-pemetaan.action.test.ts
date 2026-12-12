@@ -87,6 +87,23 @@ describe('submitKurikulumPemetaanAction', () => {
     expect(row?.warningNotes).toEqual({ 'V-23': 'Akan dilengkapi semester depan.' });
   });
 
+  it('submits with a stale row version, because the stored one is what counts (R-01)', async () => {
+    const id = await insertKurikulumPemetaan('draft');
+    // Two cell writes since the page was rendered: the row is at version 3, the client still
+    // believes 1. That used to be answered with CONFLICT — about the caller's own change.
+    await db.update(kurikulumPemetaanTable).set({ rowVersion: 3 }).where(eq(kurikulumPemetaanTable.id, id));
+
+    const result = await submitKurikulumPemetaanAction({ id, rowVersion: 1 });
+
+    expect(result).toMatchObject({ ok: true, data: { id, status: 'submitted', rowVersion: 4 } });
+  });
+
+  it('still reports a missing row as NOT_FOUND rather than reading a version for it', async () => {
+    const result = await submitKurikulumPemetaanAction({ id: '00000000-0000-4000-8000-000000000000', rowVersion: 1 });
+
+    expect(result).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+  });
+
   it('allows a Dosen too under PRD §5 D-21', async () => {
     const id = await insertKurikulumPemetaan('draft');
     getSessionUser.mockResolvedValue(actor('dosen-skp', ['dosen']));

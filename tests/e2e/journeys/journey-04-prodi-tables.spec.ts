@@ -118,20 +118,20 @@ test('Journey 04: Admin Prodi completes one table of each input type (E 1.A.2, Y
   await expect(page.getByRole('heading', { name: 'Isi Pembelajaran' })).toBeVisible();
   const matrixCell = page.getByRole('checkbox', { name: 'MK003 · [Mata Kuliah 3] – PL 1' });
   await expect(matrixCell).not.toBeChecked();
-  // Wait for the toggle's own Server Action response, then reload, before submitting the mapping.
-  // The matrix flips the cell optimistically and never awaits the action, and every cell write
-  // bumps the `kurikulum_pemetaan` row version (`touchKurikulumPemetaan`) — so both the cell's
-  // checked state and the V-23 line are true before the write has landed, and a submit that
-  // follows them carries the pre-toggle version and is answered with CONFLICT. That race is a
-  // real defect for a fast user (this phase's Out of scope records it and recommends the fix);
-  // the journey waits it out rather than papering over it, so it tests the flow, not the race.
+  // Wait for the toggle's own Server Action response before submitting. The matrix flips the cell
+  // optimistically and never awaits the action, so neither the checked state nor the V-23 line
+  // proves the write has landed — and a `touch` arriving after the submit would move the row's
+  // status back out from under the Kaprodi verification below.
+  //
+  // The submit itself no longer needs a reload: `submitKurikulumPemetaanAction` reads the stored
+  // row version rather than the one this page was rendered with, so the stale version this click
+  // leaves behind is exactly the case that fix covers (R-01).
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/kriteria-2/isi-pembelajaran')),
     matrixCell.click(),
   ]);
   await expect(matrixCell).toBeChecked();
   await expect(page.getByText('1 mata kuliah belum terpetakan sepenuhnya.')).toBeVisible();
-  await page.reload();
   await page.getByLabel('Catatan untuk Kaprodi').fill('MK008 belum ditawarkan pada semester berjalan.');
   await page.getByRole('button', { name: 'Ajukan Pemetaan' }).click();
   await expect(page.getByText('Pemetaan Kurikulum diajukan.')).toBeVisible();
