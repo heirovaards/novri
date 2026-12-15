@@ -53,7 +53,7 @@ export async function Table2b2PemetaanCplPlScreen() {
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.2" title="Pemetaan CPL dan PL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.2" title="Pemetaan CPL dan PL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b2" importDisabled={readOnly} />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.B.2" />
       {bar ? (
         <KurikulumPemetaanBar

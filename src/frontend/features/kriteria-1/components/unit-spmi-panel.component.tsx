@@ -142,6 +142,8 @@ export function UnitSpmiPanel({ rows, total, countsByStatus, tableStatus, openRe
         previewHref="/kriteria-1/pratinjau"
         addLabel="Unit SPMI"
         onAdd={readOnly ? undefined : () => setQuery({ entri: 'baru' })}
+        importKey="1b"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.B" />
 

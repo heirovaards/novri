@@ -146,6 +146,8 @@ export function PengembanganDtprPanel({
         previewHref="/kriteria-3/pratinjau"
         addLabel="Pengembangan"
         onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="3a3"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={tabs} activeCode="3.A.3" />
 

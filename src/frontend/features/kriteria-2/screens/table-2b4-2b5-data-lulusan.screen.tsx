@@ -11,6 +11,7 @@ import type { EntryHistoryRow } from '@backend/features/audit/queries/get-entry-
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
 import { TableWorkHeader } from '../../../shared/components/lkps/table-work-header.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { CriterionTabs } from '../../../shared/components/layout/criterion-tabs.component';
 import type { CriterionTab } from '../../../shared/components/layout/criterion-tabs.component';
 import { DataLulusanForm } from '../components/data-lulusan-form.component';
@@ -85,7 +86,10 @@ export async function Table2b42b5DataLulusanScreen({ searchParams }: ScreenProps
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.4–2.B.5" title="Data Lulusan" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.4–2.B.5" title="Data Lulusan" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b4" importDisabled={readOnly} />
+      <div className="flex justify-end pb-4">
+        <TableImportButton importKey="2b5" disabled={readOnly} label="Impor Excel (2.B.5)" />
+      </div>
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.B.4–2.B.5" />
       <DataLulusanForm
         cards={cards}

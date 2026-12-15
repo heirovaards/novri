@@ -21,6 +21,7 @@ import {
   Compass,
   CheckSquare,
   FileDown,
+  FileUp,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Capability } from '@shared/permissions/capability.type';
@@ -85,6 +86,7 @@ export const navItems: NavGroup[] = [
     items: [
       { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all'] },
       { label: 'Pratinjau & Ekspor', href: appRoutes.ekspor, icon: FileDown, capabilities: ['export.run'] },
+      { label: 'Impor & Templat', href: appRoutes.impor, icon: FileUp, capabilities: ['import.run'] },
       { label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] },
     ],
   },

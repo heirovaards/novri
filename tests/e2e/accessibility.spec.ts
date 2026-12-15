@@ -54,6 +54,7 @@ const KAPRODI_ROUTES = [
   '/bukti',
   '/verifikasi',
   '/ekspor',
+  '/impor',
   '/periode',
   '/pengaturan/validasi',
   '/forbidden',

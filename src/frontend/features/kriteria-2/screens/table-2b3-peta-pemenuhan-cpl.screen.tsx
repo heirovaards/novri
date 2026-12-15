@@ -56,7 +56,7 @@ export async function Table2b3PetaPemenuhanCplScreen() {
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.3" title="Peta Pemenuhan CPL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.3" title="Peta Pemenuhan CPL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b3" importDisabled={readOnly} />
       <CriterionTabs tables={kriteria2Tables(canManageAll)} activeCode="2.B.3" />
       <div className="flex flex-col gap-4">
         <KurikulumPemetaanBar

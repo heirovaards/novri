@@ -4,6 +4,7 @@ import { getMitraQuery } from '@backend/features/master/queries/get-mitra.query'
 import type { MitraDetail } from '@backend/features/master/queries/get-mitra.query';
 import { listRefOptionsForFormQuery } from '@backend/features/master/queries/list-ref-options-for-form.query';
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { MitraTable } from '../components/mitra-table.component';
 
 export async function MasterMitraScreen() {
@@ -15,7 +16,7 @@ export async function MasterMitraScreen() {
 
   return (
     <div>
-      <PageHeader title="Mitra" />
+      <PageHeader title="Mitra" actions={<TableImportButton importKey="mitra" />} />
       <MitraTable rows={rows} detailsById={detailsById} jenisOptions={jenisOptions} />
     </div>
   );

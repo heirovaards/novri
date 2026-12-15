@@ -154,6 +154,8 @@ export function KerjasamaPkmPanel({
         previewHref="/kriteria-4/pratinjau"
         addLabel="Kerjasama"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="4c1"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={tabs} activeCode="4.C.1" />
 

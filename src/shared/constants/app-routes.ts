@@ -8,6 +8,7 @@ export const appRoutes = {
   adminPengguna: '/admin/pengguna',
   bukti: '/bukti',
   ekspor: '/ekspor',
+  impor: '/impor',
   verifikasi: '/verifikasi',
   periode: '/periode',
   pengaturanValidasi: '/pengaturan/validasi',

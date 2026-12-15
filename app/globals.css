@@ -6,34 +6,39 @@
 :root {
   --radius: 0.375rem;
 
-  /* brand: navy, from the design canvas "Sistem Informasi LKPS" (DESIGN §13) */
-  --brand-50:#EEF3FA; --brand-100:#C9D6E8; --brand-200:#9DB3CF; --brand-300:#7191B6; --brand-400:#46709D;
-  --brand-500:#2B5183; --brand-600:#1E3A5F; --brand-700:#19314F; --brand-800:#13263E; --brand-900:#0F2038;
+  /* brand: Unika Atma Jaya orange ("putih-oren"), replacing the earlier navy (DESIGN §13).
+     brand-600 is --primary (text/buttons/links, white text 5.2:1); brand-500 is the one
+     decorative, non-text shade (3 px active-nav marker, progress fills — 3.6:1 vs white,
+     enough for the 3:1 non-text rule but not 4.5:1 text). The more vibrant #F37021 is a
+     documented reference value only (§13) — it is not wired into the scale because it fails
+     even the 3:1 non-text contrast rule against white (2.9:1). */
+  --brand-50:#FFF7ED; --brand-100:#FFEDD5; --brand-200:#FED7AA; --brand-300:#FDBA74; --brand-400:#FB923C;
+  --brand-500:#EA580C; --brand-600:#C2410C; --brand-700:#9A3412; --brand-800:#7C2D12; --brand-900:#5A1F0C;
 
-  --background:#F4F6F9;  --foreground:#141413;
+  --background:#F8F9FA;  --foreground:#141413;
   --card:#FFFFFF;        --card-foreground:#141413;
   --popover:#FFFFFF;     --popover-foreground:#141413;
-  --primary:#1E3A5F;     --primary-foreground:#FFFFFF;
-  --secondary:#EEF1F5;   --secondary-foreground:#1E3A5F;
-  --muted:#EEF1F5;       --muted-foreground:#5A6475;
-  /* accent drives every hover state, so it stays a neutral navy tint — never the gold */
-  --accent:#EEF3FA;      --accent-foreground:#1E3A5F;
+  --primary:#C2410C;     --primary-foreground:#FFFFFF;
+  --secondary:#F1EFED;   --secondary-foreground:#7C2D12;
+  --muted:#F1EFED;       --muted-foreground:#57534E;
+  /* accent drives every hover state, so it stays a neutral warm-gray tint — never the orange */
+  --accent:#F1EFED;      --accent-foreground:#292524;
   --destructive:#B42318; --destructive-foreground:#FFFFFF;
-  --border:#E4E8EE;      --input:#CDD4DE;  --ring:#1E3A5F;
+  --border:#E7E4E1;      --input:#D6D2CE;  --ring:#C2410C;
 
   --success:#1E7A3D; --success-soft:#E6F4EA; --success-soft-fg:#17522C;
-  --warning:#C9A227; --warning-soft:#FDF1D8; --warning-soft-fg:#85590A;
+  --warning:#B45309; --warning-soft:#FEF3C7; --warning-soft-fg:#78350F;
   --danger:#B42318;  --danger-soft:#FBE9E7;  --danger-soft-fg:#8A1C14;
-  --info:#1E3A5F;    --info-soft:#EEF3FA;    --info-soft-fg:#1E3A5F;
-  --neutral-soft:#EEF1F5; --neutral-soft-fg:#3A3A3A;
+  --info:#C2410C;    --info-soft:#FFF7ED;    --info-soft-fg:#7C2D12;
+  --neutral-soft:#F1EFED; --neutral-soft-fg:#3A3A3A;
 
-  --table-head:#F4F6F9; --table-agg:#EEF1F5;
+  --table-head:#F8F9FA; --table-agg:#F1EFED;
 
-  --sidebar:#1E3A5F; --sidebar-foreground:#FFFFFF; --sidebar-muted:#A9B8CC;
-  /* gold is the one place the accent shows: the active nav marker */
-  --sidebar-primary:#C9A227; --sidebar-primary-foreground:#1E3A5F;
-  --sidebar-accent:#2B5183;  --sidebar-accent-foreground:#FFFFFF;
-  --sidebar-border:#2B5183;  --sidebar-ring:#C9A227;
+  --sidebar:#FFFFFF; --sidebar-foreground:#141413; --sidebar-muted:#57534E;
+  /* the one place the vibrant decorative orange shows as a UI element, never as text */
+  --sidebar-primary:#EA580C; --sidebar-primary-foreground:#FFFFFF;
+  --sidebar-accent:#F1EFED;  --sidebar-accent-foreground:#292524;
+  --sidebar-border:#E7E4E1;  --sidebar-ring:#C2410C;
 }
 
 @theme inline {

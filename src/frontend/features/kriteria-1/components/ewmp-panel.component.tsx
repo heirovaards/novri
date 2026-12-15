@@ -143,7 +143,16 @@ export function EwmpPanel({ rows, tableStatus, openRecord, openRecordBukti, tsYe
 
   return (
     <div>
-      <TableWorkHeader tableCode="1.A.4" title="Rata-rata Beban DTPR per semester (EWMP) pada TS" status={tableStatus} previewHref="/kriteria-1/pratinjau" addLabel="EWMP" onAdd={canAdd ? () => setParam('entri', 'baru') : undefined} />
+      <TableWorkHeader
+        tableCode="1.A.4"
+        title="Rata-rata Beban DTPR per semester (EWMP) pada TS"
+        status={tableStatus}
+        previewHref="/kriteria-1/pratinjau"
+        addLabel="EWMP"
+        onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="1a4"
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.A.4" />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

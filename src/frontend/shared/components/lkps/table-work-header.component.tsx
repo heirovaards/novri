@@ -6,6 +6,7 @@ import type { TableStatus } from '@shared/types/table-status.type';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import { Button } from '../ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { TableImportButton } from '../../../features/import/components/table-import-button.component';
 import { StatusBadge } from './status-badge.component';
 import { workScreenAddButtonId } from '../../lib/work-screen-add-button-id';
 
@@ -25,6 +26,8 @@ export function TableWorkHeader({
   onAdd,
   onCheckAll,
   onToggleNihil,
+  importKey,
+  importDisabled = false,
 }: {
   tableCode: string;
   /** The instrument title, verbatim from PRD §8. */
@@ -38,6 +41,10 @@ export function TableWorkHeader({
   onAdd?: () => void;
   onCheckAll?: () => void;
   onToggleNihil?: () => void;
+  /** `tableImportCatalog` key for this table. Omitted entirely when the table has no import spec yet. */
+  importKey?: string;
+  /** True when the period is locked or absent — the catalog key alone cannot tell. */
+  importDisabled?: boolean;
 }) {
   const hasMenu = Boolean(onCheckAll || onToggleNihil);
 
@@ -51,6 +58,7 @@ export function TableWorkHeader({
           {status ? <StatusBadge status={status} nihil={isNihil} /> : null}
         </div>
         <div className="flex items-center gap-2">
+          {importKey ? <TableImportButton importKey={importKey} disabled={importDisabled} /> : null}
           {previewHref ? (
             <Button asChild variant="outline">
               <Link href={previewHref}>Pratinjau</Link>

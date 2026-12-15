@@ -139,7 +139,16 @@ export function PublikasiPanel({
 
   return (
     <div>
-      <TableWorkHeader tableCode="3.C.2" title="Publikasi Penelitian" status={tableStatus} previewHref="/kriteria-3/pratinjau" addLabel="Publikasi" onAdd={canAdd ? () => setParam('entri', 'baru') : undefined} />
+      <TableWorkHeader
+        tableCode="3.C.2"
+        title="Publikasi Penelitian"
+        status={tableStatus}
+        previewHref="/kriteria-3/pratinjau"
+        addLabel="Publikasi"
+        onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="3c2"
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={tabs} activeCode="3.C.2" />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

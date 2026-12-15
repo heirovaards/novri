@@ -8,6 +8,7 @@ import type { EntryHistoryRow } from '@backend/features/audit/queries/get-entry-
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { VisiMisiForm } from '../components/visi-misi-form.component';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,7 +56,7 @@ export async function Table6VisiMisiScreen({ searchParams }: ScreenProps) {
 
   return (
     <div>
-      <PageHeader title="Kesesuaian Visi, Misi" status={record?.status} />
+      <PageHeader title="Kesesuaian Visi, Misi" status={record?.status} actions={<TableImportButton importKey="6" disabled={readOnly} />} />
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
       <VisiMisiForm
         record={record}

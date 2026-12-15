@@ -3,6 +3,7 @@ import { listProfilLulusanQuery } from '@backend/features/master/queries/list-pr
 import { getProfilLulusanQuery } from '@backend/features/master/queries/get-profil-lulusan.query';
 import type { ProfilLulusanDetail } from '@backend/features/master/queries/get-profil-lulusan.query';
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { ProfilLulusanTable } from '../components/profil-lulusan-table.component';
 
 export async function MasterProfilLulusanScreen() {
@@ -13,7 +14,7 @@ export async function MasterProfilLulusanScreen() {
 
   return (
     <div>
-      <PageHeader title="Profil Lulusan" />
+      <PageHeader title="Profil Lulusan" actions={<TableImportButton importKey="profil-lulusan" />} />
       <ProfilLulusanTable rows={rows} detailsById={detailsById} />
     </div>
   );

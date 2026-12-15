@@ -10,6 +10,7 @@ import type { EntryHistoryRow } from '@backend/features/audit/queries/get-entry-
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { TimPenyusunPanel } from '../components/tim-penyusun-panel.component';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -62,7 +63,11 @@ export async function TimPenyusunScreen({ searchParams }: ScreenProps) {
 
   return (
     <div>
-      <PageHeader title="Identitas Tim Penyusun" status={identitasStatus?.parts.find((part) => part.key === 'tim_penyusun')?.status} />
+      <PageHeader
+        title="Identitas Tim Penyusun"
+        status={identitasStatus?.parts.find((part) => part.key === 'tim_penyusun')?.status}
+        actions={<TableImportButton importKey="tim-penyusun" disabled={readOnly} />}
+      />
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
       <TimPenyusunPanel
         rows={rows}

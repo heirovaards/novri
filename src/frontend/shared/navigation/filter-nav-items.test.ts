@@ -10,7 +10,7 @@ function labelsFor(role: Role): string[] {
 
 const CRITERIA = ['1. Budaya Mutu', '2. Relevansi Pendidikan', '3. Relevansi Penelitian', '4. Relevansi PkM', '5. Akuntabilitas', '6. Diferensiasi Misi'];
 const MASTER = ['Dosen', 'Mahasiswa', 'Mitra', 'Mata Kuliah', 'Profil Lulusan', 'CPL & CPMK'];
-const UNIVERSAL = ['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Periode'];
+const UNIVERSAL = ['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Impor & Templat', 'Periode'];
 
 describe('filterNavItems', () => {
   it('shows all universal screens plus Pengguna, Referensi and Audit to admin_sistem (no Verifikasi or Validasi)', () => {
@@ -27,6 +27,7 @@ describe('filterNavItems', () => {
       ...MASTER,
       'Pustaka Bukti',
       'Pratinjau & Ekspor',
+      'Impor & Templat',
       'Periode',
       'Validasi',
       'Referensi',

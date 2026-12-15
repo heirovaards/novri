@@ -53,7 +53,7 @@ export async function Table2b1IsiPembelajaranScreen() {
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.1" title="Isi Pembelajaran" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.1" title="Isi Pembelajaran" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b1" importDisabled={readOnly} />
       <CriterionTabs tables={tables} activeCode="2.B.1" />
       {bar ? (
         <div className="mb-4">

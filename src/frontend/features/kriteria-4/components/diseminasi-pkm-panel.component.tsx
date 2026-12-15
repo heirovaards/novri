@@ -125,7 +125,16 @@ export function DiseminasiPkmPanel({ rows, tableStatus, openRecord, openRecordBu
 
   return (
     <div>
-      <TableWorkHeader tableCode="4.C.2" title="Diseminasi Hasil PkM" status={tableStatus} previewHref="/kriteria-4/pratinjau" addLabel="Diseminasi" onAdd={canAdd ? () => setParam('entri', 'baru') : undefined} />
+      <TableWorkHeader
+        tableCode="4.C.2"
+        title="Diseminasi Hasil PkM"
+        status={tableStatus}
+        previewHref="/kriteria-4/pratinjau"
+        addLabel="Diseminasi"
+        onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="4c2"
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={tabs} activeCode="4.C.2" />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

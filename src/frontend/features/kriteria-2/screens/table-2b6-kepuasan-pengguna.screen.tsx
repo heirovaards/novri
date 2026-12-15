@@ -83,7 +83,7 @@ export async function Table2b6KepuasanPenggunaScreen({ searchParams }: ScreenPro
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.6" title="Kepuasan Pengguna Lulusan" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.6" title="Kepuasan Pengguna Lulusan" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b6" importDisabled={readOnly} />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.B.6" />
       <KepuasanPenggunaForm
         record={record}

@@ -142,7 +142,16 @@ export function HkiPenelitianPanel({
 
   return (
     <div>
-      <TableWorkHeader tableCode="3.C.3" title="Perolehan HKI (Granted)" status={tableStatus} previewHref="/kriteria-3/pratinjau" addLabel="HKI" onAdd={canAdd ? () => setParam('entri', 'baru') : undefined} />
+      <TableWorkHeader
+        tableCode="3.C.3"
+        title="Perolehan HKI (Granted)"
+        status={tableStatus}
+        previewHref="/kriteria-3/pratinjau"
+        addLabel="HKI"
+        onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="3c3"
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={tabs} activeCode="3.C.3" />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

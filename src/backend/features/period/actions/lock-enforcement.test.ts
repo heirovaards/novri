@@ -10,6 +10,7 @@ import { getTestDb } from '../../../../../tests/helpers/get-test-db';
 import { seedAcademicYears } from '../../../db/seed/seed-academic-years';
 import { seedOrganisation } from '../../../db/seed/seed-organisation';
 import { academicYearTable } from '../../../db/tables/academic-year.table';
+import { importJobTable } from '../../../db/tables/import-job.table';
 import { lkpsPeriodTable } from '../../../db/tables/lkps-period.table';
 import { prodiTable } from '../../../db/tables/prodi.table';
 
@@ -94,13 +95,16 @@ const ALLOWED_NON_LOCKED_ACTIONS: Record<string, string> = {
   'kriteria-1/actions/get-suggested-sks-manajemen.action.ts': 'Read-only EWMP SKS suggestion lookup',
 };
 
-type PayloadCtx = { periodId: string; yearId: string; uuid: string };
+type PayloadCtx = { periodId: string; yearId: string; uuid: string; lkpsImportJobId: string };
 
 /**
  * Valid schema-passing payloads for every LKPS write/period-gated action, so each action clears
  * Zod validation and hits `assertPeriodOpen` -> `PERIOD_LOCKED`.
  */
 const LKPS_LOCKED_ACTION_PAYLOADS: Record<string, (ctx: PayloadCtx) => unknown> = {
+  // Generic LKPS table import (period-gated for Identitas & LKPS tables; Master Data stays editable)
+  'import/actions/commit-table-import.action.ts': ({ lkpsImportJobId }) => ({ jobId: lkpsImportJobId, updateExisting: false }),
+
   // Identitas
   'identitas/actions/save-identitas-pengusul.action.ts': () => ({ intent: 'draft', perguruanTinggi: 'Universitas Uji' }),
   'identitas/actions/create-program-studi-upps.action.ts': () => ({ intent: 'draft', jenisProgram: 'Sarjana', namaPs: 'Sistem Informasi' }),
@@ -188,6 +192,7 @@ describe('all-actions period lock enforcement', () => {
   let tsYearId: string;
   let kaprodiId: string;
   let lockedPeriodId: string;
+  let lkpsImportJobId: string;
 
   beforeAll(async () => {
     await seedOrganisation(db);
@@ -202,11 +207,24 @@ describe('all-actions period lock enforcement', () => {
 
   beforeEach(async () => {
     await clearEntryTables();
+    await db.delete(importJobTable).where(eq(importJobTable.prodiId, prodiId));
     const [locked] = await db
       .insert(lkpsPeriodTable)
       .values({ prodiId, tsYearId, status: 'locked', createdBy: kaprodiId, lockedBy: kaprodiId, lockedAt: new Date() })
       .returning();
     lockedPeriodId = locked!.id;
+
+    const [job] = await db
+      .insert(importJobTable)
+      .values({
+        prodiId,
+        entity: '1a2',
+        payload: { headers: [], rows: [] },
+        createdBy: kaprodiId,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      })
+      .returning({ id: importJobTable.id });
+    lkpsImportJobId = job!.id;
 
     const actor: SessionUser = {
       id: kaprodiId,
@@ -222,6 +240,7 @@ describe('all-actions period lock enforcement', () => {
 
   afterAll(async () => {
     await clearEntryTables();
+    await db.delete(importJobTable).where(eq(importJobTable.prodiId, prodiId));
   });
 
   it('classifies every *.action.ts file under src/backend/features without omissions or stale entries', () => {
@@ -241,7 +260,7 @@ describe('all-actions period lock enforcement', () => {
   });
 
   it('returns PERIOD_LOCKED for every LKPS write action when the active period is locked', async () => {
-    const ctx: PayloadCtx = { periodId: lockedPeriodId, yearId: tsYearId, uuid: crypto.randomUUID() };
+    const ctx: PayloadCtx = { periodId: lockedPeriodId, yearId: tsYearId, uuid: crypto.randomUUID(), lkpsImportJobId };
     const failures: { action: string; result: unknown }[] = [];
 
     for (const [relPath, buildPayload] of Object.entries(LKPS_LOCKED_ACTION_PAYLOADS)) {

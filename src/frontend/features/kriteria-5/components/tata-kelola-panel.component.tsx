@@ -119,6 +119,8 @@ export function TataKelolaPanel({ rows, tableStatus, openRecord, jenisOptions, i
         previewHref="/kriteria-5/pratinjau"
         addLabel="Sistem Tata Kelola"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="51"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_5_TABLES} activeCode="5.1" />
 

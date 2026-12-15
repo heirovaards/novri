@@ -83,7 +83,7 @@ export async function Table2a1DataMahasiswaScreen({ searchParams }: ScreenProps)
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.A.1" title="Data Mahasiswa" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.A.1" title="Data Mahasiswa" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2a1" importDisabled={readOnly} />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.A.1" />
       <DataMahasiswaForm
         cards={cards}

@@ -144,6 +144,8 @@ export function SumberDanaPanel({
         previewHref="/kriteria-1/pratinjau"
         addLabel="Sumber Dana"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="1a2"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.A.2" />
 

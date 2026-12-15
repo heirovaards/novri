@@ -15,15 +15,15 @@ export async function LoginScreen() {
         <AppLogo tone="dark" className="h-[52px] lg:h-[72px]" priority />
 
         <div className="flex max-w-[520px] flex-col gap-5">
-          <span aria-hidden className="bg-warning h-[3px] w-12 rounded-sm" />
+          <span aria-hidden className="bg-white h-[3px] w-12 rounded-sm" />
           <h1 className="text-3xl leading-[1.15] font-bold lg:text-[40px]">Sistem Informasi LKPS</h1>
-          <p className="text-[15px] leading-relaxed text-white/80">
+          <p className="text-[15px] leading-relaxed text-white">
             Laporan Kinerja Program Studi — Program Studi Sistem Informasi · Fakultas Biosains, Teknologi, dan Inovasi · Universitas Katolik Indonesia Atma Jaya.
           </p>
-          <p className="text-warning mt-2 text-sm font-semibold tracking-[0.06em]">Amanat · Unggul · Profesional · Peduli</p>
+          <p className="text-white mt-2 text-sm font-semibold tracking-[0.06em]">Amanat · Unggul · Profesional · Peduli</p>
         </div>
 
-        <p className="text-xs text-white/70">Mengacu pada Instrumen APS S1-LKPS · LAM INFOKOM 2.1 (2025)</p>
+        <p className="text-xs text-white">Mengacu pada Instrumen APS S1-LKPS · LAM INFOKOM 2.1 (2025)</p>
       </section>
 
       <section className="flex min-w-0 flex-[1_1_480px] items-center justify-center px-8 py-16">
