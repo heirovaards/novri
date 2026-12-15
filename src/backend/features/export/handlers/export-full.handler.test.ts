@@ -353,7 +353,10 @@ describe('Excel export handlers integration', () => {
     await db
       .insert(periodAttachmentTable)
       .values({ periodId: period.id, kind: 'org_chart', fileId: orgFile!.id })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: [periodAttachmentTable.periodId, periodAttachmentTable.kind],
+        set: { fileId: orgFile!.id },
+      });
 
     const response = await exportFullZipHandler();
     expect(response.status).toBe(200);

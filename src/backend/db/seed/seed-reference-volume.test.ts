@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { isNotNull, sql } from 'drizzle-orm';
+import { isNotNull, like, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getTestDb } from '../../../../tests/helpers/get-test-db';
 import { clearEntryTables } from '../../../../tests/helpers/clear-entry-tables';
@@ -52,7 +52,10 @@ async function getReferenceCounts() {
   const [publikasi] = await db.select({ count: sql<number>`count(*)::int` }).from(publikasiTable);
   const [hki] = await db.select({ count: sql<number>`count(*)::int` }).from(hkiTable);
   const [files] = await db.select({ count: sql<number>`count(*)::int` }).from(fileTable);
-  const [distinctKeys] = await db.select({ count: sql<number>`count(distinct ${fileTable.storageKey})::int` }).from(fileTable);
+  const [distinctRefKeys] = await db
+    .select({ count: sql<number>`count(distinct ${fileTable.storageKey})::int` })
+    .from(fileTable)
+    .where(like(fileTable.sha256, 'ref-vol-sha256-%'));
 
   return {
     dosen: dosen!.count,
@@ -63,7 +66,7 @@ async function getReferenceCounts() {
     hki: hki!.count,
     publikasiAndHki: publikasi!.count + hki!.count,
     files: files!.count,
-    distinctStorageKeys: distinctKeys!.count,
+    distinctRefStorageKeys: distinctRefKeys!.count,
   };
 }
 
@@ -113,8 +116,9 @@ describe('runSeed with volume=reference', () => {
     expect(first.tridharmaWithHibah).toBeGreaterThanOrEqual(500);
     expect(first.publikasiAndHki).toBeGreaterThanOrEqual(500);
     expect(first.files).toBeGreaterThanOrEqual(1_000);
-    expect(first.distinctStorageKeys).toBe(1);
-    expect(listStoredFiles(tempStorageDir)).toHaveLength(1);
+    expect(first.distinctRefStorageKeys).toBe(1);
+    // 3 small demo blobs from `seedDemoData` plus 1 shared blob for all 1,000 reference-volume rows.
+    expect(listStoredFiles(tempStorageDir)).toHaveLength(4);
 
     await runSeed(db, { volume: 'reference' });
     const second = await getReferenceCounts();

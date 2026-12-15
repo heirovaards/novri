@@ -1,5 +1,9 @@
+import { createHash } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { kemampuanLulusanOptions } from '@shared/constants/kemampuan-lulusan-options';
+import type { EntityType } from '@shared/types/entity-type.type';
+import { getStorage } from '../../storage/get-storage';
 import { prodiTable } from '../tables/prodi.table';
 import { academicYearTable } from '../tables/academic-year.table';
 import { refOptionTable } from '../tables/ref-option.table';
@@ -21,15 +25,19 @@ import { pimpinanUnitTable } from '../tables/pimpinan-unit.table';
 import { danaTable } from '../tables/dana.table';
 import { danaTahunTable } from '../tables/dana-tahun.table';
 import { ewmpTable } from '../tables/ewmp.table';
+import { tendikKualifikasiTable } from '../tables/tendik-kualifikasi.table';
 import { spmiUnitTable } from '../tables/spmi-unit.table';
 import { mhsDataTable } from '../tables/mhs-data.table';
 import { mhsAsalTable } from '../tables/mhs-asal.table';
 import { mhsAsalTahunTable } from '../tables/mhs-asal-tahun.table';
+import { mhsKondisiTable } from '../tables/mhs-kondisi.table';
 import { mkPlTable } from '../tables/mk-pl.table';
 import { cplPlTable } from '../tables/cpl-pl.table';
 import { cpmkMkTable } from '../tables/cpmk-mk.table';
 import { kurikulumPemetaanTable } from '../tables/kurikulum-pemetaan.table';
 import { lulusanTable } from '../tables/lulusan.table';
+import { kepuasanSurveyTable } from '../tables/kepuasan-survey.table';
+import { kepuasanItemTable } from '../tables/kepuasan-item.table';
 import { fleksibilitasTable } from '../tables/fleksibilitas.table';
 import { fleksibilitasTahunTable } from '../tables/fleksibilitas-tahun.table';
 import { rekognisiTable } from '../tables/rekognisi.table';
@@ -47,6 +55,9 @@ import { hkiTable } from '../tables/hki.table';
 import { diseminasiTable } from '../tables/diseminasi.table';
 import { tataKelolaTable } from '../tables/tata-kelola.table';
 import { visiMisiTable } from '../tables/visi-misi.table';
+import { fileTable } from '../tables/file.table';
+import { evidenceLinkTable } from '../tables/evidence-link.table';
+import { periodAttachmentTable } from '../tables/period-attachment.table';
 import { user } from '../auth-schema';
 
 const DOSEN_SEED = [
@@ -271,10 +282,69 @@ const FLEKSIBILITAS_SEED = [
 /** 2.D Rekognisi dan Apresiasi Kompetensi Lulusan — 1 entry, verified, a reference pick. */
 const REKOGNISI_SEED = [{ sumberLabel: 'Masyarakat', jenisPengakuan: 'Penghargaan Karya Inovatif Mahasiswa', jumlah: { '-2': 2, '-1': 3, '0': 4 } }];
 
-/** 3.A.1 Sarana dan Prasarana Penelitian (phase 12) — 2 rows, one also ticked for Pendidikan (5.2, phase 14). */
+/** 1.A.3 Penggunaan Dana UPPS/PS — 3 rows in mixed statuses (verified, submitted, draft). */
+const PENGGUNAAN_DANA_SEED = [
+  { kategoriLabel: 'Pendidikan', status: 'verified' as const, amounts: { '-2': 320_000_000, '-1': 360_000_000, '0': 410_000_000 } },
+  { kategoriLabel: 'Penelitian', status: 'submitted' as const, amounts: { '-2': 85_000_000, '-1': 110_000_000, '0': 135_000_000 } },
+  { kategoriLabel: 'Pengembangan SDM', status: 'draft' as const, amounts: null },
+];
+
+/** 1.A.5 Kualifikasi Tenaga Kependidikan (TS) — 3 rows in mixed statuses. */
+const TENDIK_SEED = [
+  { jenisLabel: 'Pustakawan', nS3: 0, nS2: 1, nS1: 2, nD4: 0, nD3: 1, nD2: 0, nD1: 0, nSma: 0, unitKerja: '[Unit Perpustakaan]', status: 'verified' as const },
+  { jenisLabel: 'Laboran/Teknisi', nS3: 0, nS2: 0, nS1: 2, nD4: 0, nD3: 2, nD2: 0, nD1: 0, nSma: 0, unitKerja: '[Unit Laboratorium FBTI]', status: 'submitted' as const },
+  { jenisLabel: 'Administrasi', nS3: 0, nS2: 0, nS1: 3, nD4: 0, nD3: 1, nD2: 0, nD1: 0, nSma: 1, unitKerja: '[Sekretariat Prodi SI]', status: 'draft' as const },
+];
+
+/**
+ * 2.A.3 Kondisi Jumlah Mahasiswa (cohorts TS-2..TS) — mixed statuses so each workflow stage is
+ * visible on the year cards. Totals satisfy V-13 against `MHS_DATA_SEED`'s Mahasiswa Baru
+ * (58 / 63 / 70), and no individual count equals 58/63/70 so `kriteria-2-mahasiswa.spec.ts`'s
+ * exact-text checks on the derived Mahasiswa Baru numbers remain unique.
+ */
+const MHS_KONDISI_SEED = [
+  { startYearOffset: -2, aktifTs: 46, lulusTs: 8, doTs: 2, status: 'verified' as const },
+  { startYearOffset: -1, aktifTs: 55, lulusTs: 4, doTs: 1, status: 'submitted' as const },
+  { startYearOffset: 0, aktifTs: 66, lulusTs: 0, doTs: 1, status: 'draft' as const },
+];
+
+/** 2.B.6 Kepuasan Pengguna Lulusan (TS) — verified singleton with all 7 rows summing to 100% (V-15). */
+const KEPUASAN_ITEMS_SEED: readonly {
+  kemampuan: (typeof kemampuanLulusanOptions)[number];
+  pctSangatBaik: string;
+  pctBaik: string;
+  pctCukup: string;
+  pctKurang: string;
+  rencanaTindakLanjut: string;
+}[] = [
+  { kemampuan: kemampuanLulusanOptions[0], pctSangatBaik: '50.00', pctBaik: '38.00', pctCukup: '10.00', pctKurang: '2.00', rencanaTindakLanjut: '[Rencana tindak lanjut kerjasama tim]' },
+  { kemampuan: kemampuanLulusanOptions[1], pctSangatBaik: '45.00', pctBaik: '40.00', pctCukup: '12.00', pctKurang: '3.00', rencanaTindakLanjut: '[Rencana tindak lanjut keahlian bidang prodi]' },
+  { kemampuan: kemampuanLulusanOptions[2], pctSangatBaik: '35.00', pctBaik: '45.00', pctCukup: '15.00', pctKurang: '5.00', rencanaTindakLanjut: '[Rencana tindak lanjut bahasa asing]' },
+  { kemampuan: kemampuanLulusanOptions[3], pctSangatBaik: '48.00', pctBaik: '40.00', pctCukup: '10.00', pctKurang: '2.00', rencanaTindakLanjut: '[Rencana tindak lanjut kemampuan berkomunikasi]' },
+  { kemampuan: kemampuanLulusanOptions[4], pctSangatBaik: '44.00', pctBaik: '42.00', pctCukup: '11.00', pctKurang: '3.00', rencanaTindakLanjut: '[Rencana tindak lanjut pengembangan diri]' },
+  { kemampuan: kemampuanLulusanOptions[5], pctSangatBaik: '40.00', pctBaik: '44.00', pctCukup: '13.00', pctKurang: '3.00', rencanaTindakLanjut: '[Rencana tindak lanjut kepemimpinan]' },
+  { kemampuan: kemampuanLulusanOptions[6], pctSangatBaik: '55.00', pctBaik: '35.00', pctCukup: '8.00', pctKurang: '2.00', rencanaTindakLanjut: '[Rencana tindak lanjut etos kerja]' },
+];
+
+/** Minimal valid placeholder blobs written via the storage adapter so `/bukti`, downloads, and ZIP exports work out of the box. */
+const DEMO_EVIDENCE_PDF_BYTES = Buffer.from(
+  '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /MediaBox [0 0 612 792] /Parent 2 0 R >> endobj\n% LKPS demo evidence placeholder\ntrailer << /Root 1 0 R >>\n%%EOF\n',
+  'utf8',
+);
+const DEMO_UNLINKED_PDF_BYTES = Buffer.from(
+  '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /MediaBox [0 0 612 792] /Parent 2 0 R >> endobj\n% LKPS demo unlinked evidence placeholder\ntrailer << /Root 1 0 R >>\n%%EOF\n',
+  'utf8',
+);
+const DEMO_ORG_CHART_PNG_BYTES = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** 3.A.1 / 4.A.1 / 5.2 Sarana dan Prasarana — covers Penelitian, PkM, and Pendidikan views. */
 const PRASARANA_SEED = [
-  { nama: '[Nama Prasarana Penelitian 1]', dayaTampung: 30, luasM2: '120.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 1]', usePendidikan: false },
-  { nama: '[Nama Prasarana Penelitian 2]', dayaTampung: 20, luasM2: '80.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 2]', usePendidikan: true },
+  { nama: '[Nama Prasarana Penelitian 1]', dayaTampung: 30, luasM2: '120.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 1]', usePenelitian: true, usePkm: false, usePendidikan: false },
+  { nama: '[Nama Prasarana Penelitian 2]', dayaTampung: 20, luasM2: '80.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat 2]', usePenelitian: true, usePkm: false, usePendidikan: true },
+  { nama: '[Nama Prasarana PkM 1]', dayaTampung: 25, luasM2: '90.00', kepemilikan: 'M' as const, lisensi: 'L' as const, perangkat: '[Daftar Perangkat PkM 1]', usePenelitian: false, usePkm: true, usePendidikan: false },
 ];
 
 /**
@@ -593,6 +663,46 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
       await db.insert(danaTable).values({ prodiId, kind: 'sumber', labelCustom: 'Sumbangan Alumni', status: 'draft' });
     }
 
+    // 1.A.3 Penggunaan Dana — 3 rows in mixed statuses (verified, submitted, draft).
+    const penggunaanDanaOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'penggunaan_dana'));
+    const penggunaanDanaByLabel = new Map(penggunaanDanaOptions.map((option) => [option.label, option.id]));
+    const tsStartYearForKriteria1 = years.find((year) => year.id === tsId)?.startYear;
+
+    for (const seed of PENGGUNAAN_DANA_SEED) {
+      const kategoriId = penggunaanDanaByLabel.get(seed.kategoriLabel);
+      if (!kategoriId) continue;
+      const [existingPenggunaan] = await db
+        .select({ id: danaTable.id })
+        .from(danaTable)
+        .where(and(eq(danaTable.prodiId, prodiId), eq(danaTable.kind, 'penggunaan'), eq(danaTable.kategoriId, kategoriId)));
+      if (existingPenggunaan) continue;
+
+      const isDraft = seed.status === 'draft';
+      const isVerified = seed.status === 'verified';
+      const [row] = await db
+        .insert(danaTable)
+        .values({
+          prodiId,
+          kind: 'penggunaan',
+          kategoriId,
+          status: seed.status,
+          submittedAt: isDraft ? null : new Date('2026-01-20T09:00:00Z'),
+          submittedBy: isDraft ? null : adminProdiId,
+          verifiedAt: isVerified ? new Date('2026-01-22T10:00:00Z') : null,
+          verifiedBy: isVerified ? kaprodiId : null,
+        })
+        .returning({ id: danaTable.id });
+
+      if (seed.amounts && tsStartYearForKriteria1) {
+        const danaYearRows = Object.entries(seed.amounts)
+          .map(([offset, amountRp]) => ({ academicYearId: yearByStartYear.get(tsStartYearForKriteria1 + Number(offset)), amountRp }))
+          .filter((entry): entry is { academicYearId: string; amountRp: number } => !!entry.academicYearId);
+        if (danaYearRows.length > 0) {
+          await db.insert(danaTahunTable).values(danaYearRows.map((entry) => ({ danaId: row!.id, ...entry })));
+        }
+      }
+    }
+
     // 1.A.4 EWMP — 3 verified rows and 1 returned (PRD §8.8's seed list), deliberately not on
     // Dosen 2 (`dosenIds[1]`): that is the one Dosen with a real DTPR login (`dtpr1@lkps.local`,
     // per `USER_DOSEN_LINKS`), and `kriteria-1.spec.ts`'s E2E scenario needs that account to start
@@ -656,7 +766,64 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
       }
     }
 
-    // 1.B Unit SPMI — 1 row, draft.
+    // 1.A.5 Kualifikasi Tenaga Kependidikan (TS) — 3 rows in mixed statuses.
+    if (tsId) {
+      const jenisTendikOptions = await db.select({ id: refOptionTable.id, label: refOptionTable.label }).from(refOptionTable).where(eq(refOptionTable.type, 'jenis_tendik'));
+      const jenisTendikByLabel = new Map(jenisTendikOptions.map((option) => [option.label, option.id]));
+
+      for (const seed of TENDIK_SEED) {
+        const jenisId = jenisTendikByLabel.get(seed.jenisLabel);
+        if (!jenisId) continue;
+        const [existingTendik] = await db
+          .select({ id: tendikKualifikasiTable.id })
+          .from(tendikKualifikasiTable)
+          .where(and(eq(tendikKualifikasiTable.prodiId, prodiId), eq(tendikKualifikasiTable.academicYearId, tsId), eq(tendikKualifikasiTable.jenisId, jenisId)));
+        if (existingTendik) continue;
+
+        const isDraft = seed.status === 'draft';
+        const isVerified = seed.status === 'verified';
+        await db.insert(tendikKualifikasiTable).values({
+          prodiId,
+          academicYearId: tsId,
+          jenisId,
+          nS3: seed.nS3,
+          nS2: seed.nS2,
+          nS1: seed.nS1,
+          nD4: seed.nD4,
+          nD3: seed.nD3,
+          nD2: seed.nD2,
+          nD1: seed.nD1,
+          nSma: seed.nSma,
+          unitKerja: seed.unitKerja,
+          status: seed.status,
+          submittedAt: isDraft ? null : new Date('2026-02-02T09:00:00Z'),
+          submittedBy: isDraft ? null : adminProdiId,
+          verifiedAt: isVerified ? new Date('2026-02-04T10:00:00Z') : null,
+          verifiedBy: isVerified ? kaprodiId : null,
+        });
+      }
+    }
+
+    // 1.B Unit SPMI — 1 verified row (UPPS, with all 3 evidence slots linked below) and 1 draft row (PS).
+    const [existingSpmiUpps] = await db.select({ id: spmiUnitTable.id }).from(spmiUnitTable).where(and(eq(spmiUnitTable.periodId, period.id), eq(spmiUnitTable.level, 'UPPS')));
+    if (!existingSpmiUpps) {
+      await db.insert(spmiUnitTable).values({
+        prodiId,
+        periodId: period.id,
+        level: 'UPPS',
+        nama: 'Unit Penjaminan Mutu Fakultas',
+        jumlahAuditor: 4,
+        certified: 3,
+        nonCertified: 1,
+        frekuensiPerTahun: 2,
+        status: 'verified',
+        submittedAt: new Date('2026-02-02T09:00:00Z'),
+        submittedBy: adminProdiId,
+        verifiedAt: new Date('2026-02-04T10:00:00Z'),
+        verifiedBy: kaprodiId,
+      });
+    }
+
     const [existingSpmi] = await db.select({ id: spmiUnitTable.id }).from(spmiUnitTable).where(and(eq(spmiUnitTable.periodId, period.id), eq(spmiUnitTable.level, 'PS')));
     if (!existingSpmi) {
       await db.insert(spmiUnitTable).values({
@@ -723,6 +890,34 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
           }
         }
 
+        // 2.A.3 Kondisi Jumlah Mahasiswa — cohorts TS-2..TS in mixed statuses (verified, submitted, draft).
+        for (const seed of MHS_KONDISI_SEED) {
+          const cohortYearId = yearByStartYear.get(tsStartYear + seed.startYearOffset);
+          if (!cohortYearId) continue;
+
+          const [existingMhsKondisi] = await db
+            .select({ id: mhsKondisiTable.id })
+            .from(mhsKondisiTable)
+            .where(and(eq(mhsKondisiTable.periodId, period.id), eq(mhsKondisiTable.cohortYearId, cohortYearId)));
+          if (existingMhsKondisi) continue;
+
+          const isDraft = seed.status === 'draft';
+          const isVerified = seed.status === 'verified';
+          await db.insert(mhsKondisiTable).values({
+            prodiId,
+            periodId: period.id,
+            cohortYearId,
+            aktifTs: seed.aktifTs,
+            lulusTs: seed.lulusTs,
+            doTs: seed.doTs,
+            status: seed.status,
+            submittedAt: isDraft ? null : new Date('2026-02-10T09:00:00Z'),
+            submittedBy: isDraft ? null : adminProdiId,
+            verifiedAt: isVerified ? new Date('2026-02-12T10:00:00Z') : null,
+            verifiedBy: isVerified ? kaprodiId : null,
+          });
+        }
+
         // Data Lulusan (2.B.4/2.B.5) — TS-2 and TS-1 verified, TS left with no row.
         for (const seed of LULUSAN_SEED) {
           const { startYearOffset, ...fields } = seed;
@@ -742,6 +937,39 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
             verifiedAt: new Date('2026-02-12T10:00:00Z'),
             verifiedBy: kaprodiId,
           });
+        }
+
+        // 2.B.6 Kepuasan Pengguna Lulusan (TS) — verified singleton with all 7 fixed rows summing to 100%.
+        const [existingKepuasan] = await db
+          .select({ id: kepuasanSurveyTable.id })
+          .from(kepuasanSurveyTable)
+          .where(and(eq(kepuasanSurveyTable.prodiId, prodiId), eq(kepuasanSurveyTable.academicYearId, tsId)));
+        if (!existingKepuasan) {
+          const [survey] = await db
+            .insert(kepuasanSurveyTable)
+            .values({
+              prodiId,
+              academicYearId: tsId,
+              jumlahResponden: 30,
+              status: 'verified',
+              submittedAt: new Date('2026-02-10T09:00:00Z'),
+              submittedBy: adminProdiId,
+              verifiedAt: new Date('2026-02-12T10:00:00Z'),
+              verifiedBy: kaprodiId,
+            })
+            .returning({ id: kepuasanSurveyTable.id });
+
+          await db.insert(kepuasanItemTable).values(
+            KEPUASAN_ITEMS_SEED.map((item) => ({
+              surveyId: survey!.id,
+              kemampuan: item.kemampuan,
+              pctSangatBaik: item.pctSangatBaik,
+              pctBaik: item.pctBaik,
+              pctCukup: item.pctCukup,
+              pctKurang: item.pctKurang,
+              rencanaTindakLanjut: item.rencanaTindakLanjut,
+            })),
+          );
         }
 
         // 2.C Fleksibilitas Dalam Proses Pembelajaran — 2 entries, both verified.
@@ -873,7 +1101,7 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
     if (tsStartYearForKriteria3) {
       const yearIdForOffset = (offset: number) => yearByStartYear.get(tsStartYearForKriteria3 + offset);
 
-      // 3.A.1 Sarana dan Prasarana Penelitian — both ticked for Penelitian; the second also for Pendidikan.
+      // 3.A.1 / 4.A.1 / 5.2 Sarana dan Prasarana — covers Penelitian, PkM, and Pendidikan views.
       for (const seed of PRASARANA_SEED) {
         const [existing] = await db.select({ id: prasaranaTable.id }).from(prasaranaTable).where(and(eq(prasaranaTable.prodiId, prodiId), eq(prasaranaTable.nama, seed.nama)));
         if (existing) continue;
@@ -886,7 +1114,8 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
           kepemilikan: seed.kepemilikan,
           lisensi: seed.lisensi,
           perangkat: seed.perangkat,
-          usePenelitian: true,
+          usePenelitian: seed.usePenelitian,
+          usePkm: seed.usePkm,
           usePendidikan: seed.usePendidikan,
           status: 'verified',
           submittedAt: new Date('2026-02-15T09:00:00Z'),
@@ -1084,9 +1313,8 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
       }
 
       // Kriteria 4 (phase 13 — PRD §8.27–§8.31): PkM, Kerjasama PkM, Diseminasi Hasil PkM and
-      // HKI PkM. 4.A.1 Sarana PkM reuses `PRASARANA_SEED`'s own rows (already ticked for PkM
-      // via `usePenelitian`/`usePendidikan` — nothing further needed), same `tridharma`/
-      // `kerjasama`/`hki` tables as Kriteria 3 with `kind: 'pkm'`.
+      // HKI PkM. 4.A.1 Sarana PkM is seeded via `PRASARANA_SEED` (`usePkm: true`), and the
+      // remaining tables reuse `tridharma`/`kerjasama`/`hki` with `kind: 'pkm'`.
       const pkmIds: (string | null)[] = [];
 
       for (const seed of PKM_SEED) {
@@ -1284,6 +1512,132 @@ export async function seedDemoData(db: NodePgDatabase): Promise<void> {
         misiUpps: '[Misi UPPS]',
         status: 'draft',
       });
+    }
+
+    // Pustaka Bukti + Period Attachments + Evidence Links: idempotent pass so `/bukti`, Gambar 1.A,
+    // Roadmaps, previews, and ZIP exports have downloadable placeholder files on every run without
+    // touching E2E-pinned gaps (Identitas's 3 SK attachments stay empty for `identitas.spec.ts`,
+    // and `[Judul Penelitian 5]` stays without evidence for `dashboard.spec.ts`).
+    const ensureDemoFile = async (params: { storageKey: string; originalName: string; mime: string; bytes: Buffer }): Promise<string> => {
+      const sha256 = createHash('sha256').update(params.bytes).digest('hex');
+      await getStorage().put(params.storageKey, params.bytes, params.mime);
+      const [existingFile] = await db
+        .select({ id: fileTable.id })
+        .from(fileTable)
+        .where(and(eq(fileTable.prodiId, prodiId), eq(fileTable.sha256, sha256)))
+        .limit(1);
+      if (existingFile) return existingFile.id;
+
+      const [inserted] = await db
+        .insert(fileTable)
+        .values({
+          prodiId,
+          storageKey: params.storageKey,
+          originalName: params.originalName,
+          mime: params.mime,
+          sizeBytes: params.bytes.byteLength,
+          sha256,
+          uploadedBy: adminProdiId ?? kaprodiId,
+        })
+        .onConflictDoNothing({ target: [fileTable.prodiId, fileTable.sha256] })
+        .returning({ id: fileTable.id });
+      if (inserted) return inserted.id;
+
+      const [raced] = await db
+        .select({ id: fileTable.id })
+        .from(fileTable)
+        .where(and(eq(fileTable.prodiId, prodiId), eq(fileTable.sha256, sha256)))
+        .limit(1);
+      return raced!.id;
+    };
+
+    const evidencePdfId = await ensureDemoFile({
+      storageKey: `${prodiId}/2026/02/demo-bukti-lkps.pdf`,
+      originalName: 'bukti-demo-lkps.pdf',
+      mime: 'application/pdf',
+      bytes: DEMO_EVIDENCE_PDF_BYTES,
+    });
+    await ensureDemoFile({
+      storageKey: `${prodiId}/2026/02/demo-bukti-belum-tertaut.pdf`,
+      originalName: 'bukti-demo-belum-tertaut.pdf',
+      mime: 'application/pdf',
+      bytes: DEMO_UNLINKED_PDF_BYTES,
+    });
+    const orgChartPngId = await ensureDemoFile({
+      storageKey: `${prodiId}/2026/02/demo-struktur-organisasi.png`,
+      originalName: 'struktur-organisasi-demo.png',
+      mime: 'image/png',
+      bytes: DEMO_ORG_CHART_PNG_BYTES,
+    });
+
+    await db
+      .insert(periodAttachmentTable)
+      .values([
+        { periodId: period.id, kind: 'org_chart', fileId: orgChartPngId, createdBy: adminProdiId ?? kaprodiId },
+        { periodId: period.id, kind: 'roadmap_penelitian', fileId: evidencePdfId, createdBy: adminProdiId ?? kaprodiId },
+        { periodId: period.id, kind: 'roadmap_pkm', fileId: evidencePdfId, createdBy: adminProdiId ?? kaprodiId },
+      ])
+      .onConflictDoNothing({ target: [periodAttachmentTable.periodId, periodAttachmentTable.kind] });
+
+    const linkValues: { entityType: EntityType; entityId: string; slot: string; fileId: string; createdBy: string | null }[] = [];
+    const addLinks = (entityType: EntityType, ids: string[], slots: string[] = ['bukti']) => {
+      for (const entityId of ids) {
+        for (const slot of slots) {
+          linkValues.push({ entityType, entityId, slot, fileId: evidencePdfId, createdBy: adminProdiId ?? kaprodiId });
+        }
+      }
+    };
+
+    const activeStatuses = ['verified', 'submitted'] as const;
+    const [
+      danaRowsForLink,
+      spmiRowsForLink,
+      mhsAsalRowsForLink,
+      fleksibilitasRowsForLink,
+      rekognisiRowsForLink,
+      prasaranaRowsForLink,
+      tridharmaRowsForLink,
+      pengembanganRowsForLink,
+      kerjasamaRowsForLink,
+      publikasiRowsForLink,
+      diseminasiRowsForLink,
+      hkiRowsForLink,
+      tataKelolaRowsForLink,
+    ] = await Promise.all([
+      db.select({ id: danaTable.id }).from(danaTable).where(and(eq(danaTable.prodiId, prodiId), inArray(danaTable.status, activeStatuses))),
+      db.select({ id: spmiUnitTable.id }).from(spmiUnitTable).where(and(eq(spmiUnitTable.periodId, period.id), inArray(spmiUnitTable.status, activeStatuses))),
+      db.select({ id: mhsAsalTable.id }).from(mhsAsalTable).where(and(eq(mhsAsalTable.prodiId, prodiId), inArray(mhsAsalTable.status, activeStatuses))),
+      db.select({ id: fleksibilitasTable.id }).from(fleksibilitasTable).where(and(eq(fleksibilitasTable.prodiId, prodiId), inArray(fleksibilitasTable.status, activeStatuses))),
+      db.select({ id: rekognisiTable.id }).from(rekognisiTable).where(and(eq(rekognisiTable.prodiId, prodiId), inArray(rekognisiTable.status, activeStatuses))),
+      db.select({ id: prasaranaTable.id }).from(prasaranaTable).where(and(eq(prasaranaTable.prodiId, prodiId), inArray(prasaranaTable.status, activeStatuses))),
+      db.select({ id: tridharmaTable.id }).from(tridharmaTable).where(and(eq(tridharmaTable.prodiId, prodiId), inArray(tridharmaTable.status, activeStatuses))),
+      db.select({ id: pengembanganDtprTable.id }).from(pengembanganDtprTable).where(and(eq(pengembanganDtprTable.prodiId, prodiId), inArray(pengembanganDtprTable.status, activeStatuses))),
+      db.select({ id: kerjasamaTable.id }).from(kerjasamaTable).where(and(eq(kerjasamaTable.prodiId, prodiId), inArray(kerjasamaTable.status, activeStatuses))),
+      db.select({ id: publikasiTable.id }).from(publikasiTable).where(and(eq(publikasiTable.prodiId, prodiId), inArray(publikasiTable.status, activeStatuses))),
+      db.select({ id: diseminasiTable.id }).from(diseminasiTable).where(and(eq(diseminasiTable.prodiId, prodiId), inArray(diseminasiTable.status, activeStatuses))),
+      db.select({ id: hkiTable.id }).from(hkiTable).where(and(eq(hkiTable.prodiId, prodiId), inArray(hkiTable.status, activeStatuses))),
+      db.select({ id: tataKelolaTable.id }).from(tataKelolaTable).where(and(eq(tataKelolaTable.periodId, period.id), inArray(tataKelolaTable.status, activeStatuses))),
+    ]);
+
+    addLinks('dana', danaRowsForLink.map((row) => row.id));
+    addLinks('spmi_unit', spmiRowsForLink.map((row) => row.id), ['dokumen_spmi', 'bukti_certified', 'laporan_audit']);
+    addLinks('mhs_asal', mhsAsalRowsForLink.map((row) => row.id));
+    addLinks('fleksibilitas', fleksibilitasRowsForLink.map((row) => row.id));
+    addLinks('rekognisi', rekognisiRowsForLink.map((row) => row.id));
+    addLinks('prasarana', prasaranaRowsForLink.map((row) => row.id));
+    addLinks('tridharma', tridharmaRowsForLink.map((row) => row.id));
+    addLinks('pengembangan_dtpr', pengembanganRowsForLink.map((row) => row.id));
+    addLinks('kerjasama', kerjasamaRowsForLink.map((row) => row.id));
+    addLinks('publikasi', publikasiRowsForLink.map((row) => row.id));
+    addLinks('diseminasi', diseminasiRowsForLink.map((row) => row.id));
+    addLinks('hki', hkiRowsForLink.map((row) => row.id));
+    addLinks('tata_kelola', tataKelolaRowsForLink.map((row) => row.id));
+
+    if (linkValues.length > 0) {
+      await db
+        .insert(evidenceLinkTable)
+        .values(linkValues)
+        .onConflictDoNothing({ target: [evidenceLinkTable.entityType, evidenceLinkTable.entityId, evidenceLinkTable.slot, evidenceLinkTable.fileId] });
     }
   }
 

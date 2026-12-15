@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { clearEntryTables } from '../../../../../tests/helpers/clear-entry-tables';
@@ -10,6 +13,8 @@ import { cpmkMkTable } from '../../../db/tables/cpmk-mk.table';
 import { cpmkTable } from '../../../db/tables/cpmk.table';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { dosenYearTable } from '../../../db/tables/dosen-year.table';
+import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
+import { fileTable } from '../../../db/tables/file.table';
 import { mahasiswaTable } from '../../../db/tables/mahasiswa.table';
 import { mataKuliahTable } from '../../../db/tables/mata-kuliah.table';
 import { mitraTable } from '../../../db/tables/mitra.table';
@@ -26,8 +31,14 @@ const { getExportOverviewQuery } = await import('./get-export-overview.query');
 
 const db = getTestDb();
 let prodiId: string;
+let prevStoragePath: string | undefined;
+let tempStorageDir: string;
 
 beforeAll(async () => {
+  prevStoragePath = process.env.STORAGE_LOCAL_PATH;
+  tempStorageDir = mkdtempSync(path.join(tmpdir(), 'lkps-export-ov-'));
+  process.env.STORAGE_LOCAL_PATH = tempStorageDir;
+
   await runSeed(db);
   const [prodi] = await db.select({ id: prodiTable.id }).from(prodiTable).limit(1);
   prodiId = prodi!.id;
@@ -45,7 +56,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await db.delete(evidenceLinkTable);
   await clearEntryTables();
+  await db.delete(fileTable);
   await db.delete(cpmkMkTable);
   await db.delete(cplPlTable);
   await db.delete(mkPlTable);
@@ -59,6 +72,13 @@ afterAll(async () => {
   await db.delete(mitraTable);
   await db.delete(mataKuliahTable);
   await db.delete(dosenTable);
+
+  if (prevStoragePath === undefined) {
+    delete process.env.STORAGE_LOCAL_PATH;
+  } else {
+    process.env.STORAGE_LOCAL_PATH = prevStoragePath;
+  }
+  rmSync(tempStorageDir, { recursive: true, force: true });
 });
 
 describe('getExportOverviewQuery', () => {

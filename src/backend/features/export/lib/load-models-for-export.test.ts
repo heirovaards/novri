@@ -226,7 +226,10 @@ describe('Snapshot-aware exports and loadModelsForExport', () => {
     await db
       .insert(periodAttachmentTable)
       .values({ periodId: openPeriod.id, kind: 'org_chart', fileId: orgFile!.id })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: [periodAttachmentTable.periodId, periodAttachmentTable.kind],
+        set: { fileId: orgFile!.id },
+      });
 
     // Capture the original dosen name and peringkat label before snapshotting.
     const [ketuaDosen] = await db
