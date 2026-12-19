@@ -36,9 +36,8 @@ const nullableLingkup = z
  * users (fixed to themselves); optional for Prodi"), not a flat "✓ ID", and that split cannot be
  * a static schema constraint since it depends on who is submitting, not on the data. The form
  * enforces it structurally instead — a DTPR's picker is a disabled box fixed to their own Dosen
- * (never blank), and `saveEntry`'s `assertEntryAccess` is the server-side backstop for a
- * `dosen_or_prodi` entity: a `manage_own`-only actor is refused unless `ownerDosenId` already
- * equals their own, while a `manage_all` actor (Kaprodi/Admin Prodi) may leave it `null`.
+ * (never blank). Server-side, `assertEntryAccess` only checks `entries.manage_all`, which every
+ * role holds under PRD §5 D-21, so any role may claim any Dosen as owner or leave it `null`.
  *
  * Sumber and Durasi are plain "✓" fields (no "ID"), so they follow `entityRegistry.kerjasama
  * .requiredOnSubmit` instead — required only once the user tries to "Ajukan".

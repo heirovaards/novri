@@ -16,17 +16,13 @@ import { saveKerjasamaDana } from '../../tridharma/lib/save-kerjasama-dana';
  * action from ever writing a Tabel 4.C.1 Kerjasama PkM row — the same split `createSumberDanaAction`
  * uses for `dana.kind`.
  *
- * `ownerDosenId: data.dosenId ?? null` is passed through unchanged for both roles: `saveEntry`'s
- * `assertEntryAccess` is what actually enforces `kerjasama.ownerMode: 'dosen_or_prodi'` — a
- * `manage_own`-only actor (DTPR) is refused unless this already equals their own `dosenId`
- * (`null` included), while a `manage_all` actor (Kaprodi/Admin Prodi) may claim any Dosen's or
- * leave it `null` for a Prodi-owned row. The gate here is `entries.manage_own`, the lower bar
- * every submitting role holds, not `entries.manage_all` — the same reasoning `createEwmpAction`
- * documents, or a DTPR could never reach this action.
+ * `ownerDosenId: data.dosenId ?? null` is passed through unchanged: under `kerjasama.ownerMode:
+ * 'dosen_or_prodi'` any role may claim any Dosen as owner or leave it `null` for a Prodi-owned
+ * row. Gated on `entries.manage_all`, which every role holds under PRD §5 D-21.
  */
 export async function createKerjasamaPenelitianAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = kerjasamaPenelitianSchema.parse(input);
 
     return saveEntry({

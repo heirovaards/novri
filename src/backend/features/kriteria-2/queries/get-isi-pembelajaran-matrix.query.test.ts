@@ -85,12 +85,12 @@ describe('getIsiPembelajaranMatrixQuery', () => {
     expect(data.rows.every((row) => !row.disabled)).toBe(true);
   });
 
-  it('disables every row except a Dosen’s own courses', async () => {
+  it('leaves every row editable for a Dosen (D-21 removed per-owner filtering)', async () => {
     getSessionUser.mockResolvedValue(actor(['dosen'], dosenId));
 
     const data = await getIsiPembelajaranMatrixQuery();
 
     expect(data.rows.find((row) => row.id === mataKuliahOwnId)?.disabled).toBe(false);
-    expect(data.rows.find((row) => row.id === mataKuliahOtherId)?.disabled).toBe(true);
+    expect(data.rows.find((row) => row.id === mataKuliahOtherId)?.disabled).toBe(false);
   });
 });

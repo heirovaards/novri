@@ -8,6 +8,4 @@
  */
 export type PlannedPage = { title: string; group: string; phase: number; sprint: string };
 
-export const plannedPages: Record<string, PlannedPage> = {
-  '/ekspor': { title: 'Pratinjau & Ekspor LKPS', group: 'Laporan', phase: 16, sprint: 'S6' },
-};
+export const plannedPages: Record<string, PlannedPage> = {};

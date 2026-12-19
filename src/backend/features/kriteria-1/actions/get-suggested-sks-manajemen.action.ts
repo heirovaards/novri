@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import type { ActionResult } from '@shared/types/action-result.type';
+import { requireActorCapability } from '../../../auth/require-actor-capability';
 import { runAction } from '../../../shared/run-action';
 import { getSuggestedSksManajemenQuery } from '../queries/get-suggested-sks-manajemen.query';
 
@@ -14,11 +15,12 @@ const dosenIdSchema = z.uuid();
  * reach a backend query through an action (or through a `search-*-options` query, which this is
  * not). `get-dosen-prefill.action.ts` exists for Tabel 1.A.1 for the same reason.
  *
- * Not a new read: the query itself still owns the capability check (`entries.manage_own`) and the
- * `resolveJabatanStrukturalDefaultSks` resolution; this only parses the id and forwards the call.
+ * Calls `requireActorCapability` directly so unauthenticated/forbidden callers receive a coded
+ * `DomainError` from `runAction` instead of triggering `redirect()` inside the query.
  */
 export async function getSuggestedSksManajemenAction(dosenId: unknown): Promise<ActionResult<number | null>> {
   return runAction(async () => {
+    await requireActorCapability('entries.manage_all');
     const id = dosenIdSchema.parse(dosenId);
     return getSuggestedSksManajemenQuery(id);
   });

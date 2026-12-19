@@ -13,12 +13,11 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
 
 /**
  * An existing row of Tabel 3.A.3 (PRD §8.23). `id` and `rowVersion` are both required, same
- * reasoning as `updateEwmpAction`. Gated on `entries.manage_own` — `saveEntry`'s
- * `assertEntryAccess` refuses a DTPR who is not this row's own owner.
+ * reasoning as `updateEwmpAction`. Gated on `entries.manage_all`, which every role holds under PRD §5 D-21.
  */
 export async function updatePengembanganDtprAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = pengembanganDtprSchema.parse(input);
     if (!data.id || data.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Entri yang diubah wajib menyertakan id dan versi.');

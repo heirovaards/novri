@@ -153,10 +153,15 @@ export function EwmpForm({
     form.setValue('dosenId', selected?.id ?? '', { shouldDirty: true, shouldValidate: true });
     if (!selected) return;
 
+    const before = form.getValues('sksManPtSendiri');
     const result = await getSuggestedSksManajemenAction(selected.id);
+    if (!result.ok || result.data === null) return;
     // PRD §8.8: pre-filled with the Dosen's Jabatan Struktural default (0 if none), still
-    // editable afterward (V-07 only warns if the user later changes it by hand).
-    if (result.ok && result.data !== null) form.setValue('sksManPtSendiri', result.data, { shouldDirty: true, shouldValidate: true });
+    // editable afterward (V-07 only warns if the user later changes it by hand) — so a value the
+    // user typed while this request was in flight wins over the suggestion. Without the check a
+    // slow response silently overwrites what they had already entered.
+    if (form.getValues('sksManPtSendiri') !== before) return;
+    form.setValue('sksManPtSendiri', result.data, { shouldDirty: true, shouldValidate: true });
   }
 
   useEffect(() => {
@@ -165,8 +170,12 @@ export function EwmpForm({
     // only for a brand-new row: an existing one keeps whatever the user already saved.
     if (canPickDosen || !isCreate || !fixedDosen) return;
     let cancelled = false;
+    const before = form.getValues('sksManPtSendiri');
     void getSuggestedSksManajemenAction(fixedDosen.id).then((result) => {
-      if (!cancelled && result.ok && result.data !== null) form.setValue('sksManPtSendiri', result.data);
+      if (cancelled || !result.ok || result.data === null) return;
+      // Same rule as `handleDosenChange`: never over an edit made while this was in flight.
+      if (form.getValues('sksManPtSendiri') !== before) return;
+      form.setValue('sksManPtSendiri', result.data);
     });
     return () => {
       cancelled = true;

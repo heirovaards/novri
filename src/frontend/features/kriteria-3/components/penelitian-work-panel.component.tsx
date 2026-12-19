@@ -150,6 +150,8 @@ export function PenelitianWorkPanel({
         previewHref="/kriteria-3/pratinjau"
         addLabel="Penelitian"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="3a2"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={tabs} activeCode="3.A.2" />
 

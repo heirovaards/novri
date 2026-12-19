@@ -129,10 +129,12 @@ describe('getMyTasksQuery', () => {
     expect(result?.pengampuNote).toContain('dikembalikan');
   });
 
-  it('turns a reader without the capability away (Admin Sistem holds none of the dashboard capabilities)', async () => {
+  it('returns null for Admin Sistem without a linked Dosen and turns a caller with no roles away', async () => {
     await createTestUserRow({ id: 'adminsistem-mytasks', email: 'adminsistem-mytasks@test.local', name: 'Admin Sistem My Tasks' });
     getSessionUser.mockResolvedValue(actor('adminsistem-mytasks', ['admin_sistem'], null));
+    expect(await getMyTasksQuery()).toBeNull();
 
+    getSessionUser.mockResolvedValue(actor('adminsistem-mytasks', [], null));
     await expect(getMyTasksQuery()).rejects.toThrow();
   });
 });

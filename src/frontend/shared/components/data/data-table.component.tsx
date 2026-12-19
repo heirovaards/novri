@@ -58,11 +58,15 @@ export function DataTable<T extends { id: string }>({
               {group.headers.map((header, index) => {
                 const column = columns[index];
                 return (
-                  <TableHead key={header.id} className={column?.align === 'right' ? 'text-right' : undefined}>
+                  <TableHead key={header.id} scope="col" className={column?.align === 'right' ? 'text-right' : undefined}>
                     {column?.sortable && onSortChange ? (
-                      <button type="button" onClick={() => onSortChange(column.key)} className="inline-flex items-center gap-1 font-[inherit]">
+                      <button
+                        type="button"
+                        onClick={() => onSortChange(column.key)}
+                        className="inline-flex items-center gap-1 font-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
                         {column.header}
-                        {sort === column.key ? sortDir === 'desc' ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" /> : null}
+                        {sort === column.key ? sortDir === 'desc' ? <ChevronDown aria-hidden className="size-3.5" /> : <ChevronUp aria-hidden className="size-3.5" /> : null}
                       </button>
                     ) : (
                       <table.FlexRender header={header} />
@@ -89,11 +93,11 @@ export function DataTable<T extends { id: string }>({
           ))}
         </TableBody>
       </Table>
-      <div className="flex items-center justify-between border-t border-border px-4 py-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-sm text-muted-foreground">
         <span>{total === 0 ? '0 dari 0' : `${from}–${to} dari ${total}`}</span>
         <div className="flex items-center gap-2">
           <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value) as 25 | 50 | 100)}>
-            <SelectTrigger className="w-[90px]">
+            <SelectTrigger aria-label="Jumlah baris per halaman" className="w-[90px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

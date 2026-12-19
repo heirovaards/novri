@@ -94,10 +94,13 @@ describe('getPimpinanUnitQuery', () => {
     expect(await getPimpinanUnitQuery(id)).toMatchObject({ id });
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     const id = await insertPimpinan({ unitKerja: 'Fakultas' });
     getSessionUser.mockResolvedValue(actor('dosen-pu1a1-g', ['dosen']));
 
+    await expect(getPimpinanUnitQuery(id)).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(getPimpinanUnitQuery(id)).rejects.toThrow();
   });
 });

@@ -137,6 +137,8 @@ export function PimpinanUnitPanel({ rows, tableStatus, openRecord, openRecordBuk
         previewHref="/kriteria-1/pratinjau"
         addLabel="Pimpinan"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="1a1"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.A.1" />
 

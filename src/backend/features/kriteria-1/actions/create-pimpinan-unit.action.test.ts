@@ -113,9 +113,9 @@ describe('createPimpinanUnitAction', () => {
     expect(await createPimpinanUnitAction({ intent: 'draft', unitKerja: '' })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a DTPR (ownerMode prodi) and an absent session', async () => {
+  it('allows a DTPR on an ownerMode prodi entity and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-pu1a1-c', ['dtpr']));
-    expect(await createPimpinanUnitAction({ intent: 'draft', unitKerja: 'Fakultas' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPimpinanUnitAction({ intent: 'draft', unitKerja: 'Fakultas' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPimpinanUnitAction({ intent: 'draft', unitKerja: 'Fakultas' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

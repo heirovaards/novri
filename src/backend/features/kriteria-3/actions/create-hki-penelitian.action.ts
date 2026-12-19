@@ -13,13 +13,13 @@ import { runAction } from '../../../shared/run-action';
  * this action is this screen's only write path, and `hki`'s PkM side (4.C.3) is Phase 13's own
  * `createHkiPkmAction`.
  *
- * Gated on `entries.manage_own`, the same reasoning `createEwmpAction`/`createPublikasiAction`
+ * Gated on `entries.manage_all`, the same reasoning `createEwmpAction`/`createPublikasiAction`
  * document. No `assertPeriodOpen` call of its own: `academicYearId` is sent by the client, and
  * `saveEntry` already runs the real period-open check as its first step.
  */
 export async function createHkiPenelitianAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = hkiPenelitianSchema.parse(input);
 
     return saveEntry({

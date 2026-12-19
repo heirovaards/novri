@@ -104,9 +104,9 @@ describe('getHkiPkmQuery', () => {
     expect(await getHkiPkmQuery(penelitian!.id)).toBeNull();
   });
 
-  it("narrows a DTPR to nothing when the row isn't theirs", async () => {
+  it("lets a DTPR read a row that is not theirs (D-21 removed per-owner filtering)", async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-other-hki-pkm', ['dtpr'], otherDosenId));
-    expect(await getHkiPkmQuery(hkiId)).toBeNull();
+    expect(await getHkiPkmQuery(hkiId)).not.toBeNull();
   });
 
   it('lets the owning DTPR read their own row', async () => {

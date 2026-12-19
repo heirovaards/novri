@@ -10,12 +10,12 @@ import { runAction } from '../../../shared/run-action';
 
 /**
  * An existing row of Tabel 3.C.2 (PRD §8.25). `id` and `rowVersion` are both required, the same
- * reasoning `updateEwmpAction` documents (PRD §7.2 rule 5) — gated on `entries.manage_own`,
- * tightened by `saveEntry`'s own `assertEntryAccess`.
+ * reasoning `updateEwmpAction` documents (PRD §7.2 rule 5) — gated on `entries.manage_all`,
+ * which every role holds under PRD §5 D-21.
  */
 export async function updatePublikasiAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = publikasiSchema.parse(input);
     if (!data.id || data.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Entri yang diubah wajib menyertakan id dan versi.');
 

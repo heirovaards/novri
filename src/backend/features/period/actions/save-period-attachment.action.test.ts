@@ -106,12 +106,15 @@ describe('savePeriodAttachmentAction', () => {
     expect(await savePeriodAttachmentAction({ kind: 'org_chart', fileId })).toMatchObject({ ok: false, code: 'PERIOD_LOCKED' });
   });
 
-  it('refuses a DTPR', async () => {
+  it('allows DTPR (PRD §5 D-21) and refuses a caller with no roles', async () => {
     await openPeriod();
     const fileId = await makeFile('bagan.pdf');
 
-    getSessionUser.mockResolvedValue(actor('dtpr-p', ['dtpr']));
+    getSessionUser.mockResolvedValue(actor('dtpr-p', []));
     expect(await savePeriodAttachmentAction({ kind: 'org_chart', fileId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+
+    getSessionUser.mockResolvedValue(actor('dtpr-p', ['dtpr']));
+    expect((await savePeriodAttachmentAction({ kind: 'org_chart', fileId })).ok).toBe(true);
   });
 
   it('refuses an unknown file', async () => {

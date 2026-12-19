@@ -48,18 +48,12 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 3.A.3 Pengembangan DTPR di Bidang Penelitian (PRD §8.23). `?entri=<id>` / `?entri=baru`
- * addresses the sheet and `?riwayat=pengembangan_dtpr:<id>` the history drawer, both surviving a
- * refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR) —
- * `pengembangan_dtpr.ownerMode` is `'dosen'`, the same real case `Table1a4EwmpScreen` exists for.
- * `canManageAll` decides whether the form offers the full DTPR picker or fixes it to the caller's
- * own Dosen (`getOwnDosenQuery`), per PRD §8.23: "DTPR users: fixed to themselves" — the real
- * authorisation still lives server-side in `assertEntryAccess`/`buildOwnershipFilter`.
+ * Tabel 3.A.3 Pengembangan DTPR di Bidang Penelitian (PRD §8.23, §5 D-21). `?entri=<id>` /
+ * `?entri=baru` addresses the sheet and `?riwayat=pengembangan_dtpr:<id>` the history drawer, both
+ * surviving a refresh.
  */
 export async function Table3a3PengembanganDtprScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

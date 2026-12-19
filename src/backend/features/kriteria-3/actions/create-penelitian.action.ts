@@ -12,23 +12,20 @@ import { runAction } from '../../../shared/run-action';
  * A new row of Tabel 3.A.2 Penelitian DTPR, Hibah dan Pembiayaan Penelitian (PRD §8.22) — type E,
  * `year_values`, owner DTPR (Ketua), evidence: required.
  *
- * `tridharma.ownerMode` is `'dosen'`, so the gate here is `entries.manage_own` — the lower bar
- * every submitting role holds (Kaprodi, Admin Prodi, DTPR), mirroring `createEwmpAction` — not
- * `entries.manage_all`, or a DTPR could never reach this action. `saveEntry`'s own
- * `assertEntryAccess` then tightens: a DTPR may only claim their own Dosen as Ketua, while
- * Kaprodi/Admin Prodi (who separately hold `entries.manage_all`) may claim any Dosen's.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21, mirroring `createEwmpAction`.
+ * `assertEntryAccess` no longer narrows by owner, so any role may claim any Dosen as Ketua.
  *
  * `ownerDosenId: data.ketuaDosenId` is the generic workflow owner column every `workflowColumns()`
  * table carries (`owner_dosen_id`) — `tridharma` has no domain `dosenId` field of its own; Ketua
  * lives in the child `tridharma_dosen` row `saveTridharmaChildren` writes, the same split
- * `buildOwnershipFilter`/`assertEntryAccess` read for every `ownerMode: 'dosen'` entity.
+ * `assertEntryAccess` reads for every `ownerMode: 'dosen'` entity.
  *
  * `kind: 'penelitian'` is fixed here, never taken from the client — the same row shape also backs
  * Tabel 4.A.2 PkM (Phase 13) through `createPkmAction`, which will fix it to `'pkm'` instead.
  */
 export async function createPenelitianAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const data = penelitianSchema.parse(input);
 
     return saveEntry({

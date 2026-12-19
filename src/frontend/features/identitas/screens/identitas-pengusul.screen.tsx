@@ -14,6 +14,7 @@ import { getIdentitasPreviewQuery } from '@backend/features/export/queries/get-i
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { IdentitasPengusulForm } from '../components/identitas-pengusul-form.component';
 import { IdentitasPratinjauDialog } from '../components/identitas-pratinjau-dialog.component';
 import { ProgramStudiUppsPanel } from '../components/program-studi-upps-panel.component';
@@ -83,7 +84,12 @@ export async function IdentitasPengusulScreen({ searchParams }: ScreenProps) {
       <PageHeader
         title="Identitas Pengusul"
         status={identitasStatus?.overall}
-        actions={previewTables.length > 0 ? <IdentitasPratinjauDialog tables={previewTables} /> : undefined}
+        actions={
+          <div className="flex items-center gap-2">
+            {previewTables.length > 0 ? <IdentitasPratinjauDialog tables={previewTables} /> : null}
+            <TableImportButton importKey="identitas-pengusul" disabled={readOnly} />
+          </div>
+        }
       />
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
       <div className="flex flex-col gap-6">
@@ -97,6 +103,9 @@ export async function IdentitasPengusulScreen({ searchParams }: ScreenProps) {
           returnedAt={pengusulReturn?.at ?? null}
           historyEntries={riwayatEntityType === 'identitas_pengusul' ? history : null}
         />
+        <div className="flex justify-end">
+          <TableImportButton importKey="upps-program" disabled={readOnly} label="Impor Excel (Daftar PS)" />
+        </div>
         <ProgramStudiUppsPanel
           rows={rows}
           openRecord={openRecord}

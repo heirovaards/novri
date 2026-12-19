@@ -21,7 +21,7 @@ import { getTridharmaKetua } from '../../tridharma/lib/get-tridharma-ketua';
  */
 export async function updateDiseminasiPkmAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = diseminasiPkmSchema.parse(input);
     if (!data.id || data.rowVersion === undefined) throw new DomainError('INVALID_INPUT', 'Entri yang diubah wajib menyertakan id dan versi.');

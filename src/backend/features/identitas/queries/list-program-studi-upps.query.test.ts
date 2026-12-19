@@ -102,9 +102,12 @@ describe('listProgramStudiUppsQuery', () => {
     expect(await listProgramStudiUppsQuery()).toEqual([]);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-idp-lps', ['dosen']));
 
+    await expect(listProgramStudiUppsQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listProgramStudiUppsQuery()).rejects.toThrow();
   });
 });

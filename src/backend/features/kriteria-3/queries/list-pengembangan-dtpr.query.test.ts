@@ -126,21 +126,23 @@ describe('listPengembanganDtprQuery', () => {
     expect(await listPengembanganDtprQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to their own rows only, while Kaprodi sees every Dosen’s', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertRow({ dosenId: dosenAId });
     await insertRow({ dosenId: dosenBId });
 
     expect(await listPengembanganDtprQuery()).toHaveLength(2);
 
     getSessionUser.mockResolvedValue(actor('dtpr-a-pdtpr-lq', ['dtpr'], dosenAId));
-    const ownRows = await listPengembanganDtprQuery();
-    expect(ownRows).toHaveLength(1);
-    expect(ownRows[0]).toMatchObject({ dosenId: dosenAId });
+    const dtprRows = await listPengembanganDtprQuery();
+    expect(dtprRows).toHaveLength(2);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('adminsistem-pdtpr-lq', ['admin_sistem']));
 
+    await expect(listPengembanganDtprQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listPengembanganDtprQuery()).rejects.toThrow();
   });
 });

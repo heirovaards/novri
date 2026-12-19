@@ -143,7 +143,16 @@ export function HkiPkmPanel({
 
   return (
     <div>
-      <TableWorkHeader tableCode="4.C.3" title="Perolehan HKI PkM" status={tableStatus} previewHref="/kriteria-4/pratinjau" addLabel="HKI" onAdd={canAdd ? () => setParam('entri', 'baru') : undefined} />
+      <TableWorkHeader
+        tableCode="4.C.3"
+        title="Perolehan HKI PkM"
+        status={tableStatus}
+        previewHref="/kriteria-4/pratinjau"
+        addLabel="HKI"
+        onAdd={canAdd ? () => setParam('entri', 'baru') : undefined}
+        importKey="4c3"
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={tabs} activeCode="4.C.3" />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

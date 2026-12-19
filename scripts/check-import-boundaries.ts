@@ -59,6 +59,9 @@ function violationFor(fromFileName: string, from: { zone: Zone }, target: Target
       // The notification bell/sidebar badge is the same category: layout-wide infrastructure
       // shown on every app/(app) page, server-rendered once in the shell layout (no polling).
       if (target.path === 'features/notifications/queries/get-notification-counts.query' && fromFileName.endsWith('layout.tsx')) return null;
+      // The demo-mode session deadline is the same category again: one value read once in the
+      // shell layout and threaded to a client component that cannot call a query itself.
+      if (target.path === 'features/auth/queries/get-demo-session-deadline.query' && fromFileName.endsWith('layout.tsx')) return null;
       return `app/ may only import *.handler files from src/backend, got @backend/${target.path}`;
     }
     if (target.zone === 'shared') {

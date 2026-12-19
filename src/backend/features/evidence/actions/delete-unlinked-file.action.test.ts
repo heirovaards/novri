@@ -93,12 +93,14 @@ describe('deleteUnlinkedFileAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'IN_USE' });
   });
 
-  it('refuses a user who is neither the uploader nor privileged', async () => {
+  it('lets another DTPR delete an unlinked file and refuses a caller with no roles', async () => {
     const uploaded = await uploadAs(actor('owner-1', ['dtpr']), samplePdfBytes(), 'bukti.pdf', 'application/pdf');
 
+    getSessionUser.mockResolvedValue(actor('other-1', []));
+    expect(await deleteUnlinkedFileAction({ fileId: uploaded.id })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+
     getSessionUser.mockResolvedValue(actor('other-1', ['dtpr']));
-    const result = await deleteUnlinkedFileAction({ fileId: uploaded.id });
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect((await deleteUnlinkedFileAction({ fileId: uploaded.id })).ok).toBe(true);
   });
 
   it('lets Kaprodi delete someone else’s unlinked file', async () => {
@@ -133,14 +135,14 @@ describe('listEvidenceFilesQuery', () => {
     expect(rows.map((row) => row.id)).toEqual([loose.id]);
   });
 
-  it('shows a DTPR only their own uploads', async () => {
-    await uploadAs(actor('owner-1', ['dtpr']), samplePdfBytes(), 'milik-owner.pdf', 'application/pdf');
+  it('shows every prodi upload to DTPR under PRD §5 D-21', async () => {
+    const others = await uploadAs(actor('owner-1', ['dtpr']), samplePdfBytes(), 'milik-owner.pdf', 'application/pdf');
     const mine = await uploadAs(actor('other-1', ['dtpr']), samplePngBytes(), 'milik-saya.png', 'image/png');
 
     getSessionUser.mockResolvedValue(actor('other-1', ['dtpr']));
     const rows = await listEvidenceFilesQuery();
 
-    expect(rows.map((row) => row.id)).toEqual([mine.id]);
+    expect(rows.map((row) => row.id).sort()).toEqual([mine.id, others.id].sort());
   });
 
   it('marks a linked file as not deletable', async () => {
@@ -153,8 +155,11 @@ describe('listEvidenceFilesQuery', () => {
     expect(row).toMatchObject({ canDelete: false, uploadedByName: 'Pemilik' });
   });
 
-  it('refuses a caller with no evidence capability', async () => {
+  it('allows Admin Sistem and refuses a caller with no roles', async () => {
     getSessionUser.mockResolvedValue(actor('other-1', ['admin_sistem']));
+    expect(await listEvidenceFilesQuery()).toEqual([]);
+
+    getSessionUser.mockResolvedValue(actor('other-1', []));
     await expect(listEvidenceFilesQuery()).rejects.toThrow();
   });
 });

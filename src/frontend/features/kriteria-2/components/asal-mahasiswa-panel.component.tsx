@@ -147,6 +147,8 @@ export function AsalMahasiswaPanel({ rows, tableStatus, openRecord, years, isKap
         previewHref="/kriteria-2/pratinjau"
         addLabel="Asal Mahasiswa"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="2a2"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.A.2" />
 

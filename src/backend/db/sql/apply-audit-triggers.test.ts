@@ -48,9 +48,9 @@ describe('applyAuditTriggers', () => {
 
   it('exists on every business table, and on none of the tables excluded by TRD §19.1', async () => {
     const { rows } = await db.execute(sql`select count(*)::int as count from pg_trigger where tgname = 'trg_audit'`);
-    expect((rows[0] as { count: number }).count).toBe(60);
+    expect((rows[0] as { count: number }).count).toBe(61);
 
-    for (const excluded of ['audit_log', 'session', 'verification', 'import_job', 'period_snapshot']) {
+    for (const excluded of ['audit_log', 'session', 'verification', 'import_job', 'period_snapshot', 'push_subscription']) {
       const { rows: excludedRows } = await db.execute(
         sql`select count(*)::int as count from pg_trigger where tgname = 'trg_audit' and tgrelid = ${sql.raw(`'${excluded}'`)}::regclass`,
       );
@@ -121,5 +121,116 @@ describe('applyAuditTriggers', () => {
     expect(row!.actorUserId).toBeNull();
 
     await db.delete(fakultasTable).where(eq(fakultasTable.id, fakultas!.id));
+  });
+
+  it('revokes UPDATE, DELETE and TRUNCATE on audit_log from PUBLIC and has no non-owner mutation grants (FR-16 AC5)', async () => {
+    await applyAuditTriggers(db);
+
+    const { rows: publicRows } = await db.execute(sql`
+      select
+        has_table_privilege('public', 'audit_log', 'UPDATE') as can_update,
+        has_table_privilege('public', 'audit_log', 'DELETE') as can_delete,
+        has_table_privilege('public', 'audit_log', 'TRUNCATE') as can_truncate
+    `);
+    expect(publicRows[0]).toEqual({
+      can_update: false,
+      can_delete: false,
+      can_truncate: false,
+    });
+
+    const { rows: nonOwnerGrants } = await db.execute(sql`
+      select g.grantee, g.privilege_type
+      from information_schema.role_table_grants g
+      join pg_tables t on t.schemaname = g.table_schema and t.tablename = g.table_name
+      where g.table_schema = 'public'
+        and g.table_name = 'audit_log'
+        and g.grantee <> t.tableowner
+        and g.privilege_type in ('UPDATE', 'DELETE', 'TRUNCATE')
+    `);
+    expect(nonOwnerGrants).toEqual([]);
+  });
+
+  it('grants lkps_app SELECT and INSERT on audit_log and rejects UPDATE/DELETE with 42501 (FR-16 AC5)', async (ctx) => {
+    await applyAuditTriggers(db);
+
+    const { rows: roleCheck } = await db.execute(sql`
+      select exists (select 1 from pg_roles where rolname = 'lkps_app') as has_role
+    `);
+    const hasAppRole = Boolean((roleCheck[0] as { has_role?: boolean } | undefined)?.has_role);
+    if (!hasAppRole) {
+      console.warn(
+        '[SKIPPED FR-16 AC5 lkps_app] Role "lkps_app" is absent and current DB user lacks CREATEROLE (no superuser access on this machine); proven in CI postgres:17 superuser container.',
+      );
+      ctx.skip();
+      return;
+    }
+
+    const { rows } = await db.execute(sql`
+      select
+        has_table_privilege('lkps_app', 'audit_log', 'SELECT') as can_select,
+        has_table_privilege('lkps_app', 'audit_log', 'INSERT') as can_insert,
+        has_table_privilege('lkps_app', 'audit_log', 'UPDATE') as can_update,
+        has_table_privilege('lkps_app', 'audit_log', 'DELETE') as can_delete,
+        has_table_privilege('lkps_app', 'audit_log', 'TRUNCATE') as can_truncate
+    `);
+    expect(rows[0]).toEqual({
+      can_select: true,
+      can_insert: true,
+      can_update: false,
+      can_delete: false,
+      can_truncate: false,
+    });
+
+    const { rows: canSetRole } = await db.execute(sql`
+      select pg_has_role(current_user, 'lkps_app', 'MEMBER') as can_assume
+    `);
+    if (!Boolean((canSetRole[0] as { can_assume?: boolean } | undefined)?.can_assume)) {
+      console.warn(
+        '[SKIPPED FR-16 AC5 SET LOCAL ROLE] Current DB user is not a member of "lkps_app"; catalogue privilege assertions above passed, live 42501 proof runs in CI superuser container.',
+      );
+      return;
+    }
+
+    const insertedId = await db.transaction(async (tx) => {
+      await tx.execute(sql`set local role lkps_app`);
+      const [inserted] = await tx
+        .insert(auditLogTable)
+        .values({ action: 'login', actorUserId: null, entityType: 'audit_immutability_test' })
+        .returning({ id: auditLogTable.id });
+      const readBack = await tx.select({ id: auditLogTable.id }).from(auditLogTable).where(eq(auditLogTable.id, inserted!.id));
+      expect(readBack).toHaveLength(1);
+      return inserted!.id;
+    });
+
+    const pgCode = (err: unknown): string | undefined => {
+      if (!err || typeof err !== 'object') return undefined;
+      if ('code' in err && typeof err.code === 'string') return err.code;
+      if ('cause' in err) return pgCode(err.cause);
+      return undefined;
+    };
+
+    let updateCode: string | undefined;
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`set local role lkps_app`);
+        await tx.update(auditLogTable).set({ action: 'logout' }).where(eq(auditLogTable.id, insertedId));
+      });
+    } catch (error) {
+      updateCode = pgCode(error);
+    }
+    expect(updateCode).toBe('42501');
+
+    let deleteCode: string | undefined;
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`set local role lkps_app`);
+        await tx.delete(auditLogTable).where(eq(auditLogTable.id, insertedId));
+      });
+    } catch (error) {
+      deleteCode = pgCode(error);
+    }
+    expect(deleteCode).toBe('42501');
+
+    await db.delete(auditLogTable).where(eq(auditLogTable.id, insertedId));
   });
 });

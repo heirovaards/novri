@@ -92,14 +92,14 @@ describe('updateHkiPkmAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'CONFLICT' });
   });
 
-  it('lets a DTPR update their own entry, and refuses re-pointing it to another Dosen', async () => {
+  it('lets a DTPR update their own entry and re-point it to another Dosen', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-hki-pkm-u', ['dtpr'], ownDosenId));
 
     const ownUpdate = await updateHkiPkmAction({ intent: 'draft', id: hkiId, rowVersion: 1, judul: 'HKI PkM Milik Sendiri', dosenId: ownDosenId, academicYearId: ts1YearId });
     expect(ownUpdate).toMatchObject({ ok: true });
 
     const reassign = await updateHkiPkmAction({ intent: 'draft', id: hkiId, rowVersion: 2, judul: 'HKI PkM Dialihkan', dosenId: otherDosenId, academicYearId: ts1YearId });
-    expect(reassign).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(reassign).toMatchObject({ ok: true });
   });
 
   it('refuses a locked period', async () => {

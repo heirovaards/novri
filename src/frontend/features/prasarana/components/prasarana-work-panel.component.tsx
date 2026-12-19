@@ -25,10 +25,10 @@ import { CriterionTabs } from '../../../shared/components/layout/criterion-tabs.
 import type { CriterionTab } from '../../../shared/components/layout/criterion-tabs.component';
 import { PrasaranaForm } from './prasarana-form.component';
 
-const USAGE_PRESENTATION: Record<PrasaranaUsage, { tableCode: string; title: string; route: string }> = {
-  penelitian: { tableCode: '3.A.1', title: 'Sarana dan Prasarana Penelitian', route: '/kriteria-3/sarana-penelitian' },
-  pkm: { tableCode: '4.A.1', title: 'Sarana dan Prasarana PkM', route: '/kriteria-4/sarana-pkm' },
-  pendidikan: { tableCode: '5.2', title: 'Sarana Pendidikan', route: '/kriteria-5/sarana-pendidikan' },
+const USAGE_PRESENTATION: Record<PrasaranaUsage, { tableCode: string; title: string; route: string; importKey: string }> = {
+  penelitian: { tableCode: '3.A.1', title: 'Sarana dan Prasarana Penelitian', route: '/kriteria-3/sarana-penelitian', importKey: '3a1' },
+  pkm: { tableCode: '4.A.1', title: 'Sarana dan Prasarana PkM', route: '/kriteria-4/sarana-pkm', importKey: '4a1' },
+  pendidikan: { tableCode: '5.2', title: 'Sarana Pendidikan', route: '/kriteria-5/sarana-pendidikan', importKey: '52' },
 };
 
 const KEPEMILIKAN_LABEL: Record<'M' | 'W', string> = { M: 'M', W: 'W' };
@@ -61,7 +61,7 @@ export function PrasaranaWorkPanel({ usage, rows, tableStatus, openRecord, openR
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<PrasaranaRow | null>(null);
-  const { tableCode, title, route } = USAGE_PRESENTATION[usage];
+  const { tableCode, title, route, importKey } = USAGE_PRESENTATION[usage];
 
   /** Every sub-view of this panel is addressed by search param, so it survives a refresh. */
   function setParam(key: 'entri' | 'riwayat', value: string | null) {
@@ -117,7 +117,16 @@ export function PrasaranaWorkPanel({ usage, rows, tableStatus, openRecord, openR
 
   return (
     <div>
-      <TableWorkHeader tableCode={tableCode} title={title} status={tableStatus} previewHref={route.replace(/\/[^/]+$/, '/pratinjau')} addLabel="Prasarana" onAdd={readOnly ? undefined : () => setParam('entri', 'baru')} />
+      <TableWorkHeader
+        tableCode={tableCode}
+        title={title}
+        status={tableStatus}
+        previewHref={route.replace(/\/[^/]+$/, '/pratinjau')}
+        addLabel="Prasarana"
+        onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey={importKey}
+        importDisabled={readOnly}
+      />
       <CriterionTabs tables={tabs} activeCode={tableCode} />
 
       <div className="flex flex-col gap-4 rounded-md border border-border p-4">

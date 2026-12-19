@@ -2,8 +2,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import type { FileRef } from '@shared/types/file-ref.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { dosenTable } from '../../../db/tables/dosen.table';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
@@ -30,24 +28,16 @@ export type EwmpDetail = {
   bukti: FileRef[];
 };
 
-/**
- * One row of Tabel 1.A.4 for its form, or `null` when the id is unknown, belongs to another
- * prodi, has been deleted, or — for a DTPR — belongs to another Dosen (`buildOwnershipFilter`
- * narrows this exactly the way it narrows `listEwmpQuery`, since `ewmp.ownerMode` is `'dosen'`).
- */
+/** One row of Tabel 1.A.4 for its form, or `null` when unknown, another prodi, or deleted. */
 export async function getEwmpQuery(id: string): Promise<EwmpDetail | null> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('ewmp'));
-
-  const conditions = [eq(ewmpTable.id, id), eq(ewmpTable.prodiId, prodiId), isNull(ewmpTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const [row] = await db
     .select({ entry: ewmpTable, dosenNama: dosenTable.nama, dosenNidn: dosenTable.nidn })
     .from(ewmpTable)
     .innerJoin(dosenTable, eq(dosenTable.id, ewmpTable.dosenId))
-    .where(and(...conditions))
+    .where(and(eq(ewmpTable.id, id), eq(ewmpTable.prodiId, prodiId), isNull(ewmpTable.deletedAt)))
     .limit(1);
   if (!row) return null;
 

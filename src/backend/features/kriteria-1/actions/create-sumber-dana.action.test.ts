@@ -172,9 +172,9 @@ describe('createSumberDanaAction', () => {
     expect(row?.kind).toBe('sumber');
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-dana-csd', ['dtpr']));
-    expect(await createSumberDanaAction({ intent: 'draft', kategoriId: hibahId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createSumberDanaAction({ intent: 'draft', kategoriId: hibahId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createSumberDanaAction({ intent: 'draft', kategoriId: hibahId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

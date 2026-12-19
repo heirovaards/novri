@@ -8,6 +8,7 @@ import type { EntryHistoryRow } from '@backend/features/audit/queries/get-entry-
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
 import { NoPeriodState } from '../../../shared/components/layout/no-period-state.component';
 import { LockedPeriodBanner } from '../../../shared/components/layout/locked-period-banner.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { VisiMisiForm } from '../components/visi-misi-form.component';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,9 +25,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 6 Kesesuaian Visi, Misi (PRD §8.34, DESIGN §7.5). Only `entries.manage_all` (Kaprodi,
- * Admin Prodi) reaches this page — `visi_misi`'s `ownerMode` is `'prodi'`, so a DTPR could never
- * write this row even if the route let them in. `?riwayat=visi_misi:<id>` addresses the history
+ * Tabel 6 Kesesuaian Visi, Misi (PRD §8.34, DESIGN §7.5). Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `visi_misi` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by. `?riwayat=visi_misi:<id>` addresses the history
  * drawer, surviving a refresh.
  */
 export async function Table6VisiMisiScreen({ searchParams }: ScreenProps) {
@@ -56,7 +56,7 @@ export async function Table6VisiMisiScreen({ searchParams }: ScreenProps) {
 
   return (
     <div>
-      <PageHeader title="Kesesuaian Visi, Misi" status={record?.status} />
+      <PageHeader title="Kesesuaian Visi, Misi" status={record?.status} actions={<TableImportButton importKey="6" disabled={readOnly} />} />
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
       <VisiMisiForm
         record={record}

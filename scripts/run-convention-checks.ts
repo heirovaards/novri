@@ -2,6 +2,7 @@ import { checkSingleExport } from './check-single-export';
 import { checkUniqueStems } from './check-unique-stems';
 import { checkImportBoundaries } from './check-import-boundaries';
 import { checkRoutingFiles } from './check-routing-files';
+import { checkActionGuards } from './check-action-guards';
 
 export function runConventionChecks(): boolean {
   const checks: Array<[string, () => string[]]> = [
@@ -9,6 +10,7 @@ export function runConventionChecks(): boolean {
     ['unique stems', checkUniqueStems],
     ['import boundaries', checkImportBoundaries],
     ['routing files', checkRoutingFiles],
+    ['action guards', checkActionGuards],
   ];
 
   let hasViolations = false;

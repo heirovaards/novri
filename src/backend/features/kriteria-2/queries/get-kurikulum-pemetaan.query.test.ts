@@ -87,7 +87,7 @@ describe('getKurikulumPemetaanQuery', () => {
     expect(result?.warningNote).toBe('1 mata kuliah belum terpetakan sepenuhnya.');
   });
 
-  it('is reachable by curriculum.edit_own alone (a Dosen on 2.B.1/2.B.3)', async () => {
+  it('is reachable by a Dosen on 2.B.1/2.B.3', async () => {
     getSessionUser.mockResolvedValue({ ...actor(['dosen']), dosenId: 'dosen-gkp' });
     expect(await getKurikulumPemetaanQuery()).not.toBeNull();
   });

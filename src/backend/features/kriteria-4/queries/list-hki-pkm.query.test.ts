@@ -114,12 +114,13 @@ describe('listHkiPkmQuery', () => {
     expect(await listHkiPkmQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to their own rows', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertHki('Milik A PkM', dosenAId, ts1YearId);
     await insertHki('Milik B PkM', dosenBId, ts1YearId);
 
     getSessionUser.mockResolvedValue(actor('dtpr-a-hki-pkm', ['dtpr'], dosenAId));
     const rows = await listHkiPkmQuery();
-    expect(rows.map((row) => row.judul)).toEqual(['Milik A PkM']);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.judul)).toEqual(expect.arrayContaining(['Milik A PkM', 'Milik B PkM']));
   });
 });

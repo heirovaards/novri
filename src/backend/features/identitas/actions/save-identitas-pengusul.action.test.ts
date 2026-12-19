@@ -189,12 +189,22 @@ describe('saveIdentitasPengusulAction', () => {
     expect(result.fieldErrors?.namaPs).toBe('Wajib diisi.');
   });
 
-  it('refuses a DTPR, a Dosen and an absent session', async () => {
+  it('allows a DTPR and a Dosen, and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-idp-save', ['dtpr']));
-    expect(await saveIdentitasPengusulAction({ intent: 'draft', perguruanTinggi: 'X' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    const created = await saveIdentitasPengusulAction({ intent: 'draft', perguruanTinggi: 'X' });
+    expect(created).toMatchObject({ ok: true });
 
+    // The second write needs the row version the first one produced: this table is a single
+    // upsert-by-key row, so a stale version is a CONFLICT, not an authorisation failure.
     getSessionUser.mockResolvedValue(actor('dosen-idp-save', ['dosen']));
-    expect(await saveIdentitasPengusulAction({ intent: 'draft', perguruanTinggi: 'X' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(
+      await saveIdentitasPengusulAction({
+        intent: 'draft',
+        perguruanTinggi: 'X',
+        id: created.ok ? created.data.id : undefined,
+        rowVersion: created.ok ? created.data.rowVersion : undefined,
+      }),
+    ).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveIdentitasPengusulAction({ intent: 'draft', perguruanTinggi: 'X' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

@@ -106,9 +106,12 @@ describe('listRekognisiLulusanQuery', () => {
     expect(await listRekognisiLulusanQuery()).toEqual([]);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-rek-lsa', ['dosen']));
 
+    await expect(listRekognisiLulusanQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listRekognisiLulusanQuery()).rejects.toThrow();
   });
 });

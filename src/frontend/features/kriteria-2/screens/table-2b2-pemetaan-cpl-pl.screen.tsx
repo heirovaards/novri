@@ -35,9 +35,9 @@ const KRITERIA_2_TABLES: CriterionTab[] = [
 ];
 
 /**
- * Tabel 2.B.2 Pemetaan CPL-PL (PRD §8.15). `entries.manage_all` only — unlike 2.B.1/2.B.3, this
- * table has no `curriculum.edit_own`/Dosen access at all, so there is no per-row disabling to
- * compute here: every caller who reaches this screen may toggle every cell.
+ * Tabel 2.B.2 Pemetaan CPL-PL (PRD §8.15). Gated on `entries.manage_all`, which every role holds
+ * under PRD §5 D-21, and there is no per-row disabling to compute: every caller who reaches this
+ * screen may toggle every cell.
  */
 export async function Table2b2PemetaanCplPlScreen() {
   const user = await requireCapability('entries.manage_all');
@@ -53,7 +53,7 @@ export async function Table2b2PemetaanCplPlScreen() {
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.2" title="Pemetaan CPL dan PL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.2" title="Pemetaan CPL dan PL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b2" importDisabled={readOnly} />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.B.2" />
       {bar ? (
         <KurikulumPemetaanBar

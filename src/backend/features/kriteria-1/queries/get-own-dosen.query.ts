@@ -15,7 +15,7 @@ export type OwnDosenOption = { id: string; nama: string; nidn: string };
  * refuse on write, since a DTPR row's ownership check requires `user.dosenId`.
  */
 export async function getOwnDosenQuery(): Promise<OwnDosenOption | null> {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   if (!user.dosenId) return null;
 
   const [row] = await db.select({ id: dosenTable.id, nama: dosenTable.nama, nidn: dosenTable.nidn }).from(dosenTable).where(eq(dosenTable.id, user.dosenId)).limit(1);

@@ -8,6 +8,7 @@ import { signInSchema } from '@shared/schemas/auth/sign-in.schema';
 import { appRoutes } from '@shared/constants/app-routes';
 import type { ActionResult } from '@shared/types/action-result.type';
 import { authInstance } from '../../../auth/auth-instance';
+import { applyDemoSessionDeadline } from '../../../auth/apply-demo-session-deadline';
 import { getLandingPath } from '../../../auth/get-landing-path';
 import { loadUserRoles } from '../../../auth/load-user-roles';
 import { runAction } from '../../../shared/run-action';
@@ -56,6 +57,10 @@ export async function signInAction(input: unknown): Promise<ActionResult<{ redir
       }
       throw new DomainError('UNAUTHENTICATED', 'Email atau kata sandi salah.');
     }
+
+    // Demo mode cuts the session Better Auth just created down to a random lifetime. It is a
+    // no-op outside demo mode, so the ordinary SESSION_IDLE_MINUTES session is left alone.
+    await applyDemoSessionDeadline(result.token);
 
     const prodiId = await getCurrentProdiId();
     const roles = await loadUserRoles(result.user.id, prodiId);

@@ -49,21 +49,11 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 3.C.1 Kerjasama Penelitian (PRD §8.24). `?entri=<id>` / `?entri=baru` addresses the sheet
- * and `?riwayat=kerjasama:<id>` the history drawer, both surviving a refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR), unlike 3.A.1
- * (Prodi-owned, `entries.manage_all` only) — `kerjasama.ownerMode` is `'dosen_or_prodi'`.
- * `canManageAll` decides whether the form offers the full Penanggung Jawab picker (clearable to a
- * Prodi-owned row) or fixes it to the caller's own Dosen (`getOwnDosenQuery`), per PRD §8.24.
- * `canCreateMitra` (`master.manage`) decides whether the Mitra picker offers "Tambah mitra baru"
- * — a separate capability from `canManageAll`, even though both resolve to Kaprodi/Admin Prodi
- * today (`KerjasamaPenelitianForm`'s own doc comment has the reasoning). The real authorisation
- * for both still lives server-side (`assertEntryAccess`/`buildOwnershipFilter`,
- * `createMitraAction`'s own `requireActorCapability('master.manage')`).
+ * Tabel 3.C.1 Kerjasama Penelitian (PRD §8.24, §5 D-21). `?entri=<id>` / `?entri=baru` addresses
+ * the sheet and `?riwayat=kerjasama:<id>` the history drawer, both surviving a refresh.
  */
 export async function Table3c1KerjasamaPenelitianScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

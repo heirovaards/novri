@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import type { ActionResult, RuleViolation } from '@shared/types/action-result.type';
 import { DomainError } from './domain-error';
+import { logUnexpectedError } from './log-unexpected-error';
 
 export function toActionResult(error: unknown): ActionResult<never> {
   if (error instanceof DomainError) {
@@ -20,6 +21,6 @@ export function toActionResult(error: unknown): ActionResult<never> {
     return { ok: false, code: 'INVALID_INPUT', message: 'Data tidak valid.', fieldErrors };
   }
 
-  console.error(error);
-  return { ok: false, code: 'UNEXPECTED', message: 'Terjadi kesalahan. Coba lagi.' };
+  const { message } = logUnexpectedError(error);
+  return { ok: false, code: 'UNEXPECTED', message };
 }

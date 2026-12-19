@@ -14,14 +14,13 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  * A new row of Tabel 3.A.3 Pengembangan DTPR di Bidang Penelitian (PRD §8.23) — type E, year =
  * one of TS-2..TS, owner DTPR, evidence: required.
  *
- * `pengembangan_dtpr.ownerMode` is `'dosen'`, so the gate here is `entries.manage_own`, mirroring
- * `createEwmpAction`. Unlike EWMP's `academicYearId` (TS-only, set from the active period),
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21, mirroring `createEwmpAction`. Unlike EWMP's `academicYearId` (TS-only, set from the active period),
  * `academicYearId` here is a real user pick (`yearRange: 'ts2_ts'`) sent by the client — V-18
  * checks it falls inside TS-2..TS at save time, the same treatment `publikasi`/`hki` give theirs.
  */
 export async function createPengembanganDtprAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = pengembanganDtprSchema.parse(input);
 

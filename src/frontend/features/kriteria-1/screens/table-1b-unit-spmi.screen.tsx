@@ -51,9 +51,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
  * `?riwayat=spmi_unit:<id>` the history drawer, both surviving a refresh; `q`/`page`/`pageSize`
  * drive `listUnitSpmiQuery`'s server-side search and pagination (TRD §9.2's "standard recipe").
  *
- * Only `entries.manage_all` (Kaprodi, Admin Prodi) reaches this page (TRD §8's routing table):
- * `spmi_unit` is `ownerMode: 'prodi'`, so a DTPR's `entries.manage_own` could never write a row
- * here even if the route let them in.
+ * Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `spmi_unit` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by.
  */
 export async function Table1bUnitSpmiScreen({ searchParams }: ScreenProps) {
   const user = await requireCapability('entries.manage_all');

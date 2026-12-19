@@ -67,6 +67,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-hki-pkm-c', email: 'kaprodi-hki-pkm-c@test.local', name: 'Kaprodi Hki PkM C' });
   await createTestUserRow({ id: 'adminprodi-hki-pkm-c', email: 'adminprodi-hki-pkm-c@test.local', name: 'Admin Prodi Hki PkM C' });
   await createTestUserRow({ id: 'dtpr-hki-pkm-c', email: 'dtpr-hki-pkm-c@test.local', name: 'DTPR Hki PkM C' });
+  await createTestUserRow({ id: 'dosen-only-hki-pkm-c', email: 'dosen-only-hki-pkm-c@test.local', name: 'Test dosen-only-hki-pkm-c' });
 
   const [own] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019090', nama: 'Dr. Own Hki PkM' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019091', nama: 'Dr. Other Hki PkM' }).returning({ id: dosenTable.id });
@@ -145,14 +146,14 @@ describe('createHkiPkmAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('lets a DTPR create their own entry, and refuses one for another Dosen', async () => {
+  it('lets a DTPR create an entry for their own Dosen and for another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-hki-pkm-c', ['dtpr'], ownDosenId));
 
     const own = await createHkiPkmAction({ intent: 'draft', judul: 'Paten Mesin Kompos', dosenId: ownDosenId, academicYearId: ts1YearId });
     expect(own).toMatchObject({ ok: true, data: { status: 'draft' } });
 
     const forOther = await createHkiPkmAction({ intent: 'draft', judul: 'Paten Lain', dosenId: otherDosenId, academicYearId: ts1YearId });
-    expect(forOther).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(forOther).toMatchObject({ ok: true });
   });
 
   it('never writes a Tabel 3.C.3 row: `kind` is fixed to "pkm" regardless of input', async () => {
@@ -162,9 +163,9 @@ describe('createHkiPkmAction', () => {
     expect(row?.kind).toBe('pkm');
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-hki-pkm-c', ['dosen']));
-    expect(await createHkiPkmAction({ intent: 'draft', judul: 'Paten Mesin Kompos', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createHkiPkmAction({ intent: 'draft', judul: 'Paten Mesin Kompos', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createHkiPkmAction({ intent: 'draft', judul: 'Paten Mesin Kompos', dosenId: ownDosenId, academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

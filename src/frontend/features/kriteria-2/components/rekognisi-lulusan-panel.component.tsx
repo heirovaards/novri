@@ -151,6 +151,8 @@ export function RekognisiLulusanPanel({
         previewHref="/kriteria-2/pratinjau"
         addLabel="Rekognisi"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="2d"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.D" />
 

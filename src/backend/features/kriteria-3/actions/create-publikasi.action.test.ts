@@ -60,6 +60,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-publikasi-cpa', email: 'kaprodi-publikasi-cpa@test.local', name: 'Kaprodi Publikasi CPA' });
   await createTestUserRow({ id: 'adminprodi-publikasi-cpa', email: 'adminprodi-publikasi-cpa@test.local', name: 'Admin Prodi Publikasi CPA' });
   await createTestUserRow({ id: 'dtpr-publikasi-cpa', email: 'dtpr-publikasi-cpa@test.local', name: 'DTPR Publikasi CPA' });
+  await createTestUserRow({ id: 'dosen-only-publikasi-cpa', email: 'dosen-only-publikasi-cpa@test.local', name: 'Test dosen-only-publikasi-cpa' });
 
   const [own] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019040', nama: 'Dr. Own Publikasi' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019041', nama: 'Dr. Other Publikasi' }).returning({ id: dosenTable.id });
@@ -138,19 +139,19 @@ describe('createPublikasiAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('lets a DTPR create their own entry, and refuses one for another Dosen', async () => {
+  it('lets a DTPR create an entry for their own Dosen and for another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-publikasi-cpa', ['dtpr'], ownDosenId));
 
     const own = await createPublikasiAction({ intent: 'draft', dosenId: ownDosenId, judul: 'Deteksi Anomali Jaringan', academicYearId: ts1YearId });
     expect(own).toMatchObject({ ok: true, data: { status: 'draft' } });
 
     const forOther = await createPublikasiAction({ intent: 'draft', dosenId: otherDosenId, judul: 'Riset Lain', academicYearId: ts1YearId });
-    expect(forOther).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(forOther).toMatchObject({ ok: true });
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-publikasi-cpa', ['dosen']));
-    expect(await createPublikasiAction({ intent: 'draft', dosenId: ownDosenId, judul: 'Deteksi Anomali Jaringan', academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPublikasiAction({ intent: 'draft', dosenId: ownDosenId, judul: 'Deteksi Anomali Jaringan', academicYearId: ts1YearId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPublikasiAction({ intent: 'draft', dosenId: ownDosenId, judul: 'Deteksi Anomali Jaringan', academicYearId: ts1YearId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

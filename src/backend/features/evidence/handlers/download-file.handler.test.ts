@@ -66,10 +66,13 @@ describe('downloadFileHandler', () => {
     expect(Buffer.from(await response.arrayBuffer())).toEqual(samplePdfBytes());
   });
 
-  it('refuses another DTPR who neither uploaded it nor owns a linked entry', async () => {
+  it('allows another DTPR under PRD §5 D-21 and refuses a caller with no roles', async () => {
     const uploaded = await uploadAs(actor('dtpr-a', ['dtpr']));
 
     getSessionUser.mockResolvedValue(actor('dtpr-b', ['dtpr']));
+    expect((await download(uploaded.id)).status).toBe(200);
+
+    getSessionUser.mockResolvedValue(actor('dtpr-b', []));
     expect((await download(uploaded.id)).status).toBe(403);
   });
 

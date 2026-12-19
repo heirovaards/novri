@@ -128,8 +128,11 @@ describe('listKondisiMahasiswaQuery', () => {
     expect(cards.find((card) => card.year.label === 'TS')?.verifiedBaru).toBeNull();
   });
 
-  it('turns a reader without entries.manage_all away: mhs_kondisi has no personal owner', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-kondisi-lq', ['dtpr']));
+    await expect(listKondisiMahasiswaQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listKondisiMahasiswaQuery()).rejects.toThrow();
   });
 });

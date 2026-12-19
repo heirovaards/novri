@@ -25,7 +25,7 @@ import { getTridharmaKetua } from '../../tridharma/lib/get-tridharma-ketua';
  */
 export async function createDiseminasiPkmAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = diseminasiPkmSchema.parse(input);
 

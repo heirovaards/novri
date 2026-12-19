@@ -154,6 +154,8 @@ export function KerjasamaPenelitianPanel({
         previewHref="/kriteria-3/pratinjau"
         addLabel="Kerjasama"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="3c1"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={tabs} activeCode="3.C.1" />
 

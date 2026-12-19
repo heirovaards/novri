@@ -108,12 +108,13 @@ describe('listPublikasiQuery', () => {
     expect(await listPublikasiQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to their own rows', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertPublikasi('Milik A', dosenAId, ts1YearId);
     await insertPublikasi('Milik B', dosenBId, ts1YearId);
 
     getSessionUser.mockResolvedValue(actor('dtpr-a', ['dtpr'], dosenAId));
     const rows = await listPublikasiQuery();
-    expect(rows.map((row) => row.judul)).toEqual(['Milik A']);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.judul)).toEqual(expect.arrayContaining(['Milik A', 'Milik B']));
   });
 });

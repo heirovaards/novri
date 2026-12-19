@@ -42,6 +42,7 @@ beforeAll(async () => {
   tsYearId = years[4]!.id;
   await createTestUserRow({ id: 'adminprodi-toggle', email: 'adminprodi-toggle@test.local', name: 'Admin Prodi' });
   await createTestUserRow({ id: 'dosen-toggle', email: 'dosen-toggle@test.local', name: 'Dosen' });
+  await createTestUserRow({ id: 'dtpr-toggle', email: 'dtpr-toggle@test.local', name: 'Test dtpr-toggle' });
 });
 
 beforeEach(async () => {
@@ -116,20 +117,20 @@ describe('toggleMkProfilLulusanAction', () => {
     expect(await isMapped()).toBe(true);
   });
 
-  it('refuses a Dosen who does not teach the course', async () => {
+  it('lets a Dosen toggle a course they do not teach (D-21 removed per-owner filtering)', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-toggle', ['dosen'], dosenId));
 
     const result = await toggleMkProfilLulusanAction({ mataKuliahId: otherMataKuliahId, profilLulusanId, mapped: true });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
-  it('refuses a role with neither capability', async () => {
+  it('allows a DTPR, who now holds entries.manage_all', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-toggle', ['dtpr']));
 
     const result = await toggleMkProfilLulusanAction({ mataKuliahId, profilLulusanId, mapped: true });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('refuses a toggle while the period is locked', async () => {

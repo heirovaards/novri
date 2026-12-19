@@ -71,6 +71,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-pkm-cpa', email: 'kaprodi-pkm-cpa@test.local', name: 'Kaprodi PkM CPA' });
   await createTestUserRow({ id: 'adminprodi-pkm-cpa', email: 'adminprodi-pkm-cpa@test.local', name: 'Admin Prodi PkM CPA' });
   await createTestUserRow({ id: 'dtpr-pkm-cpa', email: 'dtpr-pkm-cpa@test.local', name: 'DTPR PkM CPA' });
+  await createTestUserRow({ id: 'dosen-only-pkm-cpa', email: 'dosen-only-pkm-cpa@test.local', name: 'Test dosen-only-pkm-cpa' });
 
   const [own] = await db.insert(dosenTable).values({ prodiId, nidn: '0402019030', nama: 'Dr. Own PkM' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0402019031', nama: 'Dr. Other PkM' }).returning({ id: dosenTable.id });
@@ -186,19 +187,19 @@ describe('createPkmAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('lets a DTPR create their own entry, and refuses one for another Dosen', async () => {
+  it('lets a DTPR create an entry for their own Dosen and for another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-pkm-cpa', ['dtpr'], ownDosenId));
 
     const own = await createPkmAction({ intent: 'draft', judul: 'PkM Desa Binaan', ketuaDosenId: ownDosenId });
     expect(own).toMatchObject({ ok: true, data: { status: 'draft' } });
 
     const forOther = await createPkmAction({ intent: 'draft', judul: 'PkM Lain', ketuaDosenId: otherDosenId });
-    expect(forOther).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(forOther).toMatchObject({ ok: true });
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-pkm-cpa', ['dosen']));
-    expect(await createPkmAction({ intent: 'draft', judul: 'PkM Desa Binaan', ketuaDosenId: ownDosenId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPkmAction({ intent: 'draft', judul: 'PkM Desa Binaan', ketuaDosenId: ownDosenId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPkmAction({ intent: 'draft', judul: 'PkM Desa Binaan', ketuaDosenId: ownDosenId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

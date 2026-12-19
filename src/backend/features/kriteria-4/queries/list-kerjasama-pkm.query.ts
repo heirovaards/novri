@@ -1,8 +1,6 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { kerjasamaDanaTable } from '../../../db/tables/kerjasama-dana.table';
@@ -27,25 +25,15 @@ export type KerjasamaPkmRow = {
 };
 
 /**
- * Every live row of Tabel 4.C.1 Kerjasama PkM, for the work screen's list — the `kind: 'pkm'`
- * twin of `listKerjasamaPenelitianQuery`, same shape throughout (`kerjasama` is `year_values`-
- * anchored, TRD §11: the parent row carries no period/year column of its own, so this reads
- * every live `kind: 'pkm'` row of the prodi and resolves TS-2/TS-1/TS from the active period's
- * `kerjasama_dana` children).
- *
- * Gated on `entries.manage_own`, then narrowed by `buildOwnershipFilter` the same way. Order per
- * PRD §8.29 ("identical to §8.24"): Judul A–Z.
+ * Every live row of Tabel 4.C.1 Kerjasama PkM, for the work screen's list. Order per PRD §8.29:
+ * Judul A–Z.
  */
 export async function listKerjasamaPkmQuery(): Promise<KerjasamaPkmRow[]> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('kerjasama'));
-
-  const conditions = [eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'pkm'), isNull(kerjasamaTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const records = await db
     .select({
@@ -61,7 +49,7 @@ export async function listKerjasamaPkmQuery(): Promise<KerjasamaPkmRow[]> {
     })
     .from(kerjasamaTable)
     .leftJoin(mitraTable, eq(mitraTable.id, kerjasamaTable.mitraId))
-    .where(and(...conditions))
+    .where(and(eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'pkm'), isNull(kerjasamaTable.deletedAt)))
     .orderBy(asc(kerjasamaTable.judul));
 
   const ids = records.map((record) => record.id);

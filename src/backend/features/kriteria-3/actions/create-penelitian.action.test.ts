@@ -71,6 +71,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-penelitian-cpa', email: 'kaprodi-penelitian-cpa@test.local', name: 'Kaprodi Penelitian CPA' });
   await createTestUserRow({ id: 'adminprodi-penelitian-cpa', email: 'adminprodi-penelitian-cpa@test.local', name: 'Admin Prodi Penelitian CPA' });
   await createTestUserRow({ id: 'dtpr-penelitian-cpa', email: 'dtpr-penelitian-cpa@test.local', name: 'DTPR Penelitian CPA' });
+  await createTestUserRow({ id: 'dosen-only-cpa', email: 'dosen-only-cpa@test.local', name: 'Test dosen-only-cpa' });
 
   const [own] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019030', nama: 'Dr. Own Penelitian' }).returning({ id: dosenTable.id });
   const [other] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019031', nama: 'Dr. Other Penelitian' }).returning({ id: dosenTable.id });
@@ -186,19 +187,19 @@ describe('createPenelitianAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('lets a DTPR create their own entry, and refuses one for another Dosen', async () => {
+  it('lets a DTPR create an entry for their own Dosen and for another (D-21 dropped per-owner limits)', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-penelitian-cpa', ['dtpr'], ownDosenId));
 
     const own = await createPenelitianAction({ intent: 'draft', judul: 'Riset Jaringan Saraf', ketuaDosenId: ownDosenId });
     expect(own).toMatchObject({ ok: true, data: { status: 'draft' } });
 
     const forOther = await createPenelitianAction({ intent: 'draft', judul: 'Riset Lain', ketuaDosenId: otherDosenId });
-    expect(forOther).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(forOther).toMatchObject({ ok: true });
   });
 
-  it('refuses a session lacking entries.manage_own and an absent session', async () => {
+  it('allows every signed-in role and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-only-cpa', ['dosen']));
-    expect(await createPenelitianAction({ intent: 'draft', judul: 'Riset Jaringan Saraf', ketuaDosenId: ownDosenId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createPenelitianAction({ intent: 'draft', judul: 'Riset Jaringan Saraf', ketuaDosenId: ownDosenId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createPenelitianAction({ intent: 'draft', judul: 'Riset Jaringan Saraf', ketuaDosenId: ownDosenId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

@@ -8,6 +8,7 @@ import { formatFileSize } from '@shared/format/format-file-size';
 import { cn } from 'cn';
 import { Button } from '../ui/button';
 import { Progress } from '../ui/progress';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { useFileUpload } from '../../hooks/use-file-upload';
 import { EvidencePickerDialog } from '../../../features/evidence/components/evidence-picker-dialog.component';
 
@@ -79,9 +80,16 @@ export function EvidenceUploader({
               </a>
               <span className="text-muted-foreground shrink-0 text-xs">{formatFileSize(file.size)}</span>
               {readOnly ? null : (
-                <Button type="button" variant="ghost" size="icon" aria-label={`Hapus ${file.name}`} onClick={() => removeFile(file.id)}>
-                  <X aria-hidden className="size-4" />
-                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Hapus ${file.name}`} onClick={() => removeFile(file.id)}>
+                        <X aria-hidden className="size-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{`Hapus ${file.name}`}</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </li>
           ))}

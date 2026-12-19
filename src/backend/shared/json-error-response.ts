@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { ActionErrorCode } from '@shared/types/action-result.type';
 import { DomainError } from './domain-error';
+import { logUnexpectedError } from './log-unexpected-error';
 
 const STATUS_BY_CODE: Record<ActionErrorCode, number> = {
   UNAUTHENTICATED: 401,
@@ -21,6 +22,6 @@ export function jsonErrorResponse(error: unknown): NextResponse {
     return NextResponse.json({ code: error.code, message: error.message }, { status: STATUS_BY_CODE[error.code] });
   }
 
-  console.error(error);
-  return NextResponse.json({ code: 'UNEXPECTED', message: 'Terjadi kesalahan. Coba lagi.' }, { status: 500 });
+  const { refId, message } = logUnexpectedError(error);
+  return NextResponse.json({ code: 'UNEXPECTED', message, refId }, { status: 500 });
 }

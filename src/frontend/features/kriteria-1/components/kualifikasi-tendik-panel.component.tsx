@@ -143,6 +143,8 @@ export function KualifikasiTendikPanel({
         previewHref="/kriteria-1/pratinjau"
         addLabel="Tenaga Kependidikan"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="1a5"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.A.5" />
 

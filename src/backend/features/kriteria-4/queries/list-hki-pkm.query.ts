@@ -1,8 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { buildYearRank } from '../../../lkps/compilers/helpers/build-year-rank';
 import { loadEntryEvidenceMap } from '../../../lkps/compilers/helpers/load-entry-evidence-map';
 import { db } from '../../../db/client';
@@ -31,22 +29,14 @@ export type HkiPkmRow = {
 
 /**
  * Every live row of Tabel 4.C.3 Perolehan HKI PkM (`kind: 'pkm'`) in the active period, for
- * `HkiPkmPanel` — the `kind: 'pkm'` twin of `listHkiPenelitianQuery`. `tridharmaId` here links to
- * a 4.A.2 PkM row ("PkM terkait"), same column as the Penelitian side's "Penelitian terkait".
- *
- * Gated on `entries.manage_own`, then narrowed by `buildOwnershipFilter`. Ordered by Tahun, then
- * Judul (PRD §8.31, "identical to §8.26").
+ * `HkiPkmPanel`. Ordered by Tahun, then Judul (PRD §8.31).
  */
 export async function listHkiPkmQuery(): Promise<HkiPkmRow[]> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('hki'));
-
-  const conditions = [eq(hkiTable.prodiId, prodiId), eq(hkiTable.kind, 'pkm'), isNull(hkiTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const rows = await db
     .select({ entry: hkiTable, dosenNama: dosenTable.nama, jenisLabel: refOptionTable.label, tridharmaJudul: tridharmaTable.judul })
@@ -54,7 +44,7 @@ export async function listHkiPkmQuery(): Promise<HkiPkmRow[]> {
     .innerJoin(dosenTable, eq(dosenTable.id, hkiTable.dosenId))
     .leftJoin(refOptionTable, eq(refOptionTable.id, hkiTable.jenisId))
     .leftJoin(tridharmaTable, eq(tridharmaTable.id, hkiTable.tridharmaId))
-    .where(and(...conditions))
+    .where(and(eq(hkiTable.prodiId, prodiId), eq(hkiTable.kind, 'pkm'), isNull(hkiTable.deletedAt)))
     .orderBy(buildYearRank(hkiTable.academicYearId, period), asc(hkiTable.judul));
 
   const evidenceMap = await loadEntryEvidenceMap(

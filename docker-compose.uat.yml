@@ -1,0 +1,70 @@
+# UAT deployment stack (Phase 18 Step 7, TRD §21).
+# NOTE: Authored to specification and UNVERIFIED on the Windows development machine,
+# where GlobalProtect blocks Hyper-V/WSL2 virtual switch creation so Docker cannot start.
+# See docs/RUNBOOK.md for the verified native PostgreSQL path as well as usage of this file.
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lkps}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lkps}
+      POSTGRES_DB: ${POSTGRES_DB:-lkps}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lkps} -d ${POSTGRES_DB:-lkps}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  init:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: build
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-lkps}:${POSTGRES_PASSWORD:-lkps}@db:5432/${POSTGRES_DB:-lkps}
+      UAT_ADMIN_EMAIL: ${UAT_ADMIN_EMAIL:-}
+      UAT_ADMIN_PASSWORD: ${UAT_ADMIN_PASSWORD:-}
+      UAT_ADMIN_NAME: ${UAT_ADMIN_NAME:-[Admin Sistem]}
+      UAT_ADMIN_MUST_CHANGE_PASSWORD: ${UAT_ADMIN_MUST_CHANGE_PASSWORD:-true}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      TZ: ${TZ:-Asia/Jakarta}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "pnpm db:migrate && pnpm exec tsx scripts/seed-uat.ts"]
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runner
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-lkps}:${POSTGRES_PASSWORD:-lkps}@db:5432/${POSTGRES_DB:-lkps}
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_PATH: /data/uploads
+      TZ: ${TZ:-Asia/Jakarta}
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - uploads:/data/uploads
+
+volumes:
+  pgdata: {}
+  uploads: {}

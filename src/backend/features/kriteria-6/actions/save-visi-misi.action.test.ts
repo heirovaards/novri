@@ -124,9 +124,9 @@ describe('saveVisiMisiAction', () => {
     expect(result).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-vm-save', ['dtpr']));
-    expect(await saveVisiMisiAction({ intent: 'draft' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await saveVisiMisiAction({ intent: 'draft' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveVisiMisiAction({ intent: 'draft' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

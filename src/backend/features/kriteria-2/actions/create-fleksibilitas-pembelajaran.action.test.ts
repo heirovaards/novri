@@ -178,9 +178,9 @@ describe('createFleksibilitasPembelajaranAction', () => {
     expect(second.violations).toContainEqual({ ruleId: 'V-22', severity: 'error', field: 'bentukId', message: 'Bentuk pembelajaran ini sudah ada di tabel ini.' });
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-flx-csa', ['dtpr']));
-    expect(await createFleksibilitasPembelajaranAction({ intent: 'draft', bentukId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createFleksibilitasPembelajaranAction({ intent: 'draft', bentukId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createFleksibilitasPembelajaranAction({ intent: 'draft', bentukId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

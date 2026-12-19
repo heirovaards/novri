@@ -14,16 +14,12 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  * A new row of Tabel 1.A.4 Rata-rata Beban DTPR per semester (EWMP) pada TS (PRD §8.8) — type E,
  * year = TS, owner DTPR, evidence: optional internal.
  *
- * `ewmp.ownerMode` is `'dosen'`, so the gate here is `entries.manage_own` — the lower bar every
- * submitting role holds (Kaprodi, Admin Prodi, DTPR), mirroring `submit-entry.action.ts` — not
- * `entries.manage_all`, or a DTPR could never reach this action. `saveEntry`'s own
- * `assertEntryAccess` then tightens: a DTPR may only claim their own `dosenId` as owner, while
- * Kaprodi/Admin Prodi (who separately hold `entries.manage_all`) may claim any Dosen's.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21. `assertEntryAccess` no
+ * longer narrows by owner either, so any role may claim any Dosen as this row's owner.
  *
  * `ownerDosenId: data.dosenId` is the generic workflow owner column every `workflowColumns()`
  * table carries (`owner_dosen_id`), distinct from the domain field `dosenId` ("Nama DTPR") stored
- * in `values` — the same split `buildOwnershipFilter`/`assertEntryAccess` read for every
- * `ownerMode: 'dosen'` entity.
+ * in `values` — the same split `assertEntryAccess` reads for every `ownerMode: 'dosen'` entity.
  *
  * `academicYearId` is set here from the active period rather than taken from the client — the
  * table is TS-only (`yearRange: 'ts'`), the same treatment `kualifikasiTendikSchema`'s action
@@ -32,7 +28,7 @@ import { assertPeriodOpen } from '../../period/lib/assert-period-open';
  */
 export async function createEwmpAction(input: unknown): Promise<ActionResult<SaveEntryResult>> {
   return runAction(async () => {
-    const actor = await requireActorCapability('entries.manage_own');
+    const actor = await requireActorCapability('entries.manage_all');
     const prodiId = await getCurrentProdiId();
     const data = ewmpSchema.parse(input);
 

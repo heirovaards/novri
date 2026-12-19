@@ -105,9 +105,12 @@ describe('listTataKelolaQuery', () => {
     expect(rows[0]).toMatchObject({ evidenceCount: 1 });
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-tk-lq', ['dosen']));
 
+    await expect(listTataKelolaQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listTataKelolaQuery()).rejects.toThrow();
   });
 });

@@ -12,7 +12,10 @@ export function NotFoundScreen() {
           <h1 className="text-lg font-bold">Halaman tidak ditemukan</h1>
         </div>
         <p className="text-muted-foreground text-sm">Alamat yang Anda buka tidak ada dalam Sistem Informasi LKPS.</p>
-        <Link href={appRoutes.dashboard} className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium">
+        <Link
+          href={appRoutes.dashboard}
+          className="bg-primary text-primary-foreground focus-visible:outline-ring rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
           Kembali ke Dashboard
         </Link>
       </div>

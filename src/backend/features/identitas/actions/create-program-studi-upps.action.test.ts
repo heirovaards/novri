@@ -138,9 +138,9 @@ describe('createProgramStudiUppsAction', () => {
     expect(await createProgramStudiUppsAction({ intent: 'draft', jenisProgram: 'Sarjana', namaPs: '  ' })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a DTPR and an absent session', async () => {
+  it('allows a DTPR and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-idp-psc', ['dtpr']));
-    expect(await createProgramStudiUppsAction({ intent: 'draft', jenisProgram: 'Sarjana', namaPs: 'X' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createProgramStudiUppsAction({ intent: 'draft', jenisProgram: 'Sarjana', namaPs: 'X' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createProgramStudiUppsAction({ intent: 'draft', jenisProgram: 'Sarjana', namaPs: 'X' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

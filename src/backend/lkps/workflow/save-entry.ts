@@ -6,6 +6,7 @@ import type { RuleViolation } from '@shared/types/action-result.type';
 import type { SessionUser } from '@shared/types/session-user.type';
 import { assertEntryAccess } from '../../auth/assert-entry-access';
 import { logAppEvent } from '../../features/audit/lib/log-app-event';
+import { dispatchWorkflowNotification } from '../../features/notifications/lib/dispatch-workflow-notification';
 import { assertPeriodOpen } from '../../features/period/lib/assert-period-open';
 import { syncEntryEvidence } from '../../features/evidence/lib/sync-entry-evidence';
 import { periodTableFlagTable } from '../../db/tables/period-table-flag.table';
@@ -58,7 +59,7 @@ export async function saveEntry(input: SaveEntryInput): Promise<SaveEntryResult>
   const config = getEntityConfig(input.entityType);
   const prodiId = input.user.prodiId;
 
-  return withActor(input.user.id, async (tx) => {
+  const { saveResult, tableLabel } = await withActor(input.user.id, async (tx) => {
     // 1. The period gate. Master data stays editable in a locked period; entries do not.
     const period = await assertPeriodOpen(tx, prodiId);
 
@@ -137,18 +138,40 @@ export async function saveEntry(input: SaveEntryInput): Promise<SaveEntryResult>
     }
 
     // An entry existing contradicts "nothing to report", so the flag goes (PRD §4.7, D-19).
-    await clearNihilFlags(tx, config.tableCodes(row), period.id, input.user.id, prodiId);
+    const tableCodes = config.tableCodes(row);
+    await clearNihilFlags(tx, tableCodes, period.id, input.user.id, prodiId);
 
     // 8.
     revalidateTablePaths(input.entityType, row);
 
+    const firstCode = tableCodes[0];
+    const tableDef = firstCode ? getTableDefinition(firstCode) : null;
+    const label = tableDef ? `Tabel ${tableDef.code} (${tableDef.title})` : undefined;
+
     return {
-      id: entryId,
-      status: patch.status,
-      rowVersion: Number(row.rowVersion ?? 1),
-      violations,
+      saveResult: {
+        id: entryId,
+        status: patch.status,
+        rowVersion: Number(row.rowVersion ?? 1),
+        violations,
+      } satisfies SaveEntryResult,
+      tableLabel: label,
     };
   });
+
+  if (saveResult.status === 'submitted') {
+    await dispatchWorkflowNotification({
+      kind: 'submitted',
+      prodiId,
+      entityType: input.entityType,
+      entityId: saveResult.id,
+      actorUserId: input.user.id,
+      actorName: input.user.name,
+      tableLabel,
+    });
+  }
+
+  return saveResult;
 }
 
 async function loadExisting(tx: Tx, table: PgTable, idColumn: PgColumn, prodiColumn: PgColumn, id: string, prodiId: string): Promise<Record<string, unknown> | null> {

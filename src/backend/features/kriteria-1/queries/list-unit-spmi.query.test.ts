@@ -114,10 +114,13 @@ describe('listUnitSpmiQuery', () => {
     expect((await listUnitSpmiQuery(filters())).rows).toHaveLength(0);
   });
 
-  it('turns a reader without entries.manage_all away: spmi_unit has no personal owner', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     await insertUnit({ level: 'PT' });
     getSessionUser.mockResolvedValue(actor('dtpr-spmi-lq', ['dtpr']));
 
+    await expect(listUnitSpmiQuery(filters())).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listUnitSpmiQuery(filters())).rejects.toThrow();
   });
 });

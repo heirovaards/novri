@@ -17,12 +17,11 @@ export type LinkedOutputRow = { entityType: 'publikasi' | 'hki' | 'diseminasi'; 
  * versa for `diseminasi` — so `LinkedOutputsPanel` can render whichever sections are non-empty
  * without being told which table it is on.
  *
- * Gated on `entries.manage_own`, the same bar as the parent entry's own form: the caller has
- * already proven access to the Penelitian/PkM itself by having its sheet open, so this read-only
- * relationship list is not re-scoped to "own" rows only.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21, the same bar as the parent
+ * entry's own form.
  */
 export async function listLinkedOutputsQuery(tridharmaId: string): Promise<LinkedOutputRow[]> {
-  await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
 
   const [publikasi, hki, diseminasi] = await Promise.all([

@@ -165,9 +165,9 @@ describe('createUnitSpmiAction', () => {
     );
   });
 
-  it('refuses a DTPR (spmi_unit is owner Prodi) and an absent session', async () => {
+  it('allows a DTPR on spmi_unit (owner Prodi) and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-spmi-c', ['dtpr']));
-    expect(await createUnitSpmiAction({ intent: 'draft', level: 'PT' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createUnitSpmiAction({ intent: 'draft', level: 'PT' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createUnitSpmiAction({ intent: 'draft', level: 'PT' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

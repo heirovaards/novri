@@ -4,7 +4,7 @@ import { db } from '../../../db/client';
 import { DomainError } from '../../../shared/domain-error';
 import type { ImportJobRow } from './save-import-job';
 
-export type ImportJob = { id: string; prodiId: string; entity: 'dosen' | 'mahasiswa'; headers: string[]; rows: ImportJobRow[] };
+export type ImportJob = { id: string; prodiId: string; entity: string; headers: string[]; rows: ImportJobRow[] };
 
 export async function loadImportJob(jobId: string, params: { prodiId: string; createdBy: string }): Promise<ImportJob> {
   const [row] = await db
@@ -16,5 +16,5 @@ export async function loadImportJob(jobId: string, params: { prodiId: string; cr
   if (!row) throw new DomainError('NOT_FOUND', 'Berkas impor tidak ditemukan atau telah berakhir.');
 
   const payload = row.payload as { headers: string[]; rows: ImportJobRow[] };
-  return { id: row.id, prodiId: row.prodiId, entity: row.entity as 'dosen' | 'mahasiswa', headers: payload.headers, rows: payload.rows };
+  return { id: row.id, prodiId: row.prodiId, entity: row.entity, headers: payload.headers, rows: payload.rows };
 }

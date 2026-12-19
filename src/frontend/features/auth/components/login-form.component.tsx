@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { signInSchema } from '@shared/schemas/auth/sign-in.schema';
 import { signInAction } from '@backend/features/auth/actions/sign-in.action';
 import { useActionForm } from '../../../shared/hooks/use-action-form';
@@ -47,16 +47,17 @@ export function LoginForm() {
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
           >
-            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            {showPassword ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
           </button>
         }
       >
         <Input type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Masukkan kata sandi" {...form.register('password')} className="h-10 pr-10" />
       </FormField>
       <Button type="submit" className="h-10 w-full" disabled={isSubmitting}>
+        {isSubmitting ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
         Masuk
       </Button>
       <p className="text-center text-sm text-muted-foreground">Lupa kata sandi? Hubungi Admin Sistem.</p>

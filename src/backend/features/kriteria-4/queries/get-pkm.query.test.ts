@@ -101,9 +101,9 @@ describe('getPkmQuery', () => {
     expect(await getPkmQuery(penelitian!.id)).toBeNull();
   });
 
-  it("narrows a DTPR to nothing when the row isn't theirs", async () => {
+  it("lets a DTPR read a row that is not theirs (D-21 removed per-owner filtering)", async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-pkm-other', ['dtpr'], anggotaId));
-    expect(await getPkmQuery(pkmId)).toBeNull();
+    expect(await getPkmQuery(pkmId)).not.toBeNull();
   });
 
   it('lets the Ketua DTPR read their own row', async () => {

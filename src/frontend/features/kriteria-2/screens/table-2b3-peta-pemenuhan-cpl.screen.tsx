@@ -38,15 +38,10 @@ function kriteria2Tables(canManageAll: boolean): CriterionTab[] {
 }
 
 /**
- * Tabel 2.B.3 Peta Pemenuhan CPL (PRD §8.16). Reachable by every role holding `curriculum.edit_own`
- * (Kaprodi, Admin Prodi, Dosen) — the same EWMP-precedent shape `table-1a4-ewmp.screen.tsx` uses
- * for `entries.manage_own`, since this one capability already covers every role that may reach
- * 2.B.1/2.B.3. `canPerform(user, 'entries.manage_all')` decides the bar's "Ajukan Pemetaan"
- * visibility and each option's edit permission inside the editor, exactly as the PRD's design
- * decisions fix.
+ * Tabel 2.B.3 Peta Pemenuhan CPL (PRD §8.16, §5 D-21).
  */
 export async function Table2b3PetaPemenuhanCplScreen() {
-  const user = await requireCapability('curriculum.edit_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;
@@ -61,7 +56,7 @@ export async function Table2b3PetaPemenuhanCplScreen() {
   return (
     <div>
       {readOnly && period.lockedAt ? <LockedPeriodBanner tsLabel={period.ts.label} lockedAt={period.lockedAt} /> : null}
-      <TableWorkHeader tableCode="2.B.3" title="Peta Pemenuhan CPL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.B.3" title="Peta Pemenuhan CPL" status={tableStatus?.status} previewHref="/kriteria-2/pratinjau" importKey="2b3" importDisabled={readOnly} />
       <CriterionTabs tables={kriteria2Tables(canManageAll)} activeCode="2.B.3" />
       <div className="flex flex-col gap-4">
         <KurikulumPemetaanBar

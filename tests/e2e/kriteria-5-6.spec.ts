@@ -98,7 +98,7 @@ test('Kriteria 5 & 6: Admin Prodi submits a Tata Kelola entry and the Visi Misi 
   await kaprodiPage.getByRole('button', { name: 'Verifikasi Semua' }).click();
   await expect(kaprodiPage.getByText('2 entri terverifikasi.')).toBeVisible();
 
-  // The 5.1 and 6 previews (Kaprodi/Admin Prodi only) show the new row and the edited record.
+  // The 5.1 and 6 previews show the new row and the edited record.
   await kaprodiPage.goto('/kriteria-5/pratinjau');
   await kaprodiPage.getByRole('button', { name: /5\.1/ }).click();
   await expect(kaprodiPage.getByRole('region', { name: /5\.1/ }).getByText(namaSistem)).toBeVisible();

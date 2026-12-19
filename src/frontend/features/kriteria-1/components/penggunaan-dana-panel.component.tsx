@@ -144,6 +144,8 @@ export function PenggunaanDanaPanel({
         previewHref="/kriteria-1/pratinjau"
         addLabel="Penggunaan Dana"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="1a3"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_1_TABLES} activeCode="1.A.3" />
 

@@ -73,20 +73,23 @@ export function CplCpmkAccordion({ rows }: { rows: CplWithCpmkRow[] }) {
             const visibleCpmk = cpl.cpmk.filter((item) => showArchived || item.active);
             return (
               <AccordionItem key={cpl.id} value={cpl.id}>
-                <AccordionTrigger>
-                  <div className="flex flex-1 flex-wrap items-center justify-between gap-2 pr-2">
-                    <div className="flex flex-col gap-0.5 text-left">
-                      <span className="font-semibold">{cpl.kode}</span>
-                      <span className="text-sm text-muted-foreground">{cpl.deskripsi}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
+                {/* "Ubah" sits beside the trigger, never inside it: a <button> nested in the
+                    trigger's own <button> is invalid HTML and a serious axe `nested-interactive`
+                    finding, and Tab cannot reach the inner control reliably. */}
+                <div className="flex items-center gap-2">
+                  <AccordionTrigger className="pr-2">
+                    <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-col gap-0.5 text-left">
+                        <span className="font-semibold">{cpl.kode}</span>
+                        <span className="text-sm text-muted-foreground">{cpl.deskripsi}</span>
+                      </div>
                       <StatusBadge status={cpl.active ? 'active' : 'inactive'} />
-                      <Button type="button" variant="outline" size="sm" onClick={(event) => { event.stopPropagation(); setCplSheet(cpl); }}>
-                        Ubah
-                      </Button>
                     </div>
-                  </div>
-                </AccordionTrigger>
+                  </AccordionTrigger>
+                  <Button type="button" variant="outline" size="sm" aria-label={`Ubah ${cpl.kode}`} onClick={() => setCplSheet(cpl)}>
+                    Ubah
+                  </Button>
+                </div>
                 <AccordionContent>
                   <div className="flex flex-col gap-2">
                     {visibleCpmk.length === 0 ? (

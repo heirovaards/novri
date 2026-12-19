@@ -112,7 +112,7 @@ export function KondisiMahasiswaPanel({ cards, tableStatus, selectedYearId, isKa
 
   return (
     <div>
-      <TableWorkHeader tableCode="2.A.3" title="Kondisi Jumlah Mahasiswa" status={tableStatus} previewHref="/kriteria-2/pratinjau" />
+      <TableWorkHeader tableCode="2.A.3" title="Kondisi Jumlah Mahasiswa" status={tableStatus} previewHref="/kriteria-2/pratinjau" importKey="2a3" importDisabled={readOnly} />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.A.3" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">

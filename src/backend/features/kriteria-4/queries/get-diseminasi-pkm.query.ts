@@ -2,8 +2,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import type { FileRef } from '@shared/types/file-ref.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { diseminasiTable } from '../../../db/tables/diseminasi.table';
 import { dosenTable } from '../../../db/tables/dosen.table';
@@ -27,26 +25,17 @@ export type DiseminasiPkmDetail = {
   bukti: FileRef[];
 };
 
-/**
- * One row of Tabel 4.C.2 for its form, or `null` when the id is unknown, belongs to another
- * prodi, has been deleted, or — for a DTPR no longer this PkM's Ketua — is no longer theirs
- * (`buildOwnershipFilter` narrows this exactly the way it narrows `getPengembanganDtprQuery`,
- * since `diseminasi.ownerMode` is `'dosen'`).
- */
+/** One row of Tabel 4.C.2 for its form, or `null` when unknown, another prodi, or deleted. */
 export async function getDiseminasiPkmQuery(id: string): Promise<DiseminasiPkmDetail | null> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('diseminasi'));
-
-  const conditions = [eq(diseminasiTable.id, id), eq(diseminasiTable.prodiId, prodiId), isNull(diseminasiTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const [row] = await db
     .select({ entry: diseminasiTable, pkmJudul: tridharmaTable.judul, dosenNama: dosenTable.nama })
     .from(diseminasiTable)
     .innerJoin(tridharmaTable, eq(tridharmaTable.id, diseminasiTable.tridharmaId))
     .innerJoin(dosenTable, eq(dosenTable.id, diseminasiTable.ownerDosenId))
-    .where(and(...conditions))
+    .where(and(eq(diseminasiTable.id, id), eq(diseminasiTable.prodiId, prodiId), isNull(diseminasiTable.deletedAt)))
     .limit(1);
   if (!row) return null;
 

@@ -38,12 +38,22 @@ export function FilterBar({
       {onSearchChange ? (
         <div className="relative min-w-[200px] flex-1">
           <Search aria-hidden className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={value} onChange={(event) => setValue(event.target.value)} placeholder="Cari…" className="pl-8" />
+          <Input
+            aria-label="Cari"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            placeholder="Cari…"
+            className="pl-8"
+          />
         </div>
       ) : null}
       {children}
       {hasActiveFilters && onReset ? (
-        <button type="button" onClick={onReset} className="text-sm text-primary underline-offset-4 hover:underline">
+        <button
+          type="button"
+          onClick={onReset}
+          className="rounded-sm text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Reset
         </button>
       ) : null}

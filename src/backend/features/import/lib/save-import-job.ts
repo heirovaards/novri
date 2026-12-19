@@ -9,7 +9,7 @@ export type ImportJobRow = { row: number; raw: Record<string, string>; result: I
 export async function saveImportJob(params: {
   prodiId: string;
   createdBy: string;
-  entity: 'dosen' | 'mahasiswa';
+  entity: string;
   headers: string[];
   rows: ImportJobRow[];
 }): Promise<{ id: string; expiresAt: Date }> {

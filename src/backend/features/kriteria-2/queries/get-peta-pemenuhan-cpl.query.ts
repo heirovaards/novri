@@ -1,12 +1,10 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
-import { canPerform } from '@shared/permissions/can-perform';
 import { requireCapability } from '../../../auth/require-capability';
 import { db } from '../../../db/client';
 import { cplTable } from '../../../db/tables/cpl.table';
 import { cpmkTable } from '../../../db/tables/cpmk.table';
 import { cpmkMkTable } from '../../../db/tables/cpmk-mk.table';
 import { mataKuliahTable } from '../../../db/tables/mata-kuliah.table';
-import { mkDosenTable } from '../../../db/tables/mk-dosen.table';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
 
 export type PetaPemenuhanCplMataKuliah = { id: string; kode: string; semester: number };
@@ -21,22 +19,15 @@ export type PetaPemenuhanCplData = {
 };
 
 /**
- * The editor's data for 2.B.3 (PRD §8.16): active CPL -> active CPMK -> its currently-mapped
- * active Mata Kuliah, plus the full active-Mata-Kuliah option list the multi-pick adds from.
- * Archived CPL/CPMK/Mata Kuliah rows are excluded entirely (PRD: archived master rows are
- * excluded from matrices and compilers) rather than shown with an `active` flag, unlike the
- * master CPL/CPMK admin query this otherwise resembles — that screen manages archival, this one
- * only maps already-active rows.
- *
- * `canEdit` on each option is per-caller: always true for `entries.manage_all`, otherwise only
- * for the courses the caller's own `dosenId` teaches (`mk_dosen`) — the same ownership
- * `assertMataKuliahPengampu` enforces server-side; this is the read-side mirror that lets the
- * editor grey out and tooltip a Dosen's non-own options instead of letting them try and fail.
+ * The editor's data for 2.B.3 (PRD §8.16, §5 D-21): active CPL -> active CPMK -> its
+ * currently-mapped active Mata Kuliah, plus the full active-Mata-Kuliah option list the
+ * multi-pick adds from. Archived CPL/CPMK/Mata Kuliah rows are excluded entirely. Under D-21
+ * every role holds `entries.manage_all`, so every option has `canEdit: true`.
  */
 export async function getPetaPemenuhanCplQuery(): Promise<PetaPemenuhanCplData> {
-  const user = await requireCapability('curriculum.edit_own');
+  await requireCapability('entries.manage_all');
   const prodiId = await getCurrentProdiId();
-  const canManageAll = canPerform(user, 'entries.manage_all');
+  const canManageAll = true;
 
   const cplRows = await db
     .select()
@@ -49,15 +40,9 @@ export async function getPetaPemenuhanCplQuery(): Promise<PetaPemenuhanCplData> 
     .where(and(eq(mataKuliahTable.prodiId, prodiId), isNull(mataKuliahTable.archivedAt)))
     .orderBy(asc(mataKuliahTable.kode));
 
-  const ownMataKuliahIds = new Set<string>();
-  if (!canManageAll && user.dosenId) {
-    const ownRows = await db.select({ mataKuliahId: mkDosenTable.mataKuliahId }).from(mkDosenTable).where(eq(mkDosenTable.dosenId, user.dosenId));
-    for (const row of ownRows) ownMataKuliahIds.add(row.mataKuliahId);
-  }
-
   const mataKuliahOptions: PetaPemenuhanCplMataKuliahOption[] = mataKuliahRows.map((row) => ({
     ...row,
-    canEdit: canManageAll || ownMataKuliahIds.has(row.id),
+    canEdit: true,
   }));
   const mataKuliahById = new Map(mataKuliahRows.map((row) => [row.id, row]));
 

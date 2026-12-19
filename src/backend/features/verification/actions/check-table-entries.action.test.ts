@@ -121,33 +121,28 @@ describe('checkTableEntriesAction', () => {
     expect(result.data.entries).toHaveLength(1);
   });
 
-  it('narrows a DTPR to their own rows', async () => {
+  it('lets a DTPR check every row in a table including prodi-owned tables (PRD §5 D-21)', async () => {
     await insertEwmp(ownDosenId, completeSks);
     await insertEwmp(otherDosenId, completeSks);
-
-    getSessionUser.mockResolvedValue(actor('dtpr-c', ['dtpr'], ownDosenId));
-    const result = await checkTableEntriesAction({ tableCode: '1.A.4' });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.data.entries).toHaveLength(1);
-    expect(result.data.entries[0]?.summary).toBe('EWMP Dr. Own · TS');
-  });
-
-  it('gives a DTPR nothing on a prodi-owned table', async () => {
     await db.insert(pimpinanUnitTable).values({ prodiId, periodId, unitKerja: 'UPPS', namaKetua: 'Ketua A' });
 
     getSessionUser.mockResolvedValue(actor('dtpr-c', ['dtpr'], ownDosenId));
-    const result = await checkTableEntriesAction({ tableCode: '1.A.1' });
+    const ewmpResult = await checkTableEntriesAction({ tableCode: '1.A.4' });
+    expect(ewmpResult.ok).toBe(true);
+    if (!ewmpResult.ok) return;
+    expect(ewmpResult.data.entries).toHaveLength(2);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.data.entries).toEqual([]);
+    const pimpinanResult = await checkTableEntriesAction({ tableCode: '1.A.1' });
+    expect(pimpinanResult.ok).toBe(true);
+    if (!pimpinanResult.ok) return;
+    expect(pimpinanResult.data.entries).toHaveLength(1);
   });
 
-  it('refuses a Dosen, who holds neither entry capability', async () => {
+  it('allows Dosen and refuses a roleless session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-c', ['dosen']));
+    expect((await checkTableEntriesAction({ tableCode: '1.A.4' })).ok).toBe(true);
 
+    getSessionUser.mockResolvedValue(actor('dosen-c', []));
     expect(await checkTableEntriesAction({ tableCode: '1.A.4' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
   });
 

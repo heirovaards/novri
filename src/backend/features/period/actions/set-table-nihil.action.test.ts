@@ -121,11 +121,13 @@ describe('setTableNihilAction', () => {
     expect(await setTableNihilAction({ tableCode: '2.A.1', isNihil: true })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a user without table.nihil', async () => {
+  it('allows dosen (PRD §5 D-21) and refuses a caller with no roles', async () => {
     await openPeriod();
-    getSessionUser.mockResolvedValue(actor('nihil-dosen', ['dosen']));
-
+    getSessionUser.mockResolvedValue(actor('nihil-dosen', []));
     expect(await setTableNihilAction({ tableCode: '1.A.3', isNihil: true })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+
+    getSessionUser.mockResolvedValue(actor('nihil-dosen', ['dosen']));
+    expect((await setTableNihilAction({ tableCode: '1.A.3', isNihil: true })).ok).toBe(true);
   });
 
   it('refuses while the period is locked, and when there is none', async () => {

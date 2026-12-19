@@ -107,9 +107,9 @@ describe('createTimPenyusunAction', () => {
     expect(await createTimPenyusunAction({ intent: 'draft', nama: '[Nama Dosen 1]', tanggalPengisian: '01-02-2026' })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a Dosen and an absent session', async () => {
+  it('allows a Dosen and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-idp-tpc', ['dosen']));
-    expect(await createTimPenyusunAction({ intent: 'draft', nama: 'X' })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createTimPenyusunAction({ intent: 'draft', nama: 'X' })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createTimPenyusunAction({ intent: 'draft', nama: 'X' })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

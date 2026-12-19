@@ -115,9 +115,9 @@ describe('createKualifikasiTendikAction', () => {
     expect(await createKualifikasiTendikAction({ intent: 'draft', jenisId: 'not-a-uuid' })).toMatchObject({ ok: false, code: 'INVALID_INPUT' });
   });
 
-  it('refuses a DTPR (prodi-owned entity) and an absent session', async () => {
+  it('allows a DTPR on a prodi-owned entity and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-tendik-c', ['dtpr']));
-    expect(await createKualifikasiTendikAction({ intent: 'draft', jenisId: pustakawanId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createKualifikasiTendikAction({ intent: 'draft', jenisId: pustakawanId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createKualifikasiTendikAction({ intent: 'draft', jenisId: pustakawanId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

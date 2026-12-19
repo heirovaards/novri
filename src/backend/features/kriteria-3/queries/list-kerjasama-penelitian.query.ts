@@ -1,8 +1,6 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { db } from '../../../db/client';
 import { evidenceLinkTable } from '../../../db/tables/evidence-link.table';
 import { kerjasamaDanaTable } from '../../../db/tables/kerjasama-dana.table';
@@ -27,28 +25,15 @@ export type KerjasamaPenelitianRow = {
 };
 
 /**
- * Every live row of Tabel 3.C.1 Kerjasama Penelitian, for the work screen's list. `kerjasama` is
- * `year_values`-anchored (TRD §11): the parent row carries no period or year column of its own,
- * so this reads every live `kind: 'penelitian'` row of the prodi and resolves TS-2/TS-1/TS from
- * the active period's `kerjasama_dana` children instead of filtering the parent query by it —
- * the same shape `listPenelitianQuery` uses for `tridharma`.
- *
- * Gated on `entries.manage_own` — the lower bar every submitting role holds (Kaprodi, Admin
- * Prodi, DTPR) — then narrowed by `buildOwnershipFilter`: a DTPR sees only rows they are
- * Penanggung Jawab of, since `kerjasama.ownerMode` is `'dosen_or_prodi'` (a Prodi-owned row, with
- * `ownerDosenId` `null`, is never visible to a DTPR — `buildOwnershipFilter` already refuses that
- * case the same way it refuses `'prodi'`-owned rows). Order per PRD §8.24: Judul A–Z.
+ * Every live row of Tabel 3.C.1 Kerjasama Penelitian, for the work screen's list. Order per
+ * PRD §8.24: Judul A–Z.
  */
 export async function listKerjasamaPenelitianQuery(): Promise<KerjasamaPenelitianRow[]> {
-  const user = await requireCapability('entries.manage_own');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('kerjasama'));
-
-  const conditions = [eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'penelitian'), isNull(kerjasamaTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const records = await db
     .select({
@@ -64,7 +49,7 @@ export async function listKerjasamaPenelitianQuery(): Promise<KerjasamaPenelitia
     })
     .from(kerjasamaTable)
     .leftJoin(mitraTable, eq(mitraTable.id, kerjasamaTable.mitraId))
-    .where(and(...conditions))
+    .where(and(eq(kerjasamaTable.prodiId, prodiId), eq(kerjasamaTable.kind, 'penelitian'), isNull(kerjasamaTable.deletedAt)))
     .orderBy(asc(kerjasamaTable.judul));
 
   const ids = records.map((record) => record.id);

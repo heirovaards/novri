@@ -1,8 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { loadEntryEvidenceMap } from '../../../lkps/compilers/helpers/load-entry-evidence-map';
 import { db } from '../../../db/client';
 import { pimpinanUnitTable } from '../../../db/tables/pimpinan-unit.table';
@@ -25,32 +23,19 @@ export type PimpinanUnitRow = {
 
 /**
  * Every live row of Tabel 1.A.1 Pimpinan dan Tupoksi UPPS dan PS in the active period, for
- * `PimpinanUnitPanel`.
- *
- * `pimpinan_unit` is `ownerMode: 'prodi'`, so `buildOwnershipFilter` always answers `undefined`
- * for a caller who holds `entries.manage_all` (the only capability that reaches this table — a
- * DTPR's `entries.manage_own` can never own a prodi-owned row) and would answer "match nothing"
- * for anyone else; included anyway, matching the standard recipe, as defense in depth rather than
- * a case this table can actually hit today.
- *
- * Ordered by creation (PRD §8.5): the official table's "No." column is the compiler's business,
- * not this list's.
+ * `PimpinanUnitPanel`. Ordered by creation (PRD §8.5).
  */
 export async function listPimpinanUnitQuery(): Promise<PimpinanUnitRow[]> {
-  const user = await requireCapability('entries.manage_all');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('pimpinan_unit'));
-
-  const conditions = [eq(pimpinanUnitTable.prodiId, prodiId), eq(pimpinanUnitTable.periodId, period.id), isNull(pimpinanUnitTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const rows = await db
     .select()
     .from(pimpinanUnitTable)
-    .where(and(...conditions))
+    .where(and(eq(pimpinanUnitTable.prodiId, prodiId), eq(pimpinanUnitTable.periodId, period.id), isNull(pimpinanUnitTable.deletedAt)))
     .orderBy(asc(pimpinanUnitTable.createdAt));
 
   const evidenceMap = await loadEntryEvidenceMap(

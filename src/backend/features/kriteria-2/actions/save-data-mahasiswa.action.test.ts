@@ -153,9 +153,9 @@ describe('saveDataMahasiswaAction', () => {
     ).toMatchObject({ ok: false, code: 'CONFLICT' });
   });
 
-  it('refuses a DTPR (prodi-owned entity) and an absent session', async () => {
+  it('allows a DTPR on a prodi-owned entity and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-mhs-data', ['dtpr']));
-    expect(await saveDataMahasiswaAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await saveDataMahasiswaAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await saveDataMahasiswaAction({ intent: 'draft', academicYearId: period.ts.id })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

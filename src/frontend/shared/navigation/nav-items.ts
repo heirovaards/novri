@@ -21,6 +21,7 @@ import {
   Compass,
   CheckSquare,
   FileDown,
+  FileUp,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Capability } from '@shared/permissions/capability.type';
@@ -43,7 +44,7 @@ export type NavGroup = {
 export const navItems: NavGroup[] = [
   {
     label: 'UMUM',
-    items: [{ label: 'Dashboard', href: appRoutes.dashboard, icon: LayoutDashboard, capabilities: ['dashboard.full', 'dashboard.my_tasks'] }],
+    items: [{ label: 'Dashboard', href: appRoutes.dashboard, icon: LayoutDashboard, capabilities: ['dashboard.full'] }],
   },
   {
     label: 'IDENTITAS',
@@ -55,20 +56,12 @@ export const navItems: NavGroup[] = [
   {
     label: 'DATA KINERJA',
     items: [
-      // href lands on 1.A.4 (EWMP), not Gambar 1.A: it is the one page of this criterion a DTPR
-      // (entries.manage_own only, no entries.manage_all) can load without being redirected, and
-      // `CriterionTabs` on every page carries anyone else straight to the other six (FR-08 AC1:
-      // every table reachable from the sidebar). Phase 12's own acceptance checklist ("DTPR
-      // navigation shows only their pages") is where a general per-role landing mechanism belongs,
-      // once most of that criterion's pages are DTPR-only rather than one of seven.
-      { label: '1. Budaya Mutu', href: '/kriteria-1/ewmp', icon: ShieldCheck, capabilities: ['entries.manage_all', 'entries.manage_own'] },
+      // Each criterion link opens its primary work screen; `CriterionTabs` on every page carries
+      // users to the rest of the criterion's tables and its preview (FR-08 AC1).
+      { label: '1. Budaya Mutu', href: '/kriteria-1/ewmp', icon: ShieldCheck, capabilities: ['entries.manage_all'] },
       { label: '2. Relevansi Pendidikan', href: '/kriteria-2/data-mahasiswa', icon: GraduationCap, capabilities: ['entries.manage_all'] },
-      // href lands on 3.A.2 (Penelitian), not 3.A.1: the same DTPR-reachable-landing-page
-      // reasoning as Criterion 1's own comment above — 3.A.1 is entries.manage_all-only.
-      { label: '3. Relevansi Penelitian', href: '/kriteria-3/penelitian', icon: Microscope, capabilities: ['entries.manage_all', 'entries.manage_own'] },
-      // href lands on 4.A.2 (PkM), not 4.A.1: the same DTPR-reachable-landing-page reasoning as
-      // Criterion 1 and 3's own comments above — 4.A.1 is entries.manage_all-only.
-      { label: '4. Relevansi PkM', href: '/kriteria-4/pkm', icon: HeartHandshake, capabilities: ['entries.manage_all', 'entries.manage_own'] },
+      { label: '3. Relevansi Penelitian', href: '/kriteria-3/penelitian', icon: Microscope, capabilities: ['entries.manage_all'] },
+      { label: '4. Relevansi PkM', href: '/kriteria-4/pkm', icon: HeartHandshake, capabilities: ['entries.manage_all'] },
       { label: '5. Akuntabilitas', href: '/kriteria-5/tata-kelola', icon: BarChart3, capabilities: ['entries.manage_all'] },
       { label: '6. Diferensiasi Misi', href: '/kriteria-6/visi-misi', icon: Compass, capabilities: ['entries.manage_all'] },
     ],
@@ -91,8 +84,9 @@ export const navItems: NavGroup[] = [
   {
     label: 'LAPORAN',
     items: [
-      { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all', 'evidence.view_own'] },
-      { label: 'Pratinjau & Ekspor', href: '/ekspor', icon: FileDown, capabilities: ['export.run'], soon: true },
+      { label: 'Pustaka Bukti', href: appRoutes.bukti, icon: Library, capabilities: ['evidence.view_all'] },
+      { label: 'Pratinjau & Ekspor', href: appRoutes.ekspor, icon: FileDown, capabilities: ['export.run'] },
+      { label: 'Impor & Templat', href: appRoutes.impor, icon: FileUp, capabilities: ['import.run'] },
       { label: 'Periode', href: appRoutes.periode, icon: CalendarRange, capabilities: ['period.view'] },
     ],
   },

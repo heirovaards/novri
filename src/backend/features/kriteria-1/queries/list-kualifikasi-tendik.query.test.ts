@@ -94,9 +94,12 @@ describe('listKualifikasiTendikQuery', () => {
     expect(await listKualifikasiTendikQuery()).toEqual([]);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-tendik-lq', ['dosen']));
 
+    await expect(listKualifikasiTendikQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listKualifikasiTendikQuery()).rejects.toThrow();
   });
 });

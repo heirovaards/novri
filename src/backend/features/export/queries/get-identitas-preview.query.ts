@@ -6,17 +6,15 @@ import { compileIdentitas } from '../../../lkps/compilers/compile-identitas';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
 import { getIdentitasStatusQuery } from '../../identitas/queries/get-identitas-status.query';
 import { getActivePeriodQuery } from '../../period/queries/get-active-period.query';
+import { loadLatestSnapshot } from '../lib/load-latest-snapshot';
 
 /**
  * The three Identitas sheets as `OfficialTable` models, for the Pratinjau dialog on
- * `/identitas/pengusul` (phase 07 step 9) and, in Phase 16, the export centre.
+ * `/identitas/pengusul` and the export centre.
  *
- * `compileIdentitas` returns `CompiledTableCore`, not `TableModel`: Identitas is not one of the 31
- * official tables, so it has no Nihil state, no per-table stats and no issue collection of its own
- * (`collectTableIssues` works off `lkpsTableRegistry`, which does not list it). This query fills
- * the four missing fields — the status from `getIdentitasStatusQuery`, which is the real status of
- * each part, and the three that do not apply as empty — so the renderer gets a complete model
- * without the shared type having to grow an Identitas-shaped variant.
+ * When the active period is locked, reads both sheets and statuses from the latest
+ * `period_snapshot` so post-lock master-data edits never alter locked previews (FR-12.6, FR-15.4),
+ * falling back to live compilation only if no snapshot exists.
  *
  * Returns an empty list when the prodi has no period: there is nothing to compile against.
  */
@@ -25,6 +23,21 @@ export async function getIdentitasPreviewQuery(): Promise<TableModel[]> {
 
   const period = await getActivePeriodQuery();
   if (!period) return [];
+
+  if (period.status === 'locked') {
+    const snapshot = await loadLatestSnapshot(db, period.id);
+    if (snapshot) {
+      const { identitas, identitasStatus } = snapshot.compiled;
+      const statusOf = (key: 'pengusul' | 'daftar_ps' | 'tim_penyusun'): TableStatus =>
+        identitasStatus.parts.find((part) => part.key === key)?.status ?? 'not_started';
+
+      return [
+        toTableModel(identitas.pengusul, statusOf('pengusul')),
+        toTableModel(identitas.daftarPs, statusOf('daftar_ps')),
+        toTableModel(identitas.timPenyusun, statusOf('tim_penyusun')),
+      ];
+    }
+  }
 
   const prodiId = await getCurrentProdiId();
   const [cores, identitasStatus] = await Promise.all([

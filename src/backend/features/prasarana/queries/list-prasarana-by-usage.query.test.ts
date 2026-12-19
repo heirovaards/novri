@@ -89,9 +89,12 @@ describe('listPrasaranaByUsageQuery', () => {
     expect(await listPrasaranaByUsageQuery('penelitian')).toEqual([]);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-prasarana-lpu', ['dosen']));
 
+    await expect(listPrasaranaByUsageQuery('penelitian')).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listPrasaranaByUsageQuery('penelitian')).rejects.toThrow();
   });
 });

@@ -67,17 +67,15 @@ async function toMyTaskRows(rows: TableRuleResult[], period: ResolvedPeriod): Pr
 }
 
 /**
- * "Tugas Saya" (PRD FR-14.2, DESIGN §7.2): own returned entries, own drafts, own entries missing
- * required evidence, across every Dosen-ownable entity — plus the one pengampu-specific line
- * Kurikulum needs, since `kurikulum_pemetaan` has no personal owner at all (`ownerMode:
- * 'dosen_or_prodi'`, one shared row) and "own" there means "my own Mata Kuliah via `mk_dosen`".
+ * "Tugas Saya" (PRD FR-14.2, §5 D-21, DESIGN §7.2): own returned entries, own drafts, own entries
+ * missing required evidence, across every Dosen-ownable entity — plus the one pengampu-specific
+ * line Kurikulum needs.
  *
- * `requires dashboard.my_tasks`; `null` with no linked Dosen (Kaprodi/Admin Prodi who are not
- * also a DTPR) or no active period — shown full width for DTPR/Dosen, alongside the full view for
- * a Kaprodi/Admin Prodi who is also linked.
+ * Requires `dashboard.full`; returns `null` when the caller has no linked Dosen or when there is
+ * no active period.
  */
 export async function getMyTasksQuery(): Promise<MyTasksResult | null> {
-  const user = await requireCapability('dashboard.my_tasks');
+  const user = await requireCapability('dashboard.full');
   if (!user.dosenId) return null;
 
   const period = await getActivePeriodQuery();

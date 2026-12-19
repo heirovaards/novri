@@ -29,9 +29,8 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
  * Tabel 5.1 Sistem Tata Kelola (PRD §8.32). `?entri=<id>` / `?entri=baru` addresses the sheet and
  * `?riwayat=tata_kelola:<id>` the history drawer, both surviving a refresh.
  *
- * Only `entries.manage_all` (Kaprodi, Admin Prodi) reaches this page: `tata_kelola`'s `ownerMode`
- * is `'prodi'`, so a DTPR's `entries.manage_own` could never write a row here even if the route
- * let them in — PRD §8.35 names every Kriteria 5 table's owner as Prodi.
+ * Every role reaches this page under PRD §5 D-21, which granted `entries.manage_all` to all
+ * five roles; `tata_kelola` is `ownerMode: 'prodi'`, so there is no personal owner to narrow by.35 names every Kriteria 5 table's owner as Prodi.
  */
 export async function Table51TataKelolaScreen({ searchParams }: ScreenProps) {
   const user = await requireCapability('entries.manage_all');

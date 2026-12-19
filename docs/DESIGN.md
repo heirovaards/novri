@@ -1,8 +1,8 @@
 # DESIGN — Sistem Informasi LKPS
 
-**Companion to:** `PRD.md` v1.0, `TRD.md` v1.0
-**Visual direction:** MyAtma orange on an AdminLTE-style admin layout, built with shadcn/ui and Tailwind CSS v4
-**Status:** Baseline for build
+**Companion to:** `PRD.md` v1.2, `TRD.md` v1.2
+**Visual direction:** Unika Atma Jaya white & orange ("putih-oren") on an AdminLTE-style admin layout, built with shadcn/ui and Tailwind CSS v4 (§13 — a deliberate, user-directed divergence from the design canvas's navy `#1E3A5F`, landed 2026-12-15)
+**Status:** Built — phases 00–19
 
 ## Version History
 
@@ -10,6 +10,9 @@
 |---|---|---|---|
 | 0.1 | 2026-11-08 | Satriya Wardhana | First draft: tokens, theme, layout, components, screen patterns, copy |
 | 1.0 | 2026-11-13 | Satriya Wardhana | Aligned with PRD/TRD 1.0: component paths, status set without revisions, Nihil, form footer states, per-screen specifications, full UI copy deck, state catalogue |
+| 1.1 | 2026-12-12 | Satriya Wardhana (Phase 18 documentation pass) | Header corrected to the canvas navy palette §13 already made authoritative; §11.5 records what focus return can and cannot restore in the delivered build |
+| 1.2 | 2026-12-12 | Phase 19 | Added Accreditation Score Card (§7.2.1, distinct from raw `IndicatorValuesCard`), updated Pengaturan Validasi (§7.9), and added Notification Preferences screen (§7.10) |
+| 1.3 | 2026-12-15 | Workgroup (theme-branding) | Re-themed §2–§5, §7.1, §7.2.1, §13–§14 from the canvas navy/gold to the Unika Atma Jaya white/orange campus palette ("putih-oren"), keeping §4 value-identical with `app/globals.css` |
 
 ---
 
@@ -20,7 +23,7 @@
 3. **Enter once, see everywhere.** Linked data (lecturers, students, partners, facilities) is picked from lists, never retyped. Computed values look different from inputs.
 4. **Dense but calm.** Compact tables and forms, generous space between sections, one primary action per screen.
 5. **Familiar.** AdminLTE's mental model: dark sidebar, white top bar, grey content area, white cards.
-6. **No scoring signals.** No gauges, traffic lights on indicator values, targets or rankings anywhere (PRD §1.3).
+6. **Raw indicators stay unscored.** No gauges, traffic lights, targets or rankings on raw §11 indicator values (`IndicatorValuesCard`). Under D-20 (Phase 19), internal accreditation scoring lives exclusively in its own separately-labelled `AccreditationScoreCard` (§7.2.1) with explicit `[CONFIRM]` disclaimer and inline raw inputs.
 
 ---
 
@@ -30,9 +33,9 @@ No official MyAtma assets are available (PRD OI-05). Values marked `[CONFIRM]` a
 
 | Asset | Value | Status |
 |---|---|---|
-| Primary navy | `#1E3A5F` (brand-600) | Settled — from the design canvas (§13) |
-| Gold accent | `#C9A227` | Settled — warning role and the active nav marker only |
-| Logo | A 32 px rounded square in brand-600 with the white letters "LK", next to the text "LKPS" / "Atma Jaya" | [CONFIRM] official logo and usage rules |
+| Primary orange | `#C2410C` (brand-700) | [CONFIRM] working Unika Atma Jaya "putih-oren" palette (§13) — chosen to pass contrast, pending any official campus brand guideline |
+| Decorative orange | `#EA580C` (brand-500) | [CONFIRM] decorative-only (3 px active-nav marker, progress fills) — never carries small text. `#F37021`, the more vibrant Atma Jaya orange, is a reference value only — it fails even the 3:1 non-text contrast rule against white, so it is not wired into any token |
+| Logo | A 32 px rounded square in brand-700 (`--primary`) with the white letters "LK", next to the text "LKPS" / "Atma Jaya" | [CONFIRM] official logo and usage rules |
 | Typeface | Source Sans 3 (successor of AdminLTE's Source Sans Pro); Source Code Pro for codes | [CONFIRM] |
 
 ---
@@ -41,53 +44,56 @@ No official MyAtma assets are available (PRD OI-05). Values marked `[CONFIRM]` a
 
 ### 3.1 Brand scale
 
-Navy, taken from the design canvas (§13).
+Unika Atma Jaya orange ("putih-oren"), a deliberate divergence from the design canvas's navy (§13).
 
 | Token | Hex | Use |
 |---|---|---|
-| brand-50 | `#EEF3FA` | Selected row, hover background, selected year card |
-| brand-100 | `#C9D6E8` | Highlight chips |
-| brand-200 | `#9DB3CF` | — |
-| brand-300 | `#7191B6` | — |
-| brand-400 | `#46709D` | Decorative only |
-| brand-500 | `#2B5183` | Decorative and sidebar hover. Never under white text at small sizes |
-| brand-600 | `#1E3A5F` | **Primary action:** buttons, links, active nav fill, focus ring, avatar fill (white text 9.4:1) |
-| brand-700 | `#19314F` | Primary hover / pressed |
-| brand-800 | `#13263E` | Accent text |
-| brand-900 | `#0F2038` | — |
+| brand-50 | `#FFF7ED` | Selected row, hover background, selected year card |
+| brand-100 | `#FFEDD5` | Highlight chips, avatar/badge fill under brand-800 text (8.2:1) |
+| brand-200 | `#FED7AA` | — |
+| brand-300 | `#FDBA74` | — |
+| brand-400 | `#FB923C` | Decorative only |
+| brand-500 | `#EA580C` | Decorative UI only (3 px active-nav marker, progress fills, decorative borders) — 3.6:1 against white, enough for the 3:1 non-text contrast rule but not for 4.5:1 text |
+| brand-600 | `#C2410C` | **Primary action:** `--primary` — buttons, links, focus ring, monogram fill (white text 5.2:1) |
+| brand-700 | `#9A3412` | Primary hover / pressed |
+| brand-800 | `#7C2D12` | Text colour for orange text placed on the brand-50/100/`--muted`/`--accent` family of light backgrounds (8.2:1 — used instead of brand-600, which is only ~4.52:1 there, uncomfortably close to the 4.5:1 line) |
+| brand-900 | `#5A1F0C` | — |
 
-Gold `#C9A227` is **not** part of this scale. It is the `warning` role and the active nav marker, nothing else — see §13.
+The more vibrant Atma Jaya orange `#F37021` is a documented reference value (§13) only — it is
+**not** wired into this scale or any token, because it fails even the 3:1 non-text contrast rule
+against white (2.9:1). `brand-500`/`#EA580C` is the one actually used for decorative, non-text
+UI, and it too is **never** paired with small text — see §13.
 
 ### 3.2 Neutrals
 
 | Token | Hex | Use |
 |---|---|---|
-| background | `#F4F6F9` | Content area |
-| card | `#FFFFFF` | Cards, tables, forms, top bar |
+| background | `#F8F9FA` | Content area (soft neutral canvas) |
+| card | `#FFFFFF` | Cards, tables, forms, top bar, sidebar |
 | foreground | `#141413` | Body text |
-| muted-foreground | `#5A6475` | Helper text, labels (≥ 4.5:1 on both `background` and `card`) |
-| border | `#E4E8EE` | Card and table borders |
-| input | `#CDD4DE` | Input borders |
-| secondary / muted | `#EEF1F5` | Secondary buttons, neutral badges, derived fields |
-| accent | `#EEF3FA` | **Hover states only.** Must stay a neutral tint — see §13 |
-| table-head | `#F4F6F9` | Official-table header fill |
-| table-agg | `#EEF1F5` | Footer rows, work-list header |
-| sidebar | `#1E3A5F` | Sidebar background (navy, per the canvas) |
-| sidebar-foreground | `#FFFFFF` | Sidebar text |
-| sidebar-muted | `#A9B8CC` | Sidebar group labels |
-| sidebar-accent | `#2B5183` | Sidebar hover |
-| sidebar-border | `#2B5183` | Sidebar dividers |
-| sidebar-primary | `#C9A227` | Active nav marker (3 px left border), per the canvas |
+| muted-foreground | `#57534E` | Helper text, labels (≥ 4.5:1 on both `background` and `card` — warm-gray, 7.6:1 on white) |
+| border | `#E7E4E1` | Card and table borders (warm neutral) |
+| input | `#D6D2CE` | Input borders |
+| secondary / muted | `#F1EFED` | Secondary buttons, neutral badges, derived fields |
+| accent | `#F1EFED` | **Hover states only.** Neutral warm-gray tint, never orange — see §13 |
+| table-head | `#F8F9FA` | Official-table header fill |
+| table-agg | `#F1EFED` | Footer rows, work-list header |
+| sidebar | `#FFFFFF` | Sidebar background (white, Atma Jaya campus palette) |
+| sidebar-foreground | `#141413` | Sidebar text |
+| sidebar-muted | `#57534E` | Sidebar group labels (7.6:1 on white) |
+| sidebar-accent | `#F1EFED` | Sidebar hover — same neutral warm-gray tint as `accent` |
+| sidebar-border | `#E7E4E1` | Sidebar dividers and the `border-r` separating it from the canvas |
+| sidebar-primary | `#EA580C` | Active nav marker (3 px left border) — decorative, 3.6:1 non-text contrast on white |
 
 ### 3.3 Semantic
 
 | Role | Solid | Soft background | Soft text |
 |---|---|---|---|
 | success | `#1E7A3D` | `#E6F4EA` | `#17522C` |
-| warning | `#C9A227` (icons only) | `#FDF1D8` | `#85590A` |
+| warning | `#B45309` (icons only; amber — gold is retired with the navy/gold theme, §13) | `#FEF3C7` | `#78350F` |
 | danger | `#B42318` | `#FBE9E7` | `#8A1C14` |
-| info | `#1E3A5F` | `#EEF3FA` | `#1E3A5F` |
-| neutral | `#5A6475` | `#EEF1F5` | `#3A3A3A` |
+| info | `#C2410C` | `#FFF7ED` | `#9A3412` |
+| neutral | `#57534E` | `#F1EFED` | `#3A3A3A` |
 
 ### 3.4 Status mapping
 
@@ -173,34 +179,39 @@ lucide-react. 16 px in tables and buttons, 18 px in navigation, 20 px in KPI box
 :root {
   --radius: 0.375rem;
 
-  /* brand: navy, from the design canvas "Sistem Informasi LKPS" (§13) */
-  --brand-50:#EEF3FA; --brand-100:#C9D6E8; --brand-200:#9DB3CF; --brand-300:#7191B6; --brand-400:#46709D;
-  --brand-500:#2B5183; --brand-600:#1E3A5F; --brand-700:#19314F; --brand-800:#13263E; --brand-900:#0F2038;
+  /* brand: Unika Atma Jaya orange ("putih-oren"), replacing the earlier navy (§13).
+     brand-600 is --primary (text/buttons/links, white text 5.2:1); brand-500 is the one
+     decorative, non-text shade (3 px active-nav marker, progress fills — 3.6:1 vs white,
+     enough for the 3:1 non-text rule but not 4.5:1 text). The more vibrant #F37021 is a
+     documented reference value only (§13) — it is not wired into the scale because it fails
+     even the 3:1 non-text contrast rule against white (2.9:1). */
+  --brand-50:#FFF7ED; --brand-100:#FFEDD5; --brand-200:#FED7AA; --brand-300:#FDBA74; --brand-400:#FB923C;
+  --brand-500:#EA580C; --brand-600:#C2410C; --brand-700:#9A3412; --brand-800:#7C2D12; --brand-900:#5A1F0C;
 
-  --background:#F4F6F9;  --foreground:#141413;
+  --background:#F8F9FA;  --foreground:#141413;
   --card:#FFFFFF;        --card-foreground:#141413;
   --popover:#FFFFFF;     --popover-foreground:#141413;
-  --primary:#1E3A5F;     --primary-foreground:#FFFFFF;
-  --secondary:#EEF1F5;   --secondary-foreground:#1E3A5F;
-  --muted:#EEF1F5;       --muted-foreground:#5A6475;
-  /* accent drives every hover state, so it stays a neutral navy tint — never the gold */
-  --accent:#EEF3FA;      --accent-foreground:#1E3A5F;
+  --primary:#C2410C;     --primary-foreground:#FFFFFF;
+  --secondary:#F1EFED;   --secondary-foreground:#7C2D12;
+  --muted:#F1EFED;       --muted-foreground:#57534E;
+  /* accent drives every hover state, so it stays a neutral warm-gray tint — never the orange */
+  --accent:#F1EFED;      --accent-foreground:#292524;
   --destructive:#B42318; --destructive-foreground:#FFFFFF;
-  --border:#E4E8EE;      --input:#CDD4DE;  --ring:#1E3A5F;
+  --border:#E7E4E1;      --input:#D6D2CE;  --ring:#C2410C;
 
   --success:#1E7A3D; --success-soft:#E6F4EA; --success-soft-fg:#17522C;
-  --warning:#C9A227; --warning-soft:#FDF1D8; --warning-soft-fg:#85590A;
+  --warning:#B45309; --warning-soft:#FEF3C7; --warning-soft-fg:#78350F;
   --danger:#B42318;  --danger-soft:#FBE9E7;  --danger-soft-fg:#8A1C14;
-  --info:#1E3A5F;    --info-soft:#EEF3FA;    --info-soft-fg:#1E3A5F;
-  --neutral-soft:#EEF1F5; --neutral-soft-fg:#3A3A3A;
+  --info:#C2410C;    --info-soft:#FFF7ED;    --info-soft-fg:#7C2D12;
+  --neutral-soft:#F1EFED; --neutral-soft-fg:#3A3A3A;
 
-  --table-head:#F4F6F9; --table-agg:#EEF1F5;
+  --table-head:#F8F9FA; --table-agg:#F1EFED;
 
-  --sidebar:#1E3A5F; --sidebar-foreground:#FFFFFF; --sidebar-muted:#A9B8CC;
-  /* gold is the one place the accent shows: the active nav marker */
-  --sidebar-primary:#C9A227; --sidebar-primary-foreground:#1E3A5F;
-  --sidebar-accent:#2B5183;  --sidebar-accent-foreground:#FFFFFF;
-  --sidebar-border:#2B5183;  --sidebar-ring:#C9A227;
+  --sidebar:#FFFFFF; --sidebar-foreground:#141413; --sidebar-muted:#57534E;
+  /* the one place the vibrant decorative orange shows as a UI element, never as text */
+  --sidebar-primary:#EA580C; --sidebar-primary-foreground:#FFFFFF;
+  --sidebar-accent:#F1EFED;  --sidebar-accent-foreground:#292524;
+  --sidebar-border:#E7E4E1;  --sidebar-ring:#C2410C;
 }
 
 @theme inline {
@@ -266,7 +277,7 @@ Check the Tailwind and shadcn docs for the installed versions before relying on 
 │  …           │ ┌────────────────────────────────────────────────────────┐ │
 │ DATA KINERJA │ │ card                                                   │ │  content, bg #F4F6F9
 │  1. Budaya … │ └────────────────────────────────────────────────────────┘ │
-│ █3. Relevan… │   ← active: brand-700 fill, white text                    │
+│ █3. Relevan… │   ← active: 3 px orange left bar, brand-800 text           │
 │ VERIFIKASI 12│                                                            │
 │ MASTER DATA  │                                                            │
 │ LAPORAN      │                                                            │
@@ -276,7 +287,7 @@ Check the Tailwind and shadcn docs for the installed versions before relying on 
 
 | Region | Component | Specification |
 |---|---|---|
-| Sidebar | `AppSidebar` | Brand block (logo square + "LKPS" 16/700 white + "Atma Jaya" 12 px sidebar-muted). Groups and items from `navItems` (TRD §8). Group labels in caption style, sidebar-muted. Item: 38 px high, icon + label, hover sidebar-accent. Active item: brand-700 fill, white text. Verifikasi shows a count badge (white on brand-700, or brand-100 text on dark when inactive). Collapsible to icons; state remembered in a cookie. |
+| Sidebar | `AppSidebar` | White, `border-r`. Brand block (logo square in `--primary` + "LKPS" 16/700 sidebar-foreground + "Atma Jaya" 12 px sidebar-muted). Groups and items from `navItems` (TRD §8). Group labels in caption style, sidebar-muted. Item: 38 px high, icon + label, hover sidebar-accent (neutral warm-gray tint). Active item: 3 px orange (`sidebar-primary`) left bar, neutral `accent` background, bold brand-800 text. Verifikasi shows a count badge (white on brand-700 when active, sidebar-muted text when inactive). Collapsible to icons; state remembered in a cookie. |
 | Top bar | `AppTopbar` | Left: sidebar toggle; "Prodi Sistem Informasi · FBTI" (hidden below 768 px). Right: `PeriodSwitcher` (a non-interactive chip "TS 2025/2026" + period status badge; "Belum ada periode" when none), `NotificationBell`, `UserMenu` (avatar initials, name, role badges; menu: Ganti Kata Sandi, Keluar). |
 | Page header | `PageHeader` / `TableWorkHeader` | Breadcrumb (body-sm, muted). h1 = exact instrument title for table pages. Table status badge under the title. Right side: secondary buttons, a "⋯" menu, and at most one primary button. |
 | Criterion tabs | `CriterionTabs` | Underline tabs, links, horizontally scrollable. Label `<code> <short name>`. Active: 2 px brand-700 underline, brand-800 text, weight 600. "Pratinjau" last. |
@@ -362,7 +373,7 @@ export function StatusBadge({ status }: { status: StatusKey }) {
 ## 7. Screen Patterns
 
 ### 7.1 Login and change password
-- **Login:** split layout, following the canvas prototype (§13). Left panel (`flex 1 1 520px`): brand-600 background, the white-lettering logo (`logo-uaj-on-dark.png`) at the top; in the middle a 48 × 3 px gold rule, "Sistem Informasi LKPS" (display, white), "Laporan Kinerja Program Studi — Program Studi Sistem Informasi · Fakultas Biosains, Teknologi, dan Inovasi · Universitas Katolik Indonesia Atma Jaya." (white at 80 %), and the motto "Amanat · Unggul · Profesional · Peduli" in gold; at the bottom "Mengacu pada Instrumen APS S1-LKPS · LAM INFOKOM 2.1 (2025)" (white at 70 %). Right (`flex 1 1 480px`): a 380 px form: h1 "Selamat Datang!", subtitle "Masuk menggunakan akun yang terdaftar di sistem.", Email, Kata Sandi (show/hide toggle), **Masuk** (40 px, full width), helper "Lupa kata sandi? Hubungi Admin Sistem.", then the copyright line. Errors in a danger-soft alert above the fields.
+- **Login:** split layout, following the canvas prototype for structure only — colour is the deliberate Atma Jaya divergence recorded in §13. Left panel (`flex 1 1 520px`): brand-700 background (`--primary`), the white-lettering logo (`logo-uaj-on-dark.png`) at the top; in the middle a 48 × 3 px white rule, "Sistem Informasi LKPS" (display, white), "Laporan Kinerja Program Studi — Program Studi Sistem Informasi · Fakultas Biosains, Teknologi, dan Inovasi · Universitas Katolik Indonesia Atma Jaya." (solid white — the orange panel is dark enough that a faded opacity would miss 4.5:1), and the motto "Amanat · Unggul · Profesional · Peduli" in solid white (not the `warning` token: amber-on-orange computes to ~1:1 and is unreadable); at the bottom "Mengacu pada Instrumen APS S1-LKPS · LAM INFOKOM 2.1 (2025)", also solid white. Right (`flex 1 1 480px`): a 380 px form: h1 "Selamat Datang!", subtitle "Masuk menggunakan akun yang terdaftar di sistem.", Email, Kata Sandi (show/hide toggle), **Masuk** (40 px, full width), helper "Lupa kata sandi? Hubungi Admin Sistem.", then the copyright line. Errors in a danger-soft alert above the fields.
 
   The canvas labels the first field "Username" and uses 44 px controls; this system authenticates by email and §3.6 fixes login controls at 40 px, so both stay as written above.
 - **Ganti Kata Sandi:** centred 420 px card: Kata sandi saat ini, Kata sandi baru, Ulangi kata sandi baru, rules listed as helper text, **Simpan Kata Sandi**. On a forced change the card shows an info alert "Anda perlu mengganti kata sandi sebelum melanjutkan." and no navigation.
@@ -370,8 +381,15 @@ export function StatusBadge({ status }: { status: StatusKey }) {
 ### 7.2 Dashboard
 1. Row of five `KpiSmallBox`: Tabel Lengkap "18 / 31" (success) · Menunggu Verifikasi (info) · Dikembalikan (danger) · Bukti Belum Ada (danger) · Peringatan Validasi (warning).
 2. Card "Kelengkapan per Kriteria" (2/3 width): rows Identitas, 1 to 6; columns Bagian, Tabel ("4/6"), Progress (6 px bar; fill success at 100 %, brand-700 otherwise), "Buka" link.
-3. Card "Nilai Indikator" (1/3 width): subtitle "Angka mentah dari data terverifikasi · tanpa penilaian"; label/value rows; values in foreground colour only.
-4. Card "Tugas Saya" (full width; the only card for DTPR and Dosen): three sections Dikembalikan, Draf, Belum ada bukti; each row = table code, entry summary, `StatusBadge`, "Buka". Empty: "Tidak ada tugas. Semua entri Anda sudah diajukan."
+3. Card "Nilai Indikator" (1/3 width): subtitle "Angka mentah dari data terverifikasi · tanpa penilaian"; label/value rows; values in foreground colour only. Never altered or recoloured by scoring.
+4. Separate full-width section "Estimasi Skor Akreditasi" (`AccreditationScoreCard`, §7.2.1): rendered below the completeness/indicators grid, visually and textually distinct from `IndicatorValuesCard`.
+5. Card "Tugas Saya" (full width; shown whenever the user is linked to a Dosen): three sections Dikembalikan, Draf, Belum ada bukti; each row = table code, entry summary, `StatusBadge`, "Buka". Empty: "Tidak ada tugas. Semua entri Anda sudah diajukan."
+
+#### 7.2.1 Accreditation Score Card (`AccreditationScoreCard`)
+- **Visual distinction:** Full-width `Card` with an orange top accent border (`border-t-2 border-t-brand-700`), clearly separated below the `Kelengkapan per Kriteria` + `Nilai Indikator` row so no reader can confuse it with raw §11 indicators.
+- **Header & disclaimer:** Title "Estimasi Skor Akreditasi", badge `Estimasi Internal · [CONFIRM]` (and note when default weights are active), explicit disclaimer that the score is an internal simulation from verified LKPS data and not an official LAM INFOKOM rating, plus a subtle "Atur Bobot" link to `/pengaturan/validasi` when the viewer has `settings.validation` (Kaprodi).
+- **Summary block:** Hero weighted total (`xxx,xx / 400`) alongside average score on `0–4` (`x,xx / 4,00`), using `tabular-nums`.
+- **Per-criterion breakdown (6 criteria):** Each criterion displays its name, `0–4` score progress bar, weight (`%`), weighted contribution (`xx,xx / max`), and **inline raw inputs** (label, raw value, and source table) directly underneath for full auditability (PRD §12).
 
 ### 7.3 Work screen for entry tables (types E and D)
 ```
@@ -436,12 +454,24 @@ Two columns: list card (flex) and detail panel (480 px).
 | Pratinjau & Ekspor | `ExportProgressCard` (x / 31, bar, chips "n lengkap", "n belum lengkap"); buttons **Ekspor LKPS Lengkap (.xlsx)** and "Ekspor + Lampiran (.zip)"; `ExportCriterionList`: per criterion its tables with status, "Pratinjau" and "Ekspor" links |
 | Periode | Card for the active period (TS, the four derived years, status, created/locked info) with **Ajukan & Kunci LKPS** (Kaprodi) or "Buka Kembali Periode" (Admin Sistem, when locked); table of all periods with snapshot download links; "+ Buat Periode" when none is open |
 | Submit-period dialog | Lists incomplete tables (code, title, status) and "n peringatan belum beres"; checkbox "Saya memahami masih ada data yang belum lengkap" (only when there are gaps); **Ajukan & Kunci** |
-| Pengaturan Validasi | Small form: "Rentang wajar total SKS EWMP" with Minimum and Maksimum; **Simpan** |
+| Pengaturan Validasi | Three stacked/grid cards on `/pengaturan/validasi` (Kaprodi only): (1) "Rentang Wajar Total SKS EWMP" (`ValidationSettingsForm`), (2) "Bobot Penilaian Akreditasi" (`ScoringWeightsForm`: 6 criterion percentage inputs with live `Total: 100%` check and "Kembalikan Bobot Bawaan"), (3) "Pengaturan Notifikasi Prodi" (`NotificationSettingsForm`: email/push channel switches and `submitted`/`returned` event switches) |
+| Preferensi Notifikasi | `/notifikasi` (all roles, reached via UserMenu → "Preferensi Notifikasi", sidebar unchanged); see §7.10 |
 | Admin · Pengguna | `DataTable`: Nama, Email, Peran (badges), Dosen tertaut, Status; sheet form; row actions Ubah, Reset kata sandi, Nonaktifkan / Aktifkan |
 | Admin · Referensi | Left: list of reference types; right: `RefOptionList` (drag handle or up/down buttons, label, Aktif switch, Ubah); "+ Tambah opsi" |
 | Admin · Audit | `FilterBar` (date range, Aktor, Aksi, Jenis entitas) + `DataTable`: Waktu, Aktor, Aksi, Objek; row opens `HistoryDrawer` |
 | 403 | Centred: `ShieldAlert` icon, "Anda tidak memiliki akses ke halaman ini.", button "Kembali ke beranda" |
 | 404 / error | Centred message "Halaman tidak ditemukan." / "Terjadi kesalahan. Coba muat ulang halaman." with a retry button |
+
+### 7.10 Notification Preferences (`/notifikasi`)
+- **Entry point:** `UserMenu` dropdown adds "Preferensi Notifikasi" linking to `/notifikasi`, right alongside "Ganti Kata Sandi". Sidebar navigation (`nav-items.ts`) is untouched.
+- **Card 1 — Saluran Notifikasi Pribadi:** Two `Switch` rows with accessible `<Label>` associations:
+  - "Notifikasi Email" (with helper text noting when prodi-level email delivery is turned off by Kaprodi).
+  - "Notifikasi Push Browser" (with helper text noting when prodi-level push delivery is turned off by Kaprodi).
+  - Primary **Simpan Preferensi** button with loading state and Sonner confirmation toast.
+- **Card 2 — Langganan Web Push Perangkat Ini:**
+  - Displays current browser/device subscription state (number of active registered devices + whether this browser is subscribed, plus sandbox/live transport indicator).
+  - Action button **Aktifkan Push di Perangkat Ini** (registers `/sw.js`, requests browser notification permission, subscribes via `PushManager` using the server-provided `vapidPublicKey`, and saves via `savePushSubscriptionAction`) or **Nonaktifkan Push di Perangkat Ini** (unsubscribes and deletes via `deletePushSubscriptionAction`).
+  - Graceful Bahasa Indonesia status banners when the browser does not support Service Worker / PushManager, permission is denied, or VAPID public key is not yet configured (sandbox mode).
 
 ---
 
@@ -565,7 +595,14 @@ Validation messages follow the templates in PRD §10.
 2. Focus ring: 2 px `--ring` with 2 px offset on every interactive element; never removed.
 3. Status is never colour-only: icon + text everywhere.
 4. Semantic elements: `<button>`, `<a href>`, `<label for>`, `<th scope="col|row">`, `<caption>` (visually hidden) on official tables with the table title.
-5. Sheets and dialogs trap focus, close on Esc, return focus to the opener.
+5. Sheets and dialogs trap focus, close on Esc, return focus to the opener. Two limits in the
+   delivered build, measured in Phase 18 (`docs/reports/accessibility.md` §2.3): an entry sheet is
+   addressed by the `?entri=` search param, so closing it is a router navigation whose `loading.tsx`
+   skeleton replaces the opener element — focus therefore returns to the work screen's add button,
+   which is the opener itself when the sheet was opened from there and the nearest sensible landing
+   point when it was opened from a table row. And Radix's own restoration does not fire in this
+   stack, so every dialog that needs focus return wires it explicitly (`returnFocusTo`); the ones
+   that do not yet are tracked as BL-23.
 6. On a failed submit, focus moves to the validation summary; each message links to its field.
 7. Tabs that are links use `aria-current="page"`, not the ARIA tab pattern.
 8. The matrix grid is keyboard-operable: arrow keys move, Space toggles; each checkbox has an `aria-label` "<MK> – <PL>".
@@ -586,20 +623,21 @@ Validation messages follow the templates in PRD §10.
 
 ## 13. Relation to the Existing Canvas
 
-The design canvas "Sistem Informasi LKPS" is the reference for layouts, table structures **and colour**. Its navy `#1E3A5F` is the brand; `§4`'s token block is the canvas palette.
+The design canvas "Sistem Informasi LKPS" is the reference for layouts and table structures. Colour is now a **deliberate divergence** from the canvas, in the same category as typeface and radius below: the canvas's navy `#1E3A5F` was itself only a placeholder (PRD OI-05 — no official MyAtma/Atma Jaya asset existed), and on 2026-12-15 the user asked for the real Unika Atma Jaya campus identity, white and orange ("putih-oren"), replacing it. `§4`'s token block is this white/orange palette, not the canvas's.
 
-An earlier revision of this document re-skinned the canvas to an AdminLTE-style orange ramp, marked `[CONFIRM]`, standing in for an unconfirmed "official MyAtma orange". That was reversed on 2026-11-17: the orange was never confirmed, and in the running app it read as the dominant colour rather than an accent. The canvas palette is now authoritative.
+An earlier revision of this document had already re-skinned the canvas to an AdminLTE-style orange ramp, marked `[CONFIRM]`, standing in for an unconfirmed "official MyAtma orange". That was reversed on 2026-11-17 back to the canvas's navy: the orange was never confirmed, and in the running app it read as the dominant colour rather than an accent. The 2026-12-15 change is a **second, distinct** move to orange — this time user-directed and campus-identity-driven rather than canvas-driven, and built with the same "`--accent`/`--ring` stay neutral" discipline that the first orange attempt lacked (see below).
 
 What still differs from the canvas, deliberately:
 
 | Aspect | Canvas | Here | Why |
 |---|---|---|---|
+| Colour | Navy `#1E3A5F` | White `#FFFFFF` + Unika Atma Jaya orange `#C2410C` (`--primary`) | User-directed: match the real campus identity rather than the canvas's placeholder navy (2026-12-15) |
 | Typeface | IBM Plex Sans | Source Sans 3 / Source Code Pro | Unchanged from the earlier decision; see DS-OI-01 |
 | Radius | ~10 px | 6 px (`--radius: 0.375rem`) | Unchanged; tighter tables |
 | Card elevation | flat borders | AdminLTE `.card-elev` shadow | Unchanged |
-| Gold `#C9A227` | nav accent + highlights | `--warning` and the active nav marker only | Keeps one accent from spreading across hover and focus states |
+| Gold `#C9A227` | nav accent + highlights | Retired. `--warning` is now amber `#B45309`, unrelated to the brand orange | The navy/gold pairing had no reason to survive once the brand itself became orange; reusing gold risked being confused with the new orange hue |
 
-`--accent` and `--ring` are a neutral navy tint, never the gold: both drive every hover and focus state in shadcn components, so a saturated value there makes the whole UI read as one colour. That is the mistake the orange ramp made.
+`--accent` and `--ring` stay a neutral warm-gray tint and the accessible deep orange respectively — `--accent` is never a saturated orange: it and `--sidebar-accent` drive every hover state in shadcn components and the sidebar, so a saturated value there makes the whole UI read as one colour. That is the mistake the first (2026-11-17-reversed) orange ramp made, and the one this revision is built to avoid. The one vibrant decorative shade actually wired into the scale (`#EA580C`, brand-500) is confined to non-text UI — the sidebar's 3 px active-nav marker, progress fills, decorative borders — never to `--accent`, `--ring`, or any text/button role; those use the deeper, AA-accessible `#C2410C` (brand-600, `--primary`) or `#7C2D12` (brand-800) instead. `--primary` sits at brand-600, not brand-700, specifically so that pre-existing components hardcoding `text-brand-600` (the dashboard and export screens' "Pratinjau"/"Ekspor" links) keep their 4.5:1 for free from the token swap alone, with no edits needed outside this phase's owned files.
 
 The canvas screens "Rencana Aksi" and any "Target: Unggul" label are out of scope.
 
@@ -609,6 +647,7 @@ The canvas screens "Rencana Aksi" and any "Target: Unggul" label are out of scop
 
 | ID | Item | Priority | Owner | Recommendation |
 |---|---|---|---|---|
-| DS-OI-01 | Official Atma Jaya logo and typeface | Medium | Satriya / Novriani | Brand colour is settled (canvas navy, §13). Logo and typeface still unconfirmed; the typeface is isolated to two `next/font` calls in `app/layout.tsx` |
+| DS-OI-01 | Official Atma Jaya logo and typeface | Medium | Satriya / Novriani | Brand colour is a working placeholder again (Unika Atma Jaya white/orange, §13) — `#C2410C` / `#F37021` / `#EA580C` are not sourced from an official brand guideline. Logo and typeface still unconfirmed; the typeface is isolated to two `next/font` calls in `app/layout.tsx` |
 | DS-OI-02 | Rules for using the Unika Atma Jaya logo | Low | Kaprodi | Confirm before UAT |
-| DS-OI-03 | ~~Restyle the canvas to these tokens~~ | — | — | Closed 2026-11-17: resolved the other way round, the app now follows the canvas palette (§13) |
+| DS-OI-03 | ~~Restyle the canvas to these tokens~~ | — | — | Closed 2026-11-17: resolved the other way round, the app followed the canvas navy palette (§13) — superseded by DS-OI-04 |
+| DS-OI-04 | Confirm the "putih-oren" orange against any official Unika Atma Jaya brand guideline | Medium | Satriya / Novriani | Opened 2026-12-15: `#C2410C`/`#F37021`/`#EA580C` are the thesis's working campus-identity palette, chosen to pass WCAG AA contrast, not an official asset. Same caveat as the navy it replaced — see DS-OI-01 |

@@ -121,7 +121,7 @@ describe('listDiseminasiPkmQuery', () => {
     expect(await listDiseminasiPkmQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to Diseminasi for PkM they currently lead, while Kaprodi sees every one', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     const pkmA = await insertPkm(dosenAId, 'PkM A');
     const pkmB = await insertPkm(dosenBId, 'PkM B');
     await insertRow({ tridharmaId: pkmA, ownerDosenId: dosenAId });
@@ -130,14 +130,16 @@ describe('listDiseminasiPkmQuery', () => {
     expect(await listDiseminasiPkmQuery()).toHaveLength(2);
 
     getSessionUser.mockResolvedValue(actor('dtpr-a-dis-lq', ['dtpr'], dosenAId));
-    const ownRows = await listDiseminasiPkmQuery();
-    expect(ownRows).toHaveLength(1);
-    expect(ownRows[0]).toMatchObject({ tridharmaId: pkmA });
+    const dtprRows = await listDiseminasiPkmQuery();
+    expect(dtprRows).toHaveLength(2);
   });
 
-  it('turns a reader without the capability away', async () => {
+  it('allows every signed-in role and turns an unauthenticated reader away', async () => {
     getSessionUser.mockResolvedValue(actor('adminsistem-dis-lq', ['admin_sistem']));
 
+    await expect(listDiseminasiPkmQuery()).resolves.toBeDefined();
+
+    getSessionUser.mockResolvedValue(null);
     await expect(listDiseminasiPkmQuery()).rejects.toThrow();
   });
 });

@@ -43,10 +43,10 @@ Snapshot storage and locked-period behaviour (Phase 17; leave a clearly marked s
 - E2E (`export.spec.ts`): Kaprodi downloads the full workbook from `/ekspor`; the file name matches the pattern.
 
 ## Acceptance checklist
-- [ ] FR-13 AC1–AC9 pass.
-- [ ] FR-12 AC7 demonstrated by a test comparing preview model and exported cells for three tables (1.A.4, 2.C, 3.A.2).
+- [x] FR-13 AC1–AC9 pass.
+- [x] FR-12 AC7 demonstrated by a test comparing preview model and exported cells for three tables (1.A.4, 2.C, 3.A.2).
 - [ ] The workbook opens without repair prompts in Excel and LibreOffice (manual check; note the versions in the phase log).
-- [ ] `pnpm verify` and the E2E spec pass.
+- [x] `pnpm verify` and the E2E spec pass.
 
 ## Verify
 ```bash

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { UploadedFile } from '@shared/types/file-ref.type';
 import { requireActorCapability } from '../../../auth/require-actor-capability';
+import { assertSameOrigin } from '../../../auth/assert-same-origin';
 import { jsonErrorResponse } from '../../../shared/json-error-response';
 import { DomainError } from '../../../shared/domain-error';
 import { getCurrentProdiId } from '../../../shared/get-current-prodi-id';
@@ -42,7 +43,8 @@ function safeOriginalName(name: string): string {
  */
 export async function uploadFileHandler(request: Request): Promise<Response> {
   try {
-    const actor = await requireActorCapability('evidence.view_own');
+    assertSameOrigin(request);
+    const actor = await requireActorCapability('evidence.view_all');
     const prodiId = await getCurrentProdiId();
     const maxBytes = getMaxUploadBytes();
 

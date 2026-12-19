@@ -70,6 +70,7 @@ beforeAll(async () => {
   await createTestUserRow({ id: 'kaprodi-kerjasama-pkm-c', email: 'kaprodi-kerjasama-pkm-c@test.local', name: 'Kaprodi Kerjasama PkM C' });
   await createTestUserRow({ id: 'adminprodi-kerjasama-pkm-c', email: 'adminprodi-kerjasama-pkm-c@test.local', name: 'Admin Prodi Kerjasama PkM C' });
   await createTestUserRow({ id: 'dtpr-kerjasama-pkm-c', email: 'dtpr-kerjasama-pkm-c@test.local', name: 'DTPR Kerjasama PkM C' });
+  await createTestUserRow({ id: 'dosen-kerjasama-pkm-c', email: 'dosen-kerjasama-pkm-c@test.local', name: 'Test dosen-kerjasama-pkm-c' });
 });
 
 beforeEach(async () => {
@@ -109,21 +110,21 @@ describe('createKerjasamaPkmAction', () => {
     expect(row?.ownerDosenId).toBe(dtprDosenId);
   });
 
-  it('refuses a DTPR claiming someone else as Penanggung Jawab', async () => {
+  it('lets a DTPR claim someone else as Penanggung Jawab', async () => {
     const [otherDosen] = await db.insert(dosenTable).values({ prodiId, nidn: '0401019071', nama: 'Dr. Lain PkM' }).returning({ id: dosenTable.id });
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-pkm-c', ['dtpr'], dtprDosenId));
 
     const result = await createKerjasamaPkmAction({ intent: 'draft', judul: 'Kerjasama PkM DTPR', mitraId, dosenId: otherDosen!.id });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
-  it('refuses a DTPR leaving Penanggung Jawab blank (would be Prodi-owned)', async () => {
+  it('lets a DTPR leave Penanggung Jawab blank, creating a Prodi-owned row', async () => {
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-pkm-c', ['dtpr'], dtprDosenId));
 
     const result = await createKerjasamaPkmAction({ intent: 'draft', judul: 'Kerjasama PkM DTPR', mitraId });
 
-    expect(result).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('submits once Sumber, Durasi, a funded year and Link Bukti are present, writing kerjasama_dana', async () => {
@@ -197,9 +198,9 @@ describe('createKerjasamaPkmAction', () => {
     expect(row?.kind).toBe('pkm');
   });
 
-  it('refuses a Dosen and an absent session', async () => {
+  it('allows a Dosen and refuses an absent session', async () => {
     getSessionUser.mockResolvedValue(actor('dosen-kerjasama-pkm-c', ['dosen']));
-    expect(await createKerjasamaPkmAction({ intent: 'draft', judul: 'Kerjasama PkM Bersama', mitraId })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect(await createKerjasamaPkmAction({ intent: 'draft', judul: 'Kerjasama PkM Bersama', mitraId })).toMatchObject({ ok: true });
 
     getSessionUser.mockResolvedValue(null);
     expect(await createKerjasamaPkmAction({ intent: 'draft', judul: 'Kerjasama PkM Bersama', mitraId })).toMatchObject({ ok: false, code: 'UNAUTHENTICATED' });

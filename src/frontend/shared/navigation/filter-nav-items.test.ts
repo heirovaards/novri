@@ -10,13 +10,14 @@ function labelsFor(role: Role): string[] {
 
 const CRITERIA = ['1. Budaya Mutu', '2. Relevansi Pendidikan', '3. Relevansi Penelitian', '4. Relevansi PkM', '5. Akuntabilitas', '6. Diferensiasi Misi'];
 const MASTER = ['Dosen', 'Mahasiswa', 'Mitra', 'Mata Kuliah', 'Profil Lulusan', 'CPL & CPMK'];
+const UNIVERSAL = ['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Impor & Templat', 'Periode'];
 
 describe('filterNavItems', () => {
-  it('shows Periode, Pengguna, Referensi and Audit to admin_sistem (no LKPS data screens)', () => {
-    expect(labelsFor('admin_sistem')).toEqual(['Periode', 'Pengguna', 'Referensi', 'Audit']);
+  it('shows all universal screens plus Pengguna, Referensi and Audit to admin_sistem (no Verifikasi or Validasi)', () => {
+    expect(labelsFor('admin_sistem')).toEqual([...UNIVERSAL, 'Pengguna', 'Referensi', 'Audit']);
   });
 
-  it('shows every group to kaprodi except Pengguna', () => {
+  it('shows all universal screens plus Verifikasi, Validasi, Referensi and Audit to kaprodi (no Pengguna)', () => {
     expect(labelsFor('kaprodi')).toEqual([
       'Dashboard',
       'Identitas Pengusul',
@@ -26,6 +27,7 @@ describe('filterNavItems', () => {
       ...MASTER,
       'Pustaka Bukti',
       'Pratinjau & Ekspor',
+      'Impor & Templat',
       'Periode',
       'Validasi',
       'Referensi',
@@ -33,19 +35,8 @@ describe('filterNavItems', () => {
     ]);
   });
 
-  it('shows admin_prodi the data screens but not Verifikasi or any Pengaturan item', () => {
-    expect(labelsFor('admin_prodi')).toEqual(['Dashboard', 'Identitas Pengusul', 'Tim Penyusun', ...CRITERIA, ...MASTER, 'Pustaka Bukti', 'Pratinjau & Ekspor', 'Periode']);
-  });
-
-  // Phase 12 gives Criterion 3 its first DTPR-reachable page (3.A.2 Penelitian), joining
-  // Criterion 1 (EWMP) in a DTPR's own nav; Phase 13 does the same for Criterion 4 (4.A.2 PkM) —
-  // Criteria 2/5/6 stay `entries.manage_all`-only.
-  it('shows Dashboard, 1. Budaya Mutu, 3. Relevansi Penelitian, 4. Relevansi PkM (their own entries) and Pustaka Bukti to dtpr', () => {
-    expect(labelsFor('dtpr')).toEqual(['Dashboard', '1. Budaya Mutu', '3. Relevansi Penelitian', '4. Relevansi PkM', 'Pustaka Bukti']);
-  });
-
-  it('shows Dashboard and Pustaka Bukti to dosen', () => {
-    expect(labelsFor('dosen')).toEqual(['Dashboard', 'Pustaka Bukti']);
+  it.each(['admin_prodi', 'dtpr', 'dosen'] as const)('shows the universal input/report/master screens to %s (no Verifikasi or Pengaturan)', (role) => {
+    expect(labelsFor(role)).toEqual(UNIVERSAL);
   });
 });
 

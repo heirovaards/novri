@@ -38,7 +38,10 @@ export function VerificationDetailPanel({
   const evidenceGroups = groupBySlot(detail.evidence);
 
   return (
-    <aside className="flex w-full flex-col gap-4 rounded-md border border-border bg-card p-4 lg:w-[480px] lg:shrink-0">
+    <section
+      aria-label="Detail entri verifikasi"
+      className="flex w-full flex-col gap-4 rounded-md border border-border bg-card p-4 lg:w-[360px] lg:shrink-0 xl:w-[480px]"
+    >
       <header className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <h2 className="text-base font-semibold">{detail.summary}</h2>
@@ -64,7 +67,7 @@ export function VerificationDetailPanel({
 
       <dl className="flex flex-col gap-2">
         {detail.fields.map((field) => (
-          <div key={field.key} className="grid grid-cols-[150px_1fr] gap-2 text-sm">
+          <div key={field.key} className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-[150px_1fr] sm:gap-2">
             <dt className="text-muted-foreground">{field.label}</dt>
             <dd className="break-words">{field.value ?? '—'}</dd>
           </div>
@@ -133,6 +136,6 @@ export function VerificationDetailPanel({
       </div>
 
       <HistoryDrawer open={isHistoryOpen} onOpenChange={setIsHistoryOpen} entries={detail.history} />
-    </aside>
+    </section>
   );
 }

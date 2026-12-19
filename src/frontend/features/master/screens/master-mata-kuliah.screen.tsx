@@ -3,6 +3,7 @@ import { listMataKuliahQuery } from '@backend/features/master/queries/list-mata-
 import { getMataKuliahQuery } from '@backend/features/master/queries/get-mata-kuliah.query';
 import type { MataKuliahDetail } from '@backend/features/master/queries/get-mata-kuliah.query';
 import { PageHeader } from '../../../shared/components/layout/page-header.component';
+import { TableImportButton } from '../../import/components/table-import-button.component';
 import { MataKuliahTable } from '../components/mata-kuliah-table.component';
 
 export async function MasterMataKuliahScreen() {
@@ -13,7 +14,7 @@ export async function MasterMataKuliahScreen() {
 
   return (
     <div>
-      <PageHeader title="Mata Kuliah" />
+      <PageHeader title="Mata Kuliah" actions={<TableImportButton importKey="mata-kuliah" />} />
       <MataKuliahTable rows={rows} detailsById={detailsById} />
     </div>
   );

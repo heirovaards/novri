@@ -157,26 +157,24 @@ describe('submitEntryAction', () => {
     expect(row?.status).toBe('draft');
   });
 
-  it('lets a DTPR submit their own row but not another lecturer’s', async () => {
+  it('lets a DTPR submit any row including another lecturer’s and prodi-owned entries (PRD §5 D-21)', async () => {
     const own = await insertEwmp(ownDosenId);
     const other = await insertEwmp(otherDosenId);
+    const [prodiRow] = await db
+      .insert(pimpinanUnitTable)
+      .values({ prodiId, periodId, unitKerja: 'UPPS', namaKetua: 'Ketua A', periodeJabatan: '2024–2028', pendidikanTerakhir: 'S3', jabatanFungsional: 'Lektor', tupoksi: 'Memimpin.' })
+      .returning({ id: pimpinanUnitTable.id });
     getSessionUser.mockResolvedValue(actor('dtpr-s', ['dtpr'], ownDosenId));
 
     expect((await submitEntryAction({ entityType: 'ewmp', id: own, rowVersion: 1 })).ok).toBe(true);
-    expect(await submitEntryAction({ entityType: 'ewmp', id: other, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
+    expect((await submitEntryAction({ entityType: 'ewmp', id: other, rowVersion: 1 })).ok).toBe(true);
+    expect((await submitEntryAction({ entityType: 'pimpinan_unit', id: prodiRow!.id, rowVersion: 1 })).ok).toBe(true);
   });
 
-  it('refuses a DTPR on a prodi-owned entity', async () => {
-    const [row] = await db.insert(pimpinanUnitTable).values({ prodiId, periodId, unitKerja: 'UPPS', namaKetua: 'Ketua A' }).returning({ id: pimpinanUnitTable.id });
-    getSessionUser.mockResolvedValue(actor('dtpr-s', ['dtpr'], ownDosenId));
-
-    expect(await submitEntryAction({ entityType: 'pimpinan_unit', id: row!.id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
-  });
-
-  it('refuses a Dosen and an absent session', async () => {
+  it('refuses a roleless session and an absent session', async () => {
     const id = await insertEwmp(ownDosenId);
 
-    getSessionUser.mockResolvedValue(actor('dosen-s', ['dosen']));
+    getSessionUser.mockResolvedValue(actor('dosen-s', []));
     expect(await submitEntryAction({ entityType: 'ewmp', id, rowVersion: 1 })).toMatchObject({ ok: false, code: 'FORBIDDEN' });
 
     getSessionUser.mockResolvedValue(null);

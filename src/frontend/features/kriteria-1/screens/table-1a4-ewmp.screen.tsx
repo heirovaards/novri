@@ -27,19 +27,12 @@ function findReturnEvent(history: EntryHistoryRow[]): { by: string; at: Date } |
 }
 
 /**
- * Tabel 1.A.4 Rata-rata Beban DTPR per semester (EWMP) pada TS (PRD §8.8). `?entri=<id>` /
- * `?entri=baru` addresses the sheet and `?riwayat=ewmp:<id>` the history drawer, both surviving a
- * refresh.
- *
- * Reachable by every role holding `entries.manage_own` (Kaprodi, Admin Prodi, DTPR), unlike every
- * other Kriteria 1 table (all prodi-owned, reachable only by `entries.manage_all`) — `ewmp.ownerMode`
- * is `'dosen'`. `canPickDosen` (= `entries.manage_all`) decides whether the form offers the full
- * DTPR picker or fixes the Dosen field to the caller's own (`getOwnDosenQuery`), per PRD §8.8:
- * "DTPR users: fixed to themselves". The real authorisation still lives server-side in
- * `assertEntryAccess`/`buildOwnershipFilter`; this only decides what the UI shows.
+ * Tabel 1.A.4 Rata-rata Beban DTPR per semester (EWMP) pada TS (PRD §8.8, §5 D-21). `?entri=<id>`
+ * / `?entri=baru` addresses the sheet and `?riwayat=ewmp:<id>` the history drawer, both surviving
+ * a refresh.
  */
 export async function Table1a4EwmpScreen({ searchParams }: ScreenProps) {
-  const user = await requireCapability('entries.manage_own');
+  const user = await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
 
   if (!period) return <NoPeriodState />;

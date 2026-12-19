@@ -31,9 +31,8 @@ const EMPTY: Record<EntryStatus, number> = { draft: 0, submitted: 0, verified: 0
  * (DESIGN §7.3, §8). `evidenceCount` sums the three slots into one number for the list's "Bukti"
  * column — the sheet is what shows which of the three is which.
  *
- * Gated on `entries.manage_all`: `spmi_unit` is prodi-owned (`ownerMode: 'prodi'`), so
- * `buildOwnershipFilter` would answer "match nothing" for anyone who only holds
- * `entries.manage_own` — DTPR and Dosen have no personal row here to see.
+ * Gated on `entries.manage_all`, which every role holds under PRD §5 D-21; `spmi_unit` is
+ * prodi-owned (`ownerMode: 'prodi'`), so there are no per-owner rows to narrow to.
  */
 export async function listUnitSpmiQuery(filters: ListFilters): Promise<ListResult<UnitSpmiRow>> {
   await requireCapability('entries.manage_all');

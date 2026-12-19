@@ -1,8 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { EntryStatus } from '@shared/types/entry-status.type';
 import { requireCapability } from '../../../auth/require-capability';
-import { buildOwnershipFilter } from '../../../lkps/workflow/build-ownership-filter';
-import { getEntityConfig } from '../../../lkps/workflow/get-entity-config';
 import { loadEntryEvidenceMap } from '../../../lkps/compilers/helpers/load-entry-evidence-map';
 import { db } from '../../../db/client';
 import { refOptionTable } from '../../../db/tables/ref-option.table';
@@ -32,34 +30,20 @@ export type KualifikasiTendikRow = {
 
 /**
  * Every live row of Tabel 1.A.5 Kualifikasi Tenaga Kependidikan in the active period's TS year,
- * for `KualifikasiTendikPanel`.
- *
- * `tendik_kualifikasi` is `ownerMode: 'prodi'`, so `buildOwnershipFilter` always answers
- * `undefined` for a caller who holds `entries.manage_all` (the only capability that reaches this
- * table — a DTPR's `entries.manage_own` can never own a prodi-owned row) and would answer "match
- * nothing" for anyone else; included anyway, matching the standard recipe, as defense in depth
- * rather than a case this table can actually hit today.
- *
- * Ordered by `ref_option.sort` (Pustakawan, Laboran/Teknisi, Administrasi, Lainnya — PRD §8.9):
- * the list shows the instrument's own row order rather than creation order, since V-22 already
- * guarantees at most one row per jenis for the year, so there is nothing to tie-break.
+ * for `KualifikasiTendikPanel`. Ordered by `ref_option.sort` (PRD §8.9).
  */
 export async function listKualifikasiTendikQuery(): Promise<KualifikasiTendikRow[]> {
-  const user = await requireCapability('entries.manage_all');
+  await requireCapability('entries.manage_all');
   const period = await getActivePeriodQuery();
   if (!period) return [];
 
   const prodiId = await getCurrentProdiId();
-  const ownershipFilter = buildOwnershipFilter(user, getEntityConfig('tendik_kualifikasi'));
-
-  const conditions = [eq(tendikKualifikasiTable.prodiId, prodiId), eq(tendikKualifikasiTable.academicYearId, period.ts.id), isNull(tendikKualifikasiTable.deletedAt)];
-  if (ownershipFilter) conditions.push(ownershipFilter);
 
   const rows = await db
     .select({ entry: tendikKualifikasiTable, jenisLabel: refOptionTable.label })
     .from(tendikKualifikasiTable)
     .leftJoin(refOptionTable, eq(refOptionTable.id, tendikKualifikasiTable.jenisId))
-    .where(and(...conditions))
+    .where(and(eq(tendikKualifikasiTable.prodiId, prodiId), eq(tendikKualifikasiTable.academicYearId, period.ts.id), isNull(tendikKualifikasiTable.deletedAt)))
     .orderBy(asc(refOptionTable.sort));
 
   const evidenceMap = await loadEntryEvidenceMap(

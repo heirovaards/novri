@@ -115,12 +115,13 @@ describe('listKerjasamaPenelitianQuery', () => {
     expect(await listKerjasamaPenelitianQuery()).toEqual([]);
   });
 
-  it('narrows a DTPR to their own rows and never shows a Prodi-owned row', async () => {
+  it('shows every Dosen’s rows to a DTPR as well (D-21 removed per-owner filtering)', async () => {
     await insertKerjasama('Milik DTPR', dosenAId);
     await insertKerjasama('Milik Prodi', null);
 
     getSessionUser.mockResolvedValue(actor('dtpr-kerjasama-lkq', ['dtpr'], dosenAId));
     const rows = await listKerjasamaPenelitianQuery();
-    expect(rows.map((row) => row.judul)).toEqual(['Milik DTPR']);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.judul)).toEqual(expect.arrayContaining(['Milik DTPR', 'Milik Prodi']));
   });
 });

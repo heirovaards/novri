@@ -146,6 +146,8 @@ export function FleksibilitasPembelajaranPanel({
         previewHref="/kriteria-2/pratinjau"
         addLabel="Bentuk Pembelajaran"
         onAdd={readOnly ? undefined : () => setParam('entri', 'baru')}
+        importKey="2c"
+        importDisabled={readOnly}
       />
       <CriterionTabs tables={KRITERIA_2_TABLES} activeCode="2.C" />
 
