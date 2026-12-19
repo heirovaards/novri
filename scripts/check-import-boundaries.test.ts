@@ -56,6 +56,43 @@ describe('checkImportBoundaries', () => {
     expect(violations[0]).toContain('list-periods.query');
   });
 
+  it('allows app/(app)/layout.tsx to import the demo session deadline query', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-demo-'));
+    mkdirSync(join(root, 'app', '(app)'), { recursive: true });
+    writeFileSync(
+      join(root, 'app', '(app)', 'layout.tsx'),
+      "import { getDemoSessionDeadlineQuery } from '@backend/features/auth/queries/get-demo-session-deadline.query';\nexport default async function L() { await getDemoSessionDeadlineQuery(); return null; }\n",
+    );
+
+    expect(checkImportBoundaries(root)).toEqual([]);
+  });
+
+  it('still rejects a different auth query imported from app/(app)/layout.tsx', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-demo-fail-'));
+    mkdirSync(join(root, 'app', '(app)'), { recursive: true });
+    writeFileSync(
+      join(root, 'app', '(app)', 'layout.tsx'),
+      "import { listSessionsQuery } from '@backend/features/auth/queries/list-sessions.query';\nexport default async function L() { await listSessionsQuery(); return null; }\n",
+    );
+
+    const violations = checkImportBoundaries(root);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain('list-sessions.query');
+  });
+
+  it('still rejects the demo session deadline query imported from a page rather than the layout', () => {
+    root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-demo-page-'));
+    mkdirSync(join(root, 'app', '(app)'), { recursive: true });
+    writeFileSync(
+      join(root, 'app', '(app)', 'page.tsx'),
+      "import { getDemoSessionDeadlineQuery } from '@backend/features/auth/queries/get-demo-session-deadline.query';\nexport default async function P() { await getDemoSessionDeadlineQuery(); return null; }\n",
+    );
+
+    const violations = checkImportBoundaries(root);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain('get-demo-session-deadline.query');
+  });
+
   it('allows a search-*-options query (use-server-backed picker search) from any frontend component', () => {
     root = mkdtempSync(join(tmpdir(), 'lkps-boundaries-search-options-'));
     mkdirSync(join(root, 'src', 'frontend', 'shared', 'components', 'form'), { recursive: true });

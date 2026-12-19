@@ -18,8 +18,16 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: [/journeys\//, /period-lock\.spec\.ts/],
+      testIgnore: [/journeys\//, /period-lock\.spec\.ts/, /demo-mode\.spec\.ts/],
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Demo mode is a per-process setting, so it needs a server of its own: the main one on
+      // port 3000 runs with `demo` set (off) so the other specs are not logged out mid-run.
+      name: 'demo-mode',
+      testMatch: /demo-mode\.spec\.ts/,
+      fullyParallel: false,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:3101' },
     },
     {
       // `period-lock.spec.ts` submits and locks the one shared period, which turns every screen
@@ -42,9 +50,23 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'pnpm start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'pnpm start',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      // Demo mode is on whenever `demo` is absent, which would force-log-out every spec part way
+      // through. The second server below is the one that runs with it on.
+      env: { demo: process.env.demo ?? '1' },
+    },
+    {
+      // The demo-mode server: `demo` deliberately left unset, and the window squeezed so the spec
+      // waits seconds rather than minutes. `.env` must not define `demo` for this to be demo mode
+      // — `next start` loads that file itself, and the demo-mode spec documents the precondition.
+      command: 'pnpm exec next start -p 3101',
+      url: 'http://localhost:3101',
+      reuseExistingServer: !process.env.CI,
+      env: { DEMO_LOGOUT_MIN_SECONDS: '5', DEMO_LOGOUT_MAX_SECONDS: '8' },
+    },
+  ],
 });
